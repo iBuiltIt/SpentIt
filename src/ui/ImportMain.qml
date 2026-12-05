@@ -317,6 +317,13 @@ ApplicationWindow {
     property var s: workflow.state
     property bool startupPending: false
     property var editMenuFocus: null
+    Action {
+        id:settingsAction
+        text:"Settings"
+        shortcut:StandardKey.Preferences
+        enabled:!!s.active && !workflow.busy
+        onTriggered:navigate("settings")
+    }
     menuBar: MenuBar {
         Menu {
             id:diagnosticFileMenu
@@ -326,7 +333,7 @@ ApplicationWindow {
             LedgerMenuItem {objectName:"fileSpentItExport";text:"SpentIt Export…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){definitionExportDialog.open()})}
             LedgerMenuItem {objectName:"fileSpentItImport";text:"SpentIt Import…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){exchangeOpenDialog.open()})}
             MenuSeparator {}
-
+            LedgerMenuItem {objectName:"fileSettings";action:settingsAction}
             LedgerMenuItem {
                 objectName: "fileCloseDataset";text: "Close file"
                 enabled: !!s.active && !workflow.busy

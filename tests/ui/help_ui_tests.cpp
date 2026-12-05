@@ -33,6 +33,7 @@
 using namespace spentit;
 #ifdef Q_OS_MACOS
 bool triggerNativeAbout();
+bool nativeSettingsInApplicationMenu(bool* enabled);
 #endif
 
 class HelpUiTests : public QObject {
@@ -183,6 +184,9 @@ private slots:
             session.window->requestActivate();
             QTRY_VERIFY(session.window->isActive());
             QTest::qWait(50);
+            bool settingsEnabled = true;
+            QVERIFY(nativeSettingsInApplicationMenu(&settingsEnabled));
+            QVERIFY(!settingsEnabled);
             QVERIFY(triggerNativeAbout());
         } else
 #endif
