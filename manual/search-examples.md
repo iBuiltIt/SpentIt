@@ -2,7 +2,7 @@
 id: search-examples
 title: Search examples
 order: 15
-keywords: search, filter, examples, phrase, period, category-exact, QIF, regex, regular expression, pattern, quick reference
+keywords: search, filter, examples, phrase, period, category-exact, source, QIF, OFX, regex, regular expression, pattern, quick reference
 ---
 
 # Search examples
@@ -33,7 +33,7 @@ categories and memos. A space means “and”; `OR` and `NOT` are not operators.
 - `period:2026-01-01..2026-01-31 Market` finds Market entries in January,
   including both boundary dates.
 - `period:jan` finds January in the current year.
-  `period:may-june` covers May through June in the current year.
+  `period:may..june` covers May through June in the current year.
 
 The full-date examples above use year-month-day. Use your file’s saved date
 format: with day/month/year, January 15 is `period:15/01/2026`.
@@ -110,16 +110,17 @@ Rules can also use captured text to change a payee or memo; see
 
 ## Advanced: search the imported original
 
-Start with a separate `QIF:` token to search original imported records,
-including their field codes and line breaks:
+Start with `source:` followed by a space to search the original imported
+record, including its field codes and line breaks. `QIF:` works the
+same way. This finds original records from QIF, OFX, QFX, QBO, and ASO files.
 
-- `QIF: Market` finds Market in the original, even after you rename the payee.
-- `QIF: period:2026 Market` also limits entries by their current ledger date.
+- `source: Market` finds Market in the original, even after you rename the payee.
+- `source: period:2026 Market` also limits entries by their current ledger date.
 
-Despite its name, this mode also searches retained records from OFX-family
-imports. Entries without an imported original, including ordinary manual
-entries and Opening Balance, do not match. You cannot combine this mode
-with `category:` or `category-exact:`; those use current category assignments.
+Entries without an imported original, including ordinary manual
+entries and Opening Balance, do not match. You cannot combine this
+search with `category:` or `category-exact:`; those use current category
+assignments.
 
 ## Clear a search or fix it
 

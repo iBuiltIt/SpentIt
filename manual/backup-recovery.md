@@ -2,7 +2,7 @@
 id: look-after-your-work
 title: Look after your work and resolve remaining problems
 order: 12
-keywords: backup, copy, restore, recovery, settings, password, interrupted, failed write, older file, troubleshooting
+keywords: backup, copy, restore, recovery, settings, password, updates, install, interrupted, failed write, older file, troubleshooting
 ---
 
 # Look after your work and resolve remaining problems
@@ -46,8 +46,8 @@ Dates use the new format as soon as you save, including dates you type
 in the ledger or in reports. Existing period searches still cover the
 same days. Saving clears any changes waiting to be redone.
 
-![Current file settings with a custom date format and Holiday and Household Savings in the bank-match account picker beside Add account.](images/settings.png)
-*Check the date example before saving. The account picker below is for accounts where you don’t import bank transactions.*
+![Settings with Check for updates above Current file settings, a custom date format, and Holiday and Household Savings beside Add account.](images/settings.png)
+*Check the date example before saving. The account picker is for accounts where you don’t import bank transactions.*
 
 ### Choose how amounts look
 
@@ -63,6 +63,23 @@ for examples.
 
 Turn on **Remember window size and position** to reopen SpentIt with the
 same window size and position.
+
+### Check for updates {#check-for-updates}
+
+**Check for updates** starts checked.
+SpentIt asks GitHub whether a newer version is available.
+
+Choose **Check for updates now** when you want to check manually.
+When a newer version is available, SpentIt offers **Install**,
+**Skip this version**, and **Stop checking**.
+
+**Install** closes SpentIt, then replaces the current version
+of SpentIt with the new version, and opens it. If you cancel, the
+update stops.
+
+**Skip this version** stays quiet until a newer one is published.
+**Check for updates now** still shows the new version. **Stop checking**
+turns **Check for updates** off.
 
 For the automatic matching options in Settings, see
 [Let SpentIt handle straightforward matches](review-duplicates-transfers.md#let-spentit-handle-straightforward-matches).

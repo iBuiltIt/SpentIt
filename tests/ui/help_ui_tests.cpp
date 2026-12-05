@@ -1967,10 +1967,10 @@ private slots:
                 auto* scroll = settingsView->property("contentItem").value<QQuickItem*>();
                 QVERIFY(scroll);
                 const auto chapterSize = session.window->size();
-                session.window->resize(chapterSize.width(), 1400);
+                // Tall enough to keep Updates, the date example, and the account picker in one picture.
+                session.window->resize(chapterSize.width(), 1700);
                 QTest::qWait(150);
-                const auto overflow = qMax(0.0, scroll->property("contentHeight").toDouble() - scroll->height());
-                QVERIFY(scroll->setProperty("contentY", qMin(140.0, overflow)));
+                QVERIFY(scroll->setProperty("contentY", 0));
                 QTest::qWait(150);
                 QVERIFY(session.window->grabWindow().save(QDir(output).filePath("settings.png")));
                 session.window->resize(chapterSize);

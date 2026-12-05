@@ -28,7 +28,10 @@ Most controls appear after you open a file.
 - **See the version:** on a Mac, choose **About SpentIt** in the application
   menu. On Windows and Linux, choose **Help → About SpentIt**.
   [If you still need help](backup-recovery.md#if-you-still-need-help).
-- **Change the date or amount format, or remember the window position:**
+- **Open Settings:** choose **Settings** in the left sidebar, or press
+  **Command+,** on a Mac or **Ctrl+,** on Windows and Linux. On a Mac
+  it is in the SpentIt menu. On Windows and Linux it is in the File menu.
+- **Change the date or amount format, check for updates, or remember the window position:**
   open **Settings**.
   [Settings choices](backup-recovery.md#adjust-how-you-read-and-enter-amounts).
 - **Change, add, or remove a password:** open **Settings** and use the

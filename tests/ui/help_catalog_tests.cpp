@@ -91,8 +91,9 @@ private slots:
         QCOMPARE(accounts.size(), 1);
         QCOMPARE(accounts.front().toMap().value("topicId").toString(), QStringLiteral("set-up-accounts"));
         const auto importing = catalog.search(QStringLiteral("QFX"));
-        QCOMPARE(importing.size(), 1);
+        QCOMPARE(importing.size(), 2);
         QCOMPARE(importing.front().toMap().value("topicId").toString(), QStringLiteral("bring-in-transactions"));
+        QCOMPARE(importing.at(1).toMap().value("topicId").toString(), QStringLiteral("search-examples"));
         const auto ledger = catalog.search(QStringLiteral("ledger"));
         QVERIFY(!ledger.isEmpty());
         QCOMPARE(ledger.front().toMap().value("topicId").toString(), QStringLiteral("find-transactions"));

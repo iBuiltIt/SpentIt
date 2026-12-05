@@ -142,10 +142,13 @@ longer visible, it returns nearby.
 
 ## See what needs attention
 
-A rose mark on a row means this account has a possible duplicate.
-Above the list, **Possible duplicate** names the entries and whether
-each is **New** or **Accepted**. When more than one match is offered,
-choose it, then use **Merge**, **Keep this pair separate**, or
+A rose edge on a row means this account has a possible duplicate.
+Select that row. Above the list, **Possible duplicate** names the
+entries, whether each is **New** or **Accepted**, and the balance
+after that posting. When more than one match is offered, choose one
+from the list or click its row. The row you selected and the match
+you chose are outlined in rose, with the labels **Selected** and
+**Match**. Then use **Merge**, **Keep this pair separate**, or
 **None of these match**. **Show match** finds the other entry. If a
 search is hiding it, the button says **Reveal hidden match (clear
 filter)**. **Next possible duplicate** moves to another marked row.

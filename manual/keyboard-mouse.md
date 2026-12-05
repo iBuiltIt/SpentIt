@@ -127,6 +127,9 @@ Choosing a date fills the field. Save the surrounding edit when ready.
   there’s nowhere to go in that direction or while SpentIt is busy. If
   SpentIt asks about an unfinished edit, choose **Save**, **Discard** or
   **Stay** before you move on.
+- **Settings:** press **Command+,** on a Mac, or **Ctrl+,** on Windows
+  and Linux. On a Mac, **Settings** is in the SpentIt menu. On Windows
+  and Linux it is in the File menu.
 - To show or hide the left sidebar, press **Ctrl+Shift+B** on Windows
   and Linux or **Command+Shift+B** on a Mac.
 - Tab to an account name in the sidebar, then press **Shift+F10** to open

@@ -294,7 +294,8 @@ message tells you what you can do.
 
 - **Inspect** opens a transaction with repeated payee lines in its
   ledger editor. The transaction already counts in your balance.
-  Save a payee correction to clear the Review warning. **Undo** brings
+  Save a payee correction, or accept the transaction, to clear that
+  warning in Review, the ledger, and the editor. **Undo** brings
   it back. You can still read the original QIF from the ledger.
 - **Repair record** opens a record you can fix, such as one with an
   invalid date. Check the statement, enter the correct value, and

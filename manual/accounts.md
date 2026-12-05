@@ -75,6 +75,11 @@ The highlighted account is the one you’re viewing. Its balance includes
 the opening and saved transactions, even those not yet accepted.
 Check the currency code beside the balance too.
 
+When an account still has saved transactions you have not accepted,
+its name turns the same yellow as a new transaction, except while you
+have that account open. Hover your mouse over the name to see how many
+transactions have not been accepted.
+
 Use **Back** and **Forward** to return to places you’ve visited. They
 look faded when there’s nowhere to go or while SpentIt is busy. If SpentIt
 asks about an unfinished edit, choose **Save**, **Discard** or **Stay**. See the

@@ -31,7 +31,9 @@ and use another name if you want to keep it.
 - **Account name:** give it a name you recognize, such as Chequing.
   You can add your other accounts later.
 - **Home / account currency:** choose this account’s currency.
-  Our example uses CAD (Canadian dollars).
+  Our example uses CAD (Canadian dollars). With the list open, type a
+  code such as `ZAR` to jump to that currency. A short pause starts a
+  fresh search. Press **Enter** to choose the highlighted currency.
 - **Date format:** choose how you want to read and enter dates.
   The example beneath the control shows your choice. You can
   [change it later in Settings](backup-recovery.md#choose-how-dates-look).
