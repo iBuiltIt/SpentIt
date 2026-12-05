@@ -1277,10 +1277,13 @@ struct ImportModel::Worker {
             state["bankMatchSettingsAvailable"]=!bankMatchSettingsKey.isEmpty();
             std::map<std::int64_t,QVariantMap> accountBalances;
             for(const auto& [id,total]:repo.balances()) accountBalances.emplace(id,QVariantMap{{"balance",money(total,amountFormat)}});
+            const auto unacceptedCounts=repo.unaccepted_counts();
             auto packAccount=[&](const app::Account& item){
                 const auto found=accountBalances.find(item.identity);
                 const auto extra=found==accountBalances.end()?QVariantMap{}:found->second;
-                return QVariantMap{{"id",QString::number(item.identity)},{"name",text(item.name)},{"currency",text(item.currency.code())},{"archived",item.archived},{"balance",extra.value("balance")},{"bankMatchOptional",bankMatchOptionalAccounts.contains(item.identity)}};
+                const auto pending=unacceptedCounts.find(item.identity);
+                const auto unaccepted=pending==unacceptedCounts.end()?qlonglong{0}:static_cast<qlonglong>(pending->second);
+                return QVariantMap{{"id",QString::number(item.identity)},{"name",text(item.name)},{"currency",text(item.currency.code())},{"archived",item.archived},{"balance",extra.value("balance")},{"unaccepted",unaccepted},{"bankMatchOptional",bankMatchOptionalAccounts.contains(item.identity)}};
             };
             QVariantList archivedList;for(const auto& item:repo.archived_accounts()) archivedList.push_back(packAccount(item));
             state["archivedAccounts"]=archivedList;

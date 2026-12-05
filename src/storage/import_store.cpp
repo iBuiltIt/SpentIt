@@ -2835,4 +2835,32 @@ constexpr const char duplicate_decision_warning[]="Choose whether this transacti
 #include "history_page.inc"
 #include "connected_undo.inc"
 #include "definition_import.inc"
+// Count the current ledger's uncommitted rows for every account. Keep this
+// aligned with the pending read in ledger_rows and the draft sides in
+// local_transfer_ledger. A generated transfer side is not also a ledger entry.
+std::map<std::int64_t,std::size_t> ImportStore::unaccepted_counts() const {
+    std::map<std::int64_t,std::size_t> counts;
+    Statement pending(impl_->db,
+        "SELECT b.account_id,count(*) FROM records r "
+        "JOIN batches b ON b.id=r.batch "
+        "JOIN versions v ON v.batch=r.batch AND v.ordinal=r.ordinal "
+        "WHERE (b.state IN(0,4) OR (b.state=1 AND EXISTS(SELECT 1 FROM restored_import_drafts restored WHERE (restored.batch,restored.ordinal)=(v.batch,v.ordinal)))) "
+        "AND (b.state!=4 OR EXISTS(SELECT 1 FROM retained_transfer_rows keep WHERE keep.batch=v.batch AND keep.ordinal=v.ordinal)) "
+        "AND NOT EXISTS(SELECT 1 FROM accepted_transactions t WHERE t.batch=v.batch AND t.ordinal=v.ordinal) "
+        "AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) "
+        "AND v.decision IN(0,1) "
+        "AND (v.batch,v.ordinal) NOT IN(SELECT deleted.batch,deleted.ordinal FROM review_members deleted JOIN review_answers deletion ON deletion.id=deleted.answer WHERE deleted.committed=0 AND deletion.question='ledger-delete' AND NOT EXISTS(SELECT 1 FROM review_undos u WHERE u.answer=deleted.answer)) "
+        "AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal) "
+        "GROUP BY b.account_id");
+    while(pending.row()){
+        const auto n=pending.integer(1);
+        if(n<0)fail(SQLITE_CORRUPT,"Unaccepted transaction count is invalid");
+        if(n>0)counts[pending.integer(0)]=static_cast<std::size_t>(n);
+    }
+    for(const auto& value:all_transfers())for(const auto* side:{&value.link.origin,&value.link.destination}){
+        if(!local_side(*side) || side->state!=transfers::State::draft || side->proposed_evidence)continue;
+        ++counts[side->endpoint.account];
+    }
+    return counts;
+}
 } // namespace spentit::storage

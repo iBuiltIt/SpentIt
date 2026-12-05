@@ -10,6 +10,7 @@
 #include <spentit/rule_commands.hpp>
 #include <spentit/transfer_commands.hpp>
 #include <functional>
+#include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -426,6 +427,9 @@ public:
         return imports::sum(account().currency,amounts);
     }
     virtual std::vector<std::pair<std::int64_t,Money>> balances() const { return {}; }
+    // Saved transactions not yet accepted, for every live account that has any.
+    // The same rows the current ledger shows as new. Empty means none.
+    virtual std::map<std::int64_t,std::size_t> unaccepted_counts() const { return {}; }
     virtual AmountFormat amount_format() const {return {}; }
     virtual void set_amount_format(const AmountFormat&) {throw std::logic_error("Amount formatting is unsupported by this repository");}
     virtual std::string date_format() const {return "YYYY-MM-DD";}

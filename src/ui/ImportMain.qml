@@ -996,6 +996,26 @@ ApplicationWindow {
     function sidebarBalanceText(account) {
         return "Balance "+(account.currency||"")+" "+(account.balance||"").replace(/ /g,"\u00a0")
     }
+    function unacceptedCount(account) {
+        const count=account && account.unaccepted || 0
+        return count>0?count:0
+    }
+    function unacceptedPhrase(account) {
+        const count=unacceptedCount(account)
+        if(count===0) return ""
+        return count+(count===1?" transaction not yet accepted":" transactions not yet accepted")
+    }
+    function accountAccessibleName(account, archived) {
+        const phrase=unacceptedPhrase(account)
+        return (archived?"Open archived account ":"Open account ")+account.name+(phrase.length?", "+phrase:"")
+    }
+    // Hover uses the stronger new-transaction yellow. The paler stripe is too close to white in the light theme.
+    function accountNameColor(button, account) {
+        if(button.highlighted) return theme.selection
+        const waiting=unacceptedCount(account)>0
+        if(button.hovered) return waiting?theme.changed:theme.alternate
+        return waiting?theme.draft:theme.button
+    }
     function captureLedgerView(kind) {
         if(ledger.count===0) {ledgerViewRestore=null;ledgerViewKind="";return}
         let first=ledger.indexAt(1,ledger.contentY+1)
@@ -4371,11 +4391,13 @@ ApplicationWindow {
                                         highlighted:modelData.id===s.accountId && currentPage==="ledger"
                                         background:Rectangle {
                                             implicitWidth:100;implicitHeight:40
-                                            color:parent.highlighted?theme.selection:parent.hovered?theme.alternate:theme.button
+                                            color:accountNameColor(parent, modelData)
                                             border.width:parent.visualFocus?2:0;border.color:theme.focus
                                         }
                                         contentItem:Label {text:parent.text;color:parent.enabled?theme.text:theme.disabled;textFormat:Text.PlainText;elide:Text.ElideRight;verticalAlignment:Text.AlignVCenter}
-                                        Accessible.name:"Open account "+modelData.name
+                                        Accessible.name:accountAccessibleName(modelData, false)
+                                        ToolTip.visible:hovered && unacceptedPhrase(modelData).length>0
+                                        ToolTip.text:unacceptedPhrase(modelData)
                                         onClicked:chooseAccount(modelData.id)
                                         Keys.onMenuPressed:openAccountMenu(modelData.id,this,0,height)
                                         Keys.onPressed:function(event) {if(event.key===Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)){openAccountMenu(modelData.id,this,0,height);event.accepted=true}}
@@ -4440,11 +4462,13 @@ ApplicationWindow {
                                         highlighted:modelData.id===s.accountId
                                         background:Rectangle {
                                             implicitWidth:100;implicitHeight:40
-                                            color:parent.highlighted?theme.selection:parent.hovered?theme.alternate:theme.button
+                                            color:accountNameColor(parent, modelData)
                                             border.width:parent.visualFocus?2:0;border.color:theme.focus
                                         }
                                         contentItem:Label {text:parent.text;color:parent.enabled?theme.text:theme.disabled;textFormat:Text.PlainText;elide:Text.ElideRight;verticalAlignment:Text.AlignVCenter}
-                                        Accessible.name:"Open archived account "+modelData.name
+                                        Accessible.name:accountAccessibleName(modelData, true)
+                                        ToolTip.visible:hovered && unacceptedPhrase(modelData).length>0
+                                        ToolTip.text:unacceptedPhrase(modelData)
                                         onClicked:chooseAccount(modelData.id)
                                         Keys.onMenuPressed:openAccountMenu(modelData.id,this,0,height)
                                         Keys.onPressed:function(event) {if(event.key===Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)){openAccountMenu(modelData.id,this,0,height);event.accepted=true}}

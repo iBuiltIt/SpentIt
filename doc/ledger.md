@@ -80,6 +80,13 @@ The sidebar lists each account with a session balance control, Committed or
 Projected. It is not a saved setting. The ordinary ledger balance includes new
 and accepted rows. That sidebar control does not change ledger search or sort.
 
+An account name uses the new-transaction yellow when that account has at least
+one saved transaction not yet accepted, including one entered by hand. The
+balance keeps the ordinary text color. While that account’s ledger is open,
+its name uses the selected color. Hover stays yellow. The spoken name and the
+tooltip give the count, for example “2 transactions not yet accepted.” Accept
+transactions still applies to the whole file.
+
 Appearance follows the system, with light as the unknown fallback. There is no
 separate appearance preference. Ordinary rows alternate. New rows use their own
 pair. Selection takes priority over striping. Expanded splits stay in the

@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-114 is complete. The next entry is MAN-120.
+Manual work through MAN-114 is complete. The next entry is MAN-121.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -13,7 +13,7 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 - Distinguish text already updated from outstanding text, screenshots, captions,
   examples, and cross-references. Merge overlapping work so pictures are
   recaptured once against the final UI.
-- Keep stable entry IDs. The next entry is MAN-120. Remove an entry from this
+- Keep stable entry IDs. The next entry is MAN-121. Remove an entry from this
   log once the affected content and pictures are in bundled Help.
 - Follow [Help contract](help.md). Use synthetic examples.
   Preserve topic and section identifiers. Never use private records.
@@ -66,6 +66,20 @@ either action.
 In [Rules](../manual/rules.md), refresh `rules-editor.png` and
 `rules-preview.png` to show the rule-name, Up, and Down buttons inset within
 the selected row. The existing instructions still apply.
+
+### MAN-120 — Account name shows transactions not yet accepted
+
+2026-12-04 · [Ledger and navigation](ledger.md)
+
+In [Accounts](../manual/accounts.md), under “Read and switch accounts,” say
+that an account name uses the same yellow as a new transaction when that
+account has saved transactions not yet accepted. The open ledger keeps the
+selected color. The balance color does not change. Resting on the name tells
+how many. Accept transactions still covers the whole file. Recapture sidebar
+pictures that show an account with transactions not yet accepted, including
+`transactions-ledger.png` and `transactions-search.png` when those accounts
+are still new. `accounts-new.png` stays as it is unless a shown account name
+should be yellow.
 
 ## Recapturing pictures
 

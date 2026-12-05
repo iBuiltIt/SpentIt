@@ -128,6 +128,7 @@ public:
     std::vector<app::LedgerRow> current_ledger() const override;
     Money balance() const override;
     std::vector<std::pair<std::int64_t,Money>> balances() const override;
+    std::map<std::int64_t,std::size_t> unaccepted_counts() const override;
     bool categories_supported() const override;
     std::vector<app::AccountAlias> account_aliases() const override;
     std::optional<std::int64_t> resolve_account_name(std::string_view) const override;

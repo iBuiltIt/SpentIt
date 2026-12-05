@@ -1053,6 +1053,69 @@ private slots:
         run(model,"inspect",identity);
         QCOMPARE(model.state().value("selected").toMap().value("draft").toMap().value("payee").toString(),"Saved navigation");
     }
+    void accountUnacceptedMarker() {
+        QTemporaryDir dir;ImportModel model(spentit::storage::document_gateway());
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);
+        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        run(model,"create",{{"path",dir.filePath("document")},{"protected",false},{"name","Checking"},{"currency","CAD"}});
+        run(model,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
+        run(model,"create_account",{{"id","2"},{"name","Savings"},{"currency","CAD"},{"date","2026-01-01"}});
+        run(model,"select_account",{{"id","2"}});
+        run(model,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
+        QFile file(dir.filePath("new.qif"));QVERIFY(file.open(QIODevice::WriteOnly));
+        const QByteArray bytes="D2026-02-01\nT-1.00\nPOne\n^\nD2026-02-02\nT-2.00\nPTwo\n^\n";
+        QCOMPARE(file.write(bytes),bytes.size());file.close();
+        run(model,"import",{{"path",file.fileName()},{"account","2"}});
+        QCOMPARE(root->property("currentPage").toString(),"ledger");
+        const auto count=[&](const QString& id){
+            for(const auto& value:model.state().value("sidebarAccounts").toList()){
+                const auto row=value.toMap();
+                if(row.value("id").toString()==id)return row.value("unaccepted").toInt();
+            }
+            return -1;
+        };
+        QCOMPARE(count("2"),2);QCOMPARE(count("1"),0);
+        auto* theme=object(root,"applicationTheme");QVERIFY(theme);
+        const auto colour=[&](const char* role){return theme->property(role).value<QColor>();};
+        const auto phrase=QString("2 transactions not yet accepted");
+        const auto qmlText=[&](QObject* item,const char* expression){
+            QQmlExpression query(qmlContext(item),item,QString::fromLatin1(expression));
+            const auto value=query.evaluate();
+            return query.hasError()?QString("ERROR ")+query.error().toString():value.toString();
+        };
+        const auto backgroundOf=[&](const char* name)->QObject*{
+            auto* button=object(root,name);
+            return button?button->property("background").value<QObject*>():nullptr;
+        };
+        auto* openBackground=backgroundOf("accountNavigation");QVERIFY(openBackground);
+        QTRY_COMPARE(openBackground->property("color").value<QColor>(),colour("selection"));
+        QCOMPARE(qmlText(object(root,"accountNavigation"),"Accessible.name"),"Open account Savings, "+phrase);
+        QCOMPARE(qmlText(object(root,"accountNavigation"),"ToolTip.text"),phrase);
+        auto* balance=object(root,"accountBalance_2");QVERIFY(balance);
+        QCOMPARE(balance->property("color").value<QColor>(),colour("text"));
+        QVERIFY(click(root,"sidebarSettings"));
+        QTRY_COMPARE(root->property("currentPage").toString(),"settings");
+        QTRY_VERIFY(backgroundOf("accountNavigation"));
+        QTRY_COMPARE(backgroundOf("accountNavigation")->property("color").value<QColor>(),colour("draft"));
+        QVERIFY(click(root,"accountNavigation"));
+        QTRY_COMPARE(root->property("currentPage").toString(),"ledger");
+        QTRY_VERIFY(backgroundOf("accountNavigation"));
+        QTRY_COMPARE(backgroundOf("accountNavigation")->property("color").value<QColor>(),colour("selection"));
+        run(model,"select_account",{{"id","1"}});
+        QTRY_VERIFY(backgroundOf("accountNavigation_2"));
+        QTRY_COMPARE(backgroundOf("accountNavigation_2")->property("color").value<QColor>(),colour("draft"));
+        QCOMPARE(qmlText(object(root,"accountNavigation_2"),"Accessible.name"),"Open account Savings, "+phrase);
+        QCOMPARE(qmlText(object(root,"accountNavigation"),"Accessible.name"),"Open account Checking");
+        QVERIFY(backgroundOf("accountNavigation"));
+        QCOMPARE(backgroundOf("accountNavigation")->property("color").value<QColor>(),colour("selection"));
+        run(model,"commit");
+        QCOMPARE(count("2"),0);QCOMPARE(count("1"),0);
+        QTRY_VERIFY(backgroundOf("accountNavigation_2"));
+        QTRY_COMPARE(backgroundOf("accountNavigation_2")->property("color").value<QColor>(),colour("button"));
+        QCOMPARE(qmlText(object(root,"accountNavigation_2"),"Accessible.name"),"Open account Savings");
+    }
 };
 int main(int argc,char** argv) {
     QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();
