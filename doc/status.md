@@ -1,6 +1,6 @@
 # Project status
 
-SpentIt 1.0.3 uses rules database version 2. Authenticated version-1 files
+SpentIt 1.0.4 uses rules database version 2. Authenticated version-1 files
 upgrade transactionally. The rules-off build still writes version 69. SpentIt
 JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
