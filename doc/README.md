@@ -17,4 +17,4 @@ hand, then check the implementation and tests.
 | Reporting and exchange | [Report totals and drill-down](reporting.md), [PDF export](report-pdf.md), [QIF export and SpentIt JSON exchange](file-exchange.md) |
 | Help and UI | [Contextual Help](help.md), [user-facing language](user-facing-language.md), [operation progress](documents.md#operation-progress), [manual update backlog](manual-update-backlog.md), [status explanation source](status-message-help-draft.md) |
 | Diagnostics | [Agent use and attachment](agent-diagnostics-guide.md), [diagnostics contract](application-diagnostics.md), [QIF diagnostic](qif-diagnostics.md) |
-| Distribution | [Licensing](licensing.md), [platform packaging](../packaging/README.md) |
+| Distribution | [Licensing](licensing.md), [platform packaging](../packaging/README.md), [update checks](updates.md) |

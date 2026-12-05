@@ -1,6 +1,7 @@
 #pragma once
 #include <spentit/document_gateway.hpp>
 #include "about/about_info.hpp"
+#include "update_controller.hpp"
 #include <spentit/import_view.hpp>
 #include <QAbstractListModel>
 #include <QStringList>
@@ -31,6 +32,7 @@ class ImportModel final : public QAbstractListModel {
     Q_PROPERTY(QString pendingStatement READ pendingStatement NOTIFY pendingStatementChanged)
     Q_PROPERTY(QString pendingStatementName READ pendingStatementName NOTIFY pendingStatementChanged)
     Q_PROPERTY(QString statementNotice READ statementNotice NOTIFY statementNoticeChanged)
+    Q_PROPERTY(UpdateController* updates READ updates CONSTANT)
 public:
     AboutInfo* aboutInformation() { return &aboutInformation_; }
     bool rememberWindowPosition() const {return rememberWindowPosition_;}
@@ -65,6 +67,7 @@ public:
     QString pendingStatement() const { return pendingStatement_; }
     QString pendingStatementName() const;
     QString statementNotice() const { return statementNotice_; }
+    UpdateController* updates() { return &updates_; }
     Q_INVOKABLE void setStatementNotice(const QString& message);
     Q_INVOKABLE void refuseStatement(const QString& reason);
     Q_INVOKABLE bool holdStatement(const QString& path);
@@ -131,4 +134,5 @@ private:
     QString activeAction_;
     std::optional<QVariantMap> pendingInspection_;
     std::shared_ptr<spentit::app::OperationContext> operation_;
+    UpdateController updates_;
 };

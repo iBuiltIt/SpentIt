@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-114 is complete. The next entry is MAN-121.
+Manual work through MAN-114 is complete. The next entry is MAN-122.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -80,6 +80,24 @@ pictures that show an account with transactions not yet accepted, including
 `transactions-ledger.png` and `transactions-search.png` when those accounts
 are still new. `accounts-new.png` stays as it is unless a shown account name
 should be yellow.
+
+### MAN-121 — Check for updates
+
+2026-12-04 · [Update checks](updates.md)
+
+In [Look after your work](../manual/backup-recovery.md#adjust-how-you-read-and-enter-amounts),
+add the **Updates** section: **Check for updates** starts on, **Check for
+updates now** always checks, and the line that SpentIt asks GitHub and does
+not send the file. Describe **Install**, **Skip this version**, and **Stop
+checking**, including that Install closes the file the same way Quit does and
+then opens the new version. Say that a skipped version stays quiet until a
+newer one is published, and that Stop checking turns the setting off. Mention
+that an app opened from the macOS disk image has to be copied to the
+Applications folder before it can install an update.
+
+Recapture `settings.png` from a packaged build, or a build configured with
+`SPENTIT_UPDATES`. The ordinary help-test build hides this section. The
+picture should show the Updates choices above the current-file settings.
 
 ## Recapturing pictures
 

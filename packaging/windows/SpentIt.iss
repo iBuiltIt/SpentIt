@@ -57,3 +57,5 @@ Root: HKCU; Subkey: "Software\Classes\Applications\SpentIt.exe\SupportedTypes"; 
 
 [Run]
 Filename: "{app}\SpentIt.exe"; Description: "Open SpentIt"; Flags: postinstall nowait skipifsilent
+; A silent update has no checkbox. Open the installed app after that install.
+Filename: "{app}\SpentIt.exe"; Flags: nowait skipifnotsilent

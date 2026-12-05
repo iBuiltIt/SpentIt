@@ -28,6 +28,7 @@ notary service.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -94,6 +95,23 @@ def read_version() -> str:
     if not match:
         raise SystemExit("could not find the SpentIt version in CMakeLists.txt")
     return match.group(1)
+
+
+def record_sha256(dist: Path, artifact: Path) -> None:
+    """Keep one SHA256SUMS line per installer. Other platforms' lines stay."""
+    digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    sums = dist / "SHA256SUMS"
+    kept: list[str] = []
+    if sums.is_file():
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[-1].lstrip("*") == artifact.name:
+                continue
+            if line.strip():
+                kept.append(line)
+    kept.append(f"{digest}  {artifact.name}")
+    sums.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    log(f"recorded SHA-256 for {artifact.name}")
 
 
 def os_tag() -> str:
@@ -645,6 +663,7 @@ def configure_and_build(build: Path, extra: list[str]) -> None:
         "-DSPENTIT_IMPORT_WORKFLOW=ON",
         "-DSPENTIT_IMPORT_UI=ON",
         "-DSPENTIT_RULES=ON",
+        "-DSPENTIT_UPDATES=ON",
         "-DSPENTIT_DIAGNOSTICS=OFF",
         f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         *extra,
@@ -659,6 +678,8 @@ def configure_and_build(build: Path, extra: list[str]) -> None:
         raise SystemExit("refusing to package a diagnostics build")
     if "SPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
+    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+        raise SystemExit("refusing to package without update checks")
     qt_line = next((line for line in cache.splitlines() if line.startswith("Qt6_DIR:")), "")
     if str(qt_prefix) not in qt_line:
         raise SystemExit("the package build did not select the 14.4 Qt")
@@ -889,8 +910,11 @@ def package_macos(args: argparse.Namespace) -> None:
     if args.sign:
         assert identity is not None
         notarize_app_then_dmg(app, dist / f"{stem}.dmg", identity, version)
+        record_sha256(dist, dist / f"{stem}.dmg")
     else:
-        zip_app(app, dist / f"{stem}.zip")
+        archive = dist / f"{stem}.zip"
+        zip_app(app, archive)
+        record_sha256(dist, archive)
     marker.unlink()
     log(f"package ready in {dist}")
 
@@ -1072,6 +1096,7 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
         "-DSPENTIT_IMPORT_WORKFLOW=ON",
         "-DSPENTIT_IMPORT_UI=ON",
         "-DSPENTIT_RULES=ON",
+        "-DSPENTIT_UPDATES=ON",
         "-DSPENTIT_DIAGNOSTICS=OFF",
         f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         f"-DSPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
@@ -1083,6 +1108,8 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
         raise SystemExit("refusing to package a diagnostics build")
     if "SPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
+    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+        raise SystemExit("refusing to package without update checks")
     run(["cmake", "--build", str(build), "--target", "spentit_import_experiment", "--target", "spentit_controls_styleplugin", "--parallel", "2"], env=env)
 
 
@@ -1445,6 +1472,7 @@ def package_windows(args: argparse.Namespace) -> None:
         sign_file(stage / "SpentIt.exe", env)
     windows_smoke(stage)
     installer = compile_installer(stage, dist, version, env, args.sign)
+    record_sha256(dist, installer)
     marker.unlink()
     log(f"installer ready: {installer}")
     log(f"staged app: {stage}")
@@ -1566,6 +1594,7 @@ def configure_and_build_linux(build: Path, qt: Path, pcre2: Path, extra: list[st
         "-DSPENTIT_IMPORT_WORKFLOW=ON",
         "-DSPENTIT_IMPORT_UI=ON",
         "-DSPENTIT_RULES=ON",
+        "-DSPENTIT_UPDATES=ON",
         "-DSPENTIT_DIAGNOSTICS=OFF",
         f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         f"-DSPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
@@ -1577,6 +1606,8 @@ def configure_and_build_linux(build: Path, qt: Path, pcre2: Path, extra: list[st
         raise SystemExit("refusing to package a diagnostics build")
     if "SPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
+    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+        raise SystemExit("refusing to package without update checks")
     jobs = str(max(1, min(os.cpu_count() or 2, 8)))
     run(["cmake", "--build", str(build), "--target", "spentit_import_experiment", "--target", "spentit_controls_styleplugin", "--parallel", jobs], env=env)
 
@@ -1986,6 +2017,7 @@ def package_linux(args: argparse.Namespace) -> None:
     installer = dist / f"SpentIt-{version}-{os_tag()}-setup.run"
     write_linux_installer(stage, installer)
     verify_linux_installer(installer)
+    record_sha256(dist, installer)
     marker.unlink()
     log(f"installer ready: {installer}")
     log(f"staged app: {stage}")

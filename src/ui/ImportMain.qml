@@ -1850,13 +1850,29 @@ ApplicationWindow {
     property bool closingRequested: false
     property bool commitBeforeQuit: false
     property bool commitAfterReview: false
+    property bool installAfterQuit: false
+    property bool quitCommitLeaving: false
+    property bool closeAuditLeaving: false
+    property bool updateCheckStarted: false
+    property string pendingUpdateKind: ""
+    function showUpdateResult() {
+        if(pendingUpdateKind==="") return
+        if(workflow.busy || startupPending || !!s.unlockRequired || closingRequested) return
+        const kind=pendingUpdateKind
+        pendingUpdateKind=""
+        if(kind==="update") updateAvailableDialog.open()
+        else if(kind==="message") updateStatusDialog.open()
+    }
     function requestCommit() {
         if(s.reviewReady===false){commitAfterReview=true;workflow.command("review_load");return}
         if((s.reviewQuestions||[]).some(question=>question.kind!=="notice") || (s.acceptanceWarnings||[]).length>0)acceptanceDialog.open()
         else workflow.command("commit")
     }
     function beginQuit(skipAudit) {
-        if(closingRequested || workflow.busy)return
+        if(closingRequested || workflow.busy){
+            if(!closingRequested) installAfterQuit=false
+            return
+        }
         if(!workflow.saveWindowPosition(window))return
         closingRequested=true
         workflow.command("close",{skipAudit:skipAudit===true})
@@ -2514,7 +2530,8 @@ ApplicationWindow {
             if(action==="link_exclusion_preview" && !success)exclusionPreviewed=false
             if(action==="commit" && commitBeforeQuit) {
                 commitBeforeQuit=false
-                if(success){Qt.callLater(beginQuit)}
+                if(success) Qt.callLater(beginQuit)
+                else installAfterQuit=false
             }
             if(["open","unlock","create","close","prepare_create"].indexOf(action)>=0) startupPending=false
             if(action==="open" && success && s.unlockRequired)
@@ -2664,7 +2681,21 @@ ApplicationWindow {
                 if(action==="create" || action==="unlock") {password.text="";confirmation.text="";unlockPassword.text=""}
                 if(s.active && (action==="create" || action==="open" || action==="unlock") && (workflow.pendingStatement||"").length)
                     startStatementImport(workflow.pendingStatement,"")
-                if(action==="close") {settingUp=false;probeTimer.restart();if(closingRequested){allowClose=true;Qt.callLater(function(){window.close();Qt.quit()})} search.clear();splitModel.clear();editDate.clear();editPayee.clear();editMemo.clear();editTotal.clear();dirty=false}
+                if(action==="close") {
+                    settingUp=false
+                    probeTimer.restart()
+                    let quitNow=closingRequested
+                    if(quitNow && installAfterQuit){
+                        installAfterQuit=false
+                        if(!workflow.updates.handOff()){
+                            closingRequested=false
+                            quitNow=false
+                            updateStatusDialog.open()
+                        }
+                    }
+                    if(quitNow){allowClose=true;Qt.callLater(function(){window.close();Qt.quit()})}
+                    search.clear();splitModel.clear();editDate.clear();editPayee.clear();editMemo.clear();editTotal.clear();dirty=false
+                }
             }
             if(success && ["history","entry_history","select_account","create_account","undo_action","redo_action","undo_edit"].indexOf(action)>=0) syncHistoryOpen()
             settleLedgerView(action,success)
@@ -2677,6 +2708,27 @@ ApplicationWindow {
         workflow.restoreWindowPosition(window)
         if(!workflow.launchHeld){startupPending=!!s.startup;probeTimer.start()}
         Qt.callLater(clampLedgerColumns)
+    }
+    Connections {
+        target: workflow.updates
+        function onAnnounced() { pendingUpdateKind=workflow.updates.resultKind; showUpdateResult() }
+        function onInstallPrepared() { updateAvailableDialog.close(); guard(function(){ installAfterQuit=true; requestQuit() }) }
+    }
+    Timer {
+        interval: 1500
+        repeat: true
+        running: workflow.updates.available && !updateCheckStarted
+        onTriggered: {
+            if(workflow.busy || startupPending || settingUp || !!s.unlockRequired) return
+            updateCheckStarted=true
+            workflow.updates.checkAutomatically()
+        }
+    }
+    Timer {
+        interval: 400
+        repeat: true
+        running: pendingUpdateKind!==""
+        onTriggered: showUpdateResult()
     }
     Connections {
         target:workflow
@@ -3436,7 +3488,7 @@ ApplicationWindow {
         }
     }
     HelpDialog {
-        id:acceptanceDialog;objectName:"acceptanceDialog";title:"Accept transactions?";onRejected:commitBeforeQuit=false
+        id:acceptanceDialog;objectName:"acceptanceDialog";title:"Accept transactions?";onRejected:{commitBeforeQuit=false;installAfterQuit=false}
         helpTarget:"help:accept-transactions#when-review-still-has-questions"
         modal:true;anchors.centerIn:parent;width:Math.min(window.width-48,700)
         height:Math.min(window.height-48,480)
@@ -3452,7 +3504,7 @@ ApplicationWindow {
             RowLayout {
                 Button {objectName:"acceptAnyway";text:"Accept anyway";visible:!!s.canIgnoreWarnings;enabled:!workflow.busy && (s.newTransactions||0)>0
                     onClicked:{acceptanceDialog.close();workflow.command("commit",{ignoreWarnings:true})}}
-                Button {objectName:"returnToReview";text:"Return to review";onClicked:{commitBeforeQuit=false;acceptanceDialog.close();reviewSheet.open()}}
+                Button {objectName:"returnToReview";text:"Return to review";onClicked:{commitBeforeQuit=false;installAfterQuit=false;acceptanceDialog.close();reviewSheet.open()}}
             }
         }
     }
@@ -3537,20 +3589,43 @@ ApplicationWindow {
             Label {Layout.fillWidth:true;text:errorDialog===closeAuditFailure?workflow.error:"";wrapMode:Text.Wrap;textFormat:Text.PlainText}
             Label {Layout.fillWidth:true;text:"SpentIt couldn’t finish closing the file. Return to try again, or quit and let SpentIt check it when you reopen it.";wrapMode:Text.Wrap}
             RowLayout {
-                Button {text:"Return";onClicked:closeAuditFailure.close()}
-                Button {objectName:"closeAuditQuitAnyway";text:"Quit anyway";onClicked:{closeAuditFailure.close();beginQuit(true)}}
+                Button {text:"Return";onClicked:{installAfterQuit=false;closeAuditFailure.close()}}
+                Button {objectName:"closeAuditQuitAnyway";text:"Quit anyway";onClicked:{closeAuditLeaving=true;closeAuditFailure.close();beginQuit(true)}}
             }
         }
+        onRejected: { if(!closeAuditLeaving) installAfterQuit=false; closeAuditLeaving=false }
     }
     HelpDialog {
         helpTarget: "help:accept-transactions#leave-them-new-and-return-later"
         id:quitCommit;objectName:"quitCommitDialog";title:"Accept transactions before quitting?";modal:true;anchors.centerIn:parent;width:520
         Label {width:480;wrapMode:Text.Wrap;text:"Your transactions are already saved. Accept them in all accounts now, or leave them for review next time."}
         footer:DialogButtonBox {
-            Button {objectName:"quitCommitYes";text:"Accept and quit";onClicked:{quitCommit.close();commitBeforeQuit=true;requestCommit()}}
-            Button {objectName:"quitCommitNo";text:"Quit without accepting";onClicked:{quitCommit.close();beginQuit()}}
+            Button {objectName:"quitCommitYes";text:"Accept and quit";onClicked:{quitCommitLeaving=true;quitCommit.close();commitBeforeQuit=true;requestCommit()}}
+            Button {objectName:"quitCommitNo";text:"Quit without accepting";onClicked:{quitCommitLeaving=true;quitCommit.close();beginQuit()}}
             Button {objectName:"quitCommitCancel";text:"Cancel";onClicked:quitCommit.close()}
         }
+        onRejected: { if(!quitCommitLeaving) installAfterQuit=false; quitCommitLeaving=false }
+    }
+    Dialog {
+        id:updateAvailableDialog;objectName:"updateAvailableDialog";title:"Update available";modal:true;anchors.centerIn:parent
+        width:Math.min(window.width-48,520);standardButtons:Dialog.NoButton
+        ColumnLayout {
+            width:updateAvailableDialog.availableWidth
+            Label {Layout.fillWidth:true;wrapMode:Text.Wrap;textFormat:Text.PlainText;visible:workflow.updates.message.length>0;text:workflow.updates.message}
+            Label {Layout.fillWidth:true;wrapMode:Text.Wrap;textFormat:Text.PlainText;visible:workflow.updates.detail.length>0;text:workflow.updates.detail}
+            ProgressBar {Layout.fillWidth:true;visible:workflow.updates.downloading;from:0;to:1;indeterminate:workflow.updates.progress<0;value:Math.max(0,workflow.updates.progress)}
+            RowLayout {
+                Button {objectName:"updateInstall";text:"Install";enabled:!workflow.updates.busy;onClicked:workflow.updates.install()}
+                Button {objectName:"updateSkip";text:"Skip this version";enabled:!workflow.updates.busy;onClicked:{workflow.updates.skipThisVersion();updateAvailableDialog.close()}}
+                Button {objectName:"updateStopChecking";text:"Stop checking";enabled:!workflow.updates.busy;onClicked:{workflow.updates.stopChecking();updateAvailableDialog.close()}}
+                Button {objectName:"updateCancelDownload";text:"Cancel";visible:workflow.updates.downloading;onClicked:workflow.updates.cancelDownload()}
+            }
+        }
+    }
+    Dialog {
+        id:updateStatusDialog;objectName:"updateStatusDialog";title:"SpentIt";modal:true;anchors.centerIn:parent
+        width:Math.min(window.width-48,480);standardButtons:Dialog.Ok
+        Label {width:updateStatusDialog.availableWidth;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:workflow.updates.message}
     }
     Shortcut {
         sequences:[StandardKey.Undo]
@@ -5248,6 +5323,11 @@ ApplicationWindow {
                         Label {text:"Settings";font.pixelSize:20}
                         Label {text:"Window";font.bold:true}
                         CheckBox {objectName:"rememberWindowPosition";text:"Remember window size and position";checked:workflow.rememberWindowPosition;onToggled:workflow.rememberWindowPosition=checked}
+                        Label {text:"Updates";font.bold:true;visible:workflow.updates.available}
+                        CheckBox {objectName:"checkForUpdates";text:"Check for updates";visible:workflow.updates.available;checked:workflow.updates.checkEnabled
+                            onToggled:if(checked!==workflow.updates.checkEnabled)workflow.updates.checkEnabled=checked}
+                        Label {visible:workflow.updates.available;Layout.fillWidth:true;wrapMode:Text.Wrap;text:"SpentIt asks GitHub whether a newer version is available. Your file is not sent."}
+                        Button {objectName:"checkForUpdatesNow";text:"Check for updates now";visible:workflow.updates.available;enabled:!workflow.updates.busy;onClicked:workflow.updates.checkNow()}
                         Item {Layout.fillWidth:true;Layout.preferredHeight:16}
                         Label {text:"Current file settings";font.bold:true}
                         Label {textFormat:Text.PlainText;text:s.path||"";Layout.fillWidth:true;wrapMode:Text.WrapAnywhere}
