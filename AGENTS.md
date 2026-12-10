@@ -31,7 +31,9 @@ rules-enabled Release build with `./build/SpentIt`. See the README and
   `third_party/`: dependency metadata and deliberately vendored code only.
 - `manual/`: the bundled user manual. Do not edit it, or its pictures, unless
   the owner explicitly asks. Record a future user-visible change in
-  [doc/manual-update-backlog.md](doc/manual-update-backlog.md).
+  [doc/manual-update-backlog.md](doc/manual-update-backlog.md). When a Help
+  page is added, removed, or its reading order changes, update the manual
+  list in [README.md](README.md) to match.
 
 Use relative links between repository documents. Do not rely on chat history or
 a particular machine for essential requirements. Do not copy personal financial
