@@ -250,6 +250,16 @@ from the saved row when the current sheet is reusable. Applicable memo
 exclusions, dependent duplicate decisions and changes to transfer or financial
 inputs require a rebuild.
 
+For a [single New category or memo edit](ledger-editing.md#edit-refresh-performance),
+assigning an ordinary category to the only allocation can remove possible
+transfer matches. When the current unfiltered candidate list for that row is
+empty and no question needs the row or its batch revision, the existing
+questions remain valid. Refresh the generation and Undo availability in the
+same operation. A candidate list from a preview cannot justify this reuse.
+Possible new matches, a changed memo with an applicable memo exclusion, a
+changed candidate or an edited row shown on a card require rebuilding the
+suggestions. Rollback discards speculative results.
+
 ## User interaction
 
 Review is above Categories as the first sidebar action. Review and Commit open

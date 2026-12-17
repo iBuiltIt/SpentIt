@@ -1168,6 +1168,7 @@ struct ImportStore::Impl {
     bool composing_review=false;
     mutable std::optional<app::ReviewSheet> sheet_cache;
     mutable sqlite3_int64 sheet_changes=-1;
+    mutable bool sheet_links_current=false;
     // Presentation-only current committed drafts. Ordinary writes invalidate the
     // whole cache; a completed same-account Review decision may retain unaffected
     // entries. Transactional reads and verification never consume it.
@@ -1412,6 +1413,7 @@ CREATE TABLE report_periods(report TEXT NOT NULL REFERENCES reports(id) ON DELET
         state.pending_review_action.clear();
         state.pending_action.reset();state.pending_action_digest.clear();
         state.reviews.clear();state.reviewed_groups.clear();state.reviewed_sources.clear();state.review_changes=-1;
+        state.sheet_cache.reset();state.sheet_changes=-1;state.sheet_links_current=false;
         state.read_rows=VerificationRows{};state.read_stamps.clear();state.read_epochs.clear();
         state.reviewed_transfers.reset();state.reviewed_transfer_stamp.clear();
     },store.impl_.get());

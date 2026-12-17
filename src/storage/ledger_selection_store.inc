@@ -335,6 +335,8 @@ app::ReviewReceipt ImportStore::edit_transactions(std::string_view operation,con
     impl_->selected_account=open_account;
     Atomic transaction(impl_->db);if(!current())fail(SQLITE_CONSTRAINT,"Transactions changed. Select them again before editing.");
     if(plans.empty()){ActionChain(impl_->db).no_change(action_token(),operation,request_hash);session_snapshot::completed(impl_->db,operation,"selection",request_hash);context.seal();transaction.commit();return {std::string(operation)};}
+    const bool memo_only=request.action==app::LedgerSelectionAction::set_memo && changed_links.empty();
+    const RetainedRowReads retained{sqlite3_total_changes64(impl_->db),std::move(identities)};
     Statement receipt(impl_->db,"INSERT INTO review_answers VALUES(?,(SELECT coalesce(max(sequence),0)+1 FROM review_answers),2,?,?,?)");receipt.text(1,operation);receipt.text(2,question);receipt.text(3,encoded.bytes);receipt.integer(4,request.generation);receipt.done();
     std::size_t serial=0;
     for(const auto& plan:plans){
@@ -353,5 +355,9 @@ app::ReviewReceipt ImportStore::edit_transactions(std::string_view operation,con
     }
     Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,request.generation+1);stack.done();impl_->pending_review_action=operation;
     session_snapshot::completed(impl_->db,operation,"selection",request_hash);
-    context.checkpoint("Finishing selected transaction changes");finish([&]{context.seal();transaction.commit();});return {std::string(operation)};
+    context.checkpoint("Finishing selected transaction changes");
+    app::ReviewReceipt result{std::string(operation)};
+    result.ledger_update=finish([&]{context.seal();transaction.commit();},false,false,memo_only?&retained:nullptr);
+    if(memo_only)retain_review_ledger_entries(*impl_,retained.epoch,retained.changed);
+    return result;
 }

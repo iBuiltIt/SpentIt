@@ -92,11 +92,22 @@ void assignment_tests(const std::filesystem::path& dir) {
             r.left=transfers::AllocationFact{{1,id,a.identity},a.amount,row.draft->date,s.transaction_accepted(id)?transfers::State::committed:transfers::State::draft,true,false,false};
             for(const auto& b:s.batches())if(b.id==id.batch)r.batch_revision=b.revision;requests.push_back(r);
         }
+        const auto check_duplicate=[&](bool assigned){
+            const auto sheet=s.review_sheet();
+            check(sheet.questions.size()==1 && sheet.questions.front().kind==ReviewKind::same &&
+                  sheet.questions.front().rows.size()==2,"The same two rows still need duplicate review");
+            for(const auto& row:sheet.questions.front().rows)
+                check(row.draft.transaction.allocations().front().category==(assigned?"Food":""),
+                      "Duplicate review shows the current categories");
+        };
+        check_duplicate(false);
         OperationContext cancelled;s.observer([&](auto phase){if(phase==storage::ImportPhase::before_commit)cancelled.request();});
         bool refused=false;try{s.assign_transfer_batch("cancel-category",requests,cancelled);}catch(const std::exception&){refused=true;}s.observer({});
         check(refused && !s.review_outcome("cancel-category"),"Cancelled category batch rolls back");
+        check_duplicate(false);
         check(s.committed_entry({"accepted",0}).current.draft.transaction.allocations().front().category.empty() && s.row({"pending",0}).draft->transaction.allocations().front().category.empty(),"Both categories unchanged after rollback");
         OperationContext c;s.assign_transfer_batch("category-change",requests,c);s.assign_transfer_batch("category-change",requests,c);
+        check_duplicate(true);
         check(s.committed_entry({"accepted",0}).current.draft.transaction.allocations().front().category=="Food" && s.row({"pending",0}).draft->transaction.allocations().front().category=="Food","Both categories saved");
         check(!s.transaction_accepted({"pending",0}) && s.row({"pending",0}).decision.disposition==imports::Disposition::unresolved,"Category change preserves unresolved new status");s.verify();
     }
@@ -151,13 +162,54 @@ void release_tests(const std::filesystem::path& dir) {
 }
 void assignment_faults(const std::filesystem::path& dir) {
     fault_vfs::install();const Currency cad("CAD");
-    for(int mode=0;mode<4;++mode){const auto base=dir/("assignment-base-"+std::to_string(mode));std::vector<TransferRequest> requests;
-        {auto s=ImportStore::create(base,"test","Checking",cad,"2026-01-01");assignment_setup(s);requests=assignment_requests(s);if(mode){OperationContext c;s.assign_transfer_batch("assign",requests,c);}if(mode>=2){requests=release_requests(s);if(mode==3){OperationContext c;s.assign_transfer_batch("release",requests,c);}}}
-        const auto apply=[&](ImportStore& s){if(mode==1 || mode==3)s.undo_review("operation");else{OperationContext c;s.assign_transfer_batch("operation",requests,c);}};
+    for(int mode=0;mode<6;++mode){const auto base=dir/("assignment-base-"+std::to_string(mode));std::vector<TransferRequest> requests;
+        const bool category=mode>=4, single_new=mode==5;
+        CategorySelection categories;
+        {
+            auto s=ImportStore::create(base,"test","Checking",cad,"2026-01-01");assignment_setup(s);
+            if(category){
+                s.apply_category_change("create-food",{CategoryAction::create,"food","Food",{},CategoryKind::leaf},0);
+                s.accept_all("accept");
+                s.ingest("new",source("Payment"),qif::DateOrder::dmy);
+                categories={1,s.ledger_edit_generation(),"food",{{{"new",0},{}}}};
+                if(!single_new)categories.selected.push_back({{"out",0},{}});
+            }else{
+                requests=assignment_requests(s);
+                if(mode){OperationContext c;s.assign_transfer_batch("assign",requests,c);}
+                if(mode>=2){requests=release_requests(s);if(mode==3){OperationContext c;s.assign_transfer_batch("release",requests,c);}}
+            }
+        }
+        const auto apply=[&](ImportStore& s){
+            OperationContext c;
+            if(category){(void)s.review_sheet();s.assign_categories("operation",categories,c);}
+            else if(mode==1 || mode==3)s.undo_review("operation");
+            else s.assign_transfer_batch("operation",requests,c);
+        };
+        const auto verify=[&](ImportStore& s,bool complete){
+            if(!category){assignment_check(s,(mode==0 || mode==3)?complete:!complete);return;}
+            const auto sheet=s.review_sheet();
+            check(sheet.generation==s.ledger_edit_generation() && sheet.can_undo==complete &&
+                  sheet.questions.empty() && s.acceptance_review().transactions==1,"Review agrees with the durable edit");
+            const auto rows=s.current_ledger();
+            check(rows.size()==4 && s.balance()==Money(-426639,cad),"Category assignment preserves the balance");
+            for(const auto& row:rows){
+                const auto& part=row.draft.transaction.allocations().front();
+                const bool assigned=complete && row.identity.ordinal==0 && (!single_new || row.identity.batch=="new");
+                check(part.category==(assigned?"Food":"") && part.category_binding.has_value()==assigned &&
+                      row.committed==(row.identity.batch=="out"),"Only selected categories change");
+            }
+            s.verify();
+        };
         int positions=0;
         for(int nth=1;nth<2000;++nth){const auto trial=dir/"assignment-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
-            {auto s=ImportStore::open(trial,"test");const bool complete=s.review_outcome("operation").has_value();assignment_check(s,(mode==0 || mode==3)?complete:!complete);if(!complete)apply(s);assignment_check(s,mode==0 || mode==3);}
+            {
+                auto s=ImportStore::open(trial,"test");
+                fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
+                try{apply(s);}catch(const std::exception&){}
+                fired=fault_vfs::fired;fault_vfs::disarm();
+                if(category)verify(s,s.review_outcome("operation").has_value());
+            }
+            {auto s=ImportStore::open(trial,"test");const bool complete=s.review_outcome("operation").has_value();verify(s,complete);if(!complete)apply(s);verify(s,true);}
             if(!fired){positions=nth-1;break;}
         }
         check(positions>0,"Fault sweep completed");std::cout<<"Transfer assignment fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
@@ -165,7 +217,7 @@ void assignment_faults(const std::filesystem::path& dir) {
             const auto trial=dir/"assignment-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
             const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}
             int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Assignment crash boundary reached");
-            auto s=ImportStore::open(trial,"test");const bool complete=phase==storage::ImportPhase::after_commit;check(s.review_outcome("operation").has_value()==complete,"Assignment durable boundary");assignment_check(s,(mode==0 || mode==3)?complete:!complete);if(!complete)apply(s);assignment_check(s,mode==0 || mode==3);
+            auto s=ImportStore::open(trial,"test");const bool complete=phase==storage::ImportPhase::after_commit;check(s.review_outcome("operation").has_value()==complete,"Assignment durable boundary");verify(s,complete);if(!complete)apply(s);verify(s,true);
         }
     }
 }
@@ -1078,7 +1130,151 @@ void ledger_duplicate_faults(const std::filesystem::path& dir){
     }
 }
 
+// Exercise the menu command with an older mapped import and a New payment
+// that is eligible for a transfer suggestion until it gets a category.
+auto category_cache_workload(const std::filesystem::path& dir,int count) {
+    const Currency cad("CAD");
+    const auto path=dir/("category-cache-"+std::to_string(count));
+    auto s=ImportStore::create(path,"test","Checking",cad,"2026-01-01");
+    s.opening(0,"2026-01-01",Money(0,cad));
+    s.create_account(2,"Savings",cad,"2026-01-01");
+    s.select_account(2);s.opening(0,"2026-01-01",Money(0,cad));s.select_account(1);
+    s.apply_category_change("create-food",{CategoryAction::create,"food","Food",{},CategoryKind::leaf},0);
+    std::string history="!Account\nNChecking\nTBank\n^\n!Type:Bank\n";
+    for(int i=0;i<count;++i)history+="D01/01/2026\nT-1.00\nPStore "+std::to_string(i)+"\n^\n";
+    history+="!Account\nNSavings\nTBank\n^\n"+source("Deposit","10.00");
+    OperationContext capture,resume;
+    s.prepare_import_group("history",history,qif::DateOrder::dmy,{{0,1,{}},{1,2,{}}},capture);
+    s.resume_import_group("history",resume);
+    s.accept_all("accept");
+    s.select_account(1);
+    s.ingest("new",source("Payment"),qif::DateOrder::dmy);
+    const imports::Occurrence payment{"new",0};
+    const CategorySelection selection{1,s.ledger_edit_generation(),"food",{{payment,"source-0"}}};
+    const auto check_view=[&](bool assigned){
+        const auto sheet=s.review_sheet();
+        check(assigned ? sheet.questions.empty() :
+              sheet.questions.size()==1 && sheet.questions.front().kind==ReviewKind::link,
+              "The category controls the transfer suggestion");
+        const auto ledger=s.current_ledger();
+        check(ledger.size()==static_cast<std::size_t>(count+1) && s.balance()==Money(-100*count-1000,cad),
+              "Category assignment preserves membership and balance");
+        for(const auto& row:ledger){
+            const auto& part=row.draft.transaction.allocations().front();
+            check(row.committed==(row.identity!=payment) && part.category==(assigned && row.identity==payment?"Food":""),
+                  "Only the New payment changes category");
+        }
+        check(s.acceptance_review().transactions==1 && !s.transaction_accepted(payment),"Payment stays New");
+    };
+    check_view(false);
+    const auto statements=[]{
+        const auto snapshot=diagnostics::Collector::instance().snapshot();
+        return snapshot.metrics[static_cast<unsigned>(diagnostics::Code::statement_prepare)].calls+
+               snapshot.metrics[static_cast<unsigned>(diagnostics::Code::statement_reuse)].calls;
+    };
+    const auto before=statements();
+    OperationContext apply;
+    s.assign_categories("categorize",selection,apply);
+    check_view(true);
+    const auto calls=statements()-before;
+    s.assign_categories("categorize",selection,apply);
+    s.undo_action("undo-category",s.preview_undo("categorize",s.action_token()));
+    check_view(false);
+    UndoPreview redo;redo.token=s.action_token();redo.action=s.redo_history().at(0);
+    s.redo_action("redo-category",redo);
+    check_view(true);
+    test_session::close_reopen(s,path,"test");
+    check_view(true);s.verify();
+    return calls;
+}
+void category_refresh_tests(const std::filesystem::path& dir,bool measured){
+    const Currency cad("CAD");
+    const auto path=dir/"category-refresh";
+    auto s=ImportStore::create(path,"test","Checking",cad,"2026-01-01");
+    s.opening(0,"2026-01-01",Money(0,cad));
+    s.create_account(2,"Savings",cad,"2026-01-01");
+    s.select_account(2);s.opening(0,"2026-01-01",Money(0,cad));s.select_account(1);
+    s.apply_category_change("create-food",{CategoryAction::create,"food","Food",{},CategoryKind::leaf},0);
+    const auto file="!Account\nNChecking\nTBank\n^\n"+source("One","-15")+source("Two","-20").substr(11)+
+        source("Payment").substr(11)+"!Account\nNSavings\nTBank\n^\n"+source("Deposit","10");
+    OperationContext capture,resume;
+    s.prepare_import_group("group",file,qif::DateOrder::dmy,{{0,1,{}},{1,2,{}}},capture);
+    s.resume_import_group("group",resume);s.select_account(1);
+    const imports::Occurrence first{"group-account-0",0},second{first.batch,1},payment{first.batch,2};
+    const auto initial=s.review_sheet();
+    check(initial.questions.size()==1 && initial.questions.front().kind==ReviewKind::link,"One unrelated transfer suggestion");
+    const auto calls=[](diagnostics::Code code){
+        return diagnostics::Collector::instance().snapshot().metrics[static_cast<unsigned>(code)].calls;
+    };
+    const auto check_refresh=[&](auto save,bool menu){
+        const auto before=s.review_sheet().generation;
+        const auto scans=calls(diagnostics::Code::review_refresh);
+        save();
+        const auto prepares=calls(diagnostics::Code::statement_prepare);
+        const auto sheet=s.review_sheet();
+        if(measured)check(calls(diagnostics::Code::review_refresh)==scans && calls(diagnostics::Code::statement_prepare)==prepares,
+                          "An unrelated category edit reuses readiness and Review");
+        check(sheet.generation>before && sheet.generation==s.ledger_edit_generation() && sheet.can_undo==menu &&
+              sheet.questions.size()==1 && sheet.questions.front().key==initial.questions.front().key,
+              "Review retains the other question and refreshes generation and Undo");
+        const auto group=s.import_groups().at(0);
+        check(group.unresolved==0 && group.accounts.at(0).reviewed_change==Money(-4500,cad) &&
+              group.accounts.at(1).reviewed_change==Money(1000,cad) && s.acceptance_review().transactions==4,
+              "Both mapped accounts retain their reviewed amounts");
+    };
+    const auto assign=[&](std::string_view operation,const imports::Occurrence& id,std::string category){
+        OperationContext context;
+        s.assign_categories(operation,{1,s.ledger_edit_generation(),category,{{id,"source-0"}}},context);
+    };
+    check_refresh([&]{assign("menu",first,"food");},true);
+    check_refresh([&]{
+        auto draft=edit_row(s,second);
+        auto parts=draft.transaction.allocations();
+        parts.front().category="Food";parts.front().category_binding=CategoryBinding{"food",s.category_catalog().revision};
+        parts.front().category_owner=FieldOwnership::manual;
+        draft.transaction=draft.transaction.corrected(Money(-2000,cad),std::move(parts));
+        s.edit_transaction("inline",second,edit_revision(s,second),{},draft);
+    },false);
+    assign("remove-suggestion",payment,"food");
+    check(s.review_sheet().questions.empty(),"Categorizing a candidate removes the suggestion");
+    assign("restore-suggestion",payment,"");
+    check(s.review_sheet().questions.size()==1 && s.review_sheet().questions.front().key==initial.questions.front().key,
+          "Clearing the category restores the suggestion");
+    assign("final-category",payment,"food");
+    check(s.accept_all("accept").transactions==4,"Accept publishes the current drafts");
+    const auto verify_saved=[&]{
+        for(const auto& id:{first,second,payment}){
+            const auto draft=edit_row(s,id);
+            const auto& part=draft.transaction.allocations().front();
+            check(s.transaction_accepted(id) && part.category=="Food" && part.category_binding &&
+                  part.category_binding->identity=="food" && part.category_owner==FieldOwnership::manual,
+                  "Accepted categories preserve binding and ownership");
+        }
+        check(s.review_sheet().questions.empty() && s.balance()==Money(-4500,cad),"Accepted balance and Review agree");
+    };
+    verify_saved();test_session::close_reopen(s,path,"test");verify_saved();s.verify();
+
+    // A New row can itself be the target of another import's duplicate decision.
+    const imports::Occurrence target{"target",0},duplicate{"duplicate",0};
+    s.ingest(target.batch,source("First","-123"),qif::DateOrder::dmy);
+    s.ingest(duplicate.batch,source("Later","-123"),qif::DateOrder::dmy);
+    s.decide(duplicate,edit_revision(s,duplicate),{imports::Disposition::duplicate,target});
+    (void)s.review_sheet();
+    const auto scans=calls(diagnostics::Code::review_refresh);
+    assign("change-target",target,"food");
+    if(measured)check(calls(diagnostics::Code::review_refresh)>scans,"Revalidate a dependent duplicate");
+    const auto dependent=s.row(duplicate);
+    check(!dependent.review_stale && dependent.decision.duplicate_of==target && s.acceptance_review().transactions==1 &&
+          s.balance()==Money(-16800,cad),"The matched download stays excluded and its target remains New");
+    s.verify();
+}
 void ledger_cache_tests(const std::filesystem::path& dir){
+    const bool measured=diagnostics::Collector::instance().enable();
+    category_refresh_tests(dir,measured);
+    const auto small=category_cache_workload(dir,2);
+    const auto large=category_cache_workload(dir,130);
+    // Allow fixed query overhead but catch even one extra lookup per old entry.
+    if(measured)check(large<small+128,"Category assignment reread unchanged accepted entries");
     const Currency cad("CAD");auto s=ImportStore::create(dir/"ledger-cache","test","Checking",cad,"2026-01-01");s.opening(0,"2026-01-01",Money(0,cad));
     s.ingest("old",source("First")+source("Unrelated","-20").substr(11),qif::DateOrder::dmy);s.accept_all("accept");s.ingest("new",source("Download"),qif::DateOrder::dmy);
     const auto check_current=[&]{
@@ -1213,6 +1409,23 @@ void selection_memo_tests(const std::filesystem::path& dir){
     OperationContext cancel;int writes=0;cancel.progress=[&](auto phase){if(phase=="Updating selected transactions" && ++writes==2)cancel.request();};
     refused=false;try{s.edit_transactions("cancel",cancelled,cancel);}catch(const OperationCancelled&){refused=true;}
     check(refused && writes==2 && !s.review_outcome("cancel") && edit_row(s,ids[1]).memo.empty() && edit_row(s,ids[3]).memo=="   ","Cancellation rolls back every memo in the selection");
+    const auto single=memo_request(s,{ids[3]},"Single change",true);
+    for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
+        const auto before=s.review_sheet().generation;
+        bool interrupted=false;
+        s.observer([&](auto at){if(at==phase){interrupted=true;throw std::runtime_error("Synthetic interruption");}});
+        OperationContext save;
+        try{s.edit_transactions("single",single,save);}catch(const std::exception&){}
+        s.observer({});
+        const bool durable=phase==storage::ImportPhase::after_commit;
+        check(interrupted && s.review_outcome("single").has_value()==durable &&
+              edit_row(s,ids[3]).memo==(durable?"Single change":"   ") &&
+              (s.review_sheet().generation>before)==durable,"Memo and Review agree across the commit boundary");
+    }
+    OperationContext retry;
+    check(!s.edit_transactions("single",single,retry).ledger_update,"A retry cannot publish an old draft");
+    s.undo_transaction_edit("undo-single","single");
+    check(edit_row(s,ids[3]).memo=="   ","Undo restores the exact memo after retry");
     s.verify();
     std::cout<<"Selected Set memo, overwrite, clear, Undo, retry and rejection passed\n";
 }

@@ -966,13 +966,67 @@ struct ImportModel::Worker {
         if(page.focus.empty() && !append)historyNotice="This transaction has no changes before you close this file.";
         else if(!page.focus.empty())historyNotice.clear();
     }
-    // Session-local verified reads. Every mutation (including a failed command)
-    // invalidates these before execution. The exclusive gateway owns all writes.
+    // Session-local reads. An edit can recover the previous ledger only with
+    // a storage receipt confirming a single balance-neutral draft replacement.
     QVariantMap metadata;
     QString metadataSelection;
     std::optional<app::Account> cachedAccount;
     std::shared_ptr<std::vector<app::LedgerRow>> cachedLedger;
     std::shared_ptr<const app::LedgerView> cachedView;
+    struct LedgerTotals {
+        std::vector<std::pair<std::int64_t,Money>> balances;
+        std::map<std::int64_t,std::size_t> unaccepted;
+        std::int64_t account=0;
+        std::optional<Money> committed,projected;
+        std::map<std::string,app::ImportResult> imports;
+    };
+    std::shared_ptr<LedgerTotals> totals;
+    std::optional<app::LedgerDraftUpdate> ledgerUpdate;
+    struct EditBase {
+        std::int64_t account;
+        std::shared_ptr<std::vector<app::LedgerRow>> ledger;
+        std::shared_ptr<const app::LedgerView> view;
+        std::shared_ptr<LedgerTotals> totals;
+    };
+    std::optional<EditBase> editBase(const QString& action) const {
+        if(action!="release_transfer_batch" && action!="save" && action!="set_memo_selection" &&
+           action!="rules_save" && action!="rules_account_apply")return {};
+        if(!active || reportLedgerActive || newManual || revealManual || !cachedAccount || !cachedLedger || !cachedView)return {};
+        return EditBase{cachedAccount->identity,cachedLedger,cachedView,totals};
+    }
+    int refreshLedger(const EditBase& base) {
+        if(!ledgerUpdate || !active || reportLedgerActive || newManual || revealManual || cachedView || cachedLedger)return -1;
+        const auto& id=ledgerUpdate->identity;
+        auto& repo=gateway->repository();
+        if(!repo.account_selected() || repo.account().identity!=base.account || cachedLinkedRows.contains(id))return -1;
+        auto& rows=*base.ledger;
+        const auto row=std::find_if(rows.begin(),rows.end(),[&](const auto& value){return value.identity==id;});
+        auto& edit=ledgerUpdate->draft;
+        if(row==rows.end() || row->committed || row->draft.date!=edit.date ||
+           row->draft.transaction.effective_total()!=edit.transaction.effective_total() ||
+           edit.transaction.allocations().size()!=1)return -1;
+        catalog();
+        if(repo.categories_supported()){
+            auto parts=edit.transaction.allocations();
+            auto& part=parts.front();
+            part.category=str(allocationMap(part,categoryById,amountFormat).value("categoryDisplay"));
+            edit.transaction=edit.transaction.corrected(edit.transaction.effective_total(),std::move(parts));
+        }
+        row->draft=std::move(edit);
+        cachedLedger=base.ledger;
+        totals=base.totals;
+        // A filter can change membership and a category sort can move the row.
+        // Re-run the normal search over the updated account in either case.
+        if(!filter.isEmpty() || sort==2)return -1;
+        const auto& view=*base.view;
+        const auto position=std::find_if(view.order.begin(),view.order.end(),[&](auto i){return view.rows[i].identity==id;});
+        if(position==view.order.end())return -1;
+        // The GUI still owns the old immutable view until the worker publishes.
+        auto next=std::make_shared<app::LedgerView>(view);
+        next->rows[*position]=*row;
+        cachedView=std::move(next);
+        return static_cast<int>(position-view.order.begin());
+    }
     std::set<imports::Occurrence> cachedLinkedRows;
     bool deferReview=false;
     std::optional<imports::DraftRow> newManual;
@@ -999,7 +1053,7 @@ struct ImportModel::Worker {
                     diagnosticUnchanged=true;
                     return;
                 }
-            }else repo.edit_transaction(operation,id,selectedRevision,selectedCommittedToken,edit);
+            }else ledgerUpdate=repo.edit_transaction(operation,id,selectedRevision,selectedCommittedToken,edit).ledger_update;
         }
         catch(...) {const auto failure=std::current_exception();std::optional<app::ReviewReceipt> outcome;
             try {outcome=repo.review_outcome(operation);}catch(...){throw app::OperationOutcomeUnknown();}
@@ -1010,7 +1064,7 @@ struct ImportModel::Worker {
         try {inspect(id.batch,id.ordinal,context);if(historyLoaded)listHistory();}
         catch(...) {gateway->close();active=false;selected.clear();selectedBatch.clear();throw std::runtime_error("Edit was saved, but its view could not be refreshed. Reopen and inspect the transaction before retrying.");}
     }
-    void invalidate() {if(!reportResult.isEmpty())reportResult["stale"]=true;if(!reportLedgerActive)reportDetails.clear();diag::cache(diag::Code::ledger,diag::EventKind::invalidated);catalogLoaded=false;rulesLoaded=false;metadata.clear();cachedAccount.reset();cachedLedger.reset();cachedView.reset();}
+    void invalidate() {if(!reportResult.isEmpty())reportResult["stale"]=true;if(!reportLedgerActive)reportDetails.clear();diag::cache(diag::Code::ledger,diag::EventKind::invalidated);catalogLoaded=false;rulesLoaded=false;metadata.clear();cachedAccount.reset();cachedLedger.reset();cachedView.reset();totals.reset();ledgerUpdate.reset();}
     std::string selectedBatch;
     std::size_t selectedOrdinal=0;
     std::int64_t selectedRevision=0;
@@ -1275,9 +1329,14 @@ struct ImportModel::Worker {
             for(const auto& account:activeAccounts)
                 if(bankMatchOptionalAccounts.contains(account.identity))bankMatchOptionalActive.insert(account.identity);
             state["bankMatchSettingsAvailable"]=!bankMatchSettingsKey.isEmpty();
+            if(!totals){
+                totals=std::make_shared<LedgerTotals>();
+                totals->balances=repo.balances();
+                totals->unaccepted=repo.unaccepted_counts();
+            }
             std::map<std::int64_t,QVariantMap> accountBalances;
-            for(const auto& [id,total]:repo.balances()) accountBalances.emplace(id,QVariantMap{{"balance",money(total,amountFormat)}});
-            const auto unacceptedCounts=repo.unaccepted_counts();
+            for(const auto& [id,total]:totals->balances) accountBalances.emplace(id,QVariantMap{{"balance",money(total,amountFormat)}});
+            const auto& unacceptedCounts=totals->unaccepted;
             auto packAccount=[&](const app::Account& item){
                 const auto found=accountBalances.find(item.identity);
                 const auto extra=found==accountBalances.end()?QVariantMap{}:found->second;
@@ -1427,7 +1486,14 @@ struct ImportModel::Worker {
             state["name"]=text(acct.name); state["currency"]=text(acct.currency.code()); state["currencyDefinition"]=text(acct.currency.definition_id());
             state["openingDate"]=dateText(acct.opening_date); state["opening"]=money(acct.opening,amountFormat);
             state["frozen"]=acct.frozen; state["confirmed"]=acct.opening_confirmed;
-            state["balance"]=accountBalances.contains(acct.identity)?accountBalances.at(acct.identity).value("balance"):QVariant(money(repo.balance(),amountFormat)); state["committed"]=money(repo.committed_balance(),amountFormat); const auto projection=repo.projected_balance();
+            if(!totals->committed || totals->account!=acct.identity){
+                totals->account=acct.identity;
+                totals->committed=repo.committed_balance();
+                totals->projected=repo.projected_balance();
+            }
+            state["balance"]=accountBalances.contains(acct.identity)?accountBalances.at(acct.identity).value("balance"):QVariant(money(repo.balance(),amountFormat));
+            state["committed"]=money(*totals->committed,amountFormat);
+            const auto& projection=totals->projected;
             state["projectionAvailable"]=projection.has_value(); state["projected"]=projection?money(*projection,amountFormat):"Incomplete — review import";
             QVariantList batches;QVariantMap manualBatches;
             for(const auto& b:repo.batches()) {
@@ -1444,7 +1510,10 @@ struct ImportModel::Worker {
                     info["diagnostics"]=diagnostics.join('\n');
                 }
                 if(b.state==app::BatchState::pending || b.state==app::BatchState::captured){const auto progress=repo.repair_progress(b.id);info["repairs"]=static_cast<int>(progress.total);info["repairsDone"]=static_cast<int>(progress.done);info["amountRepairs"]=static_cast<int>(progress.amounts);info["unsupported"]=static_cast<int>(progress.blocked);}
-                info["completed"]=b.completed;const auto result=repo.import_result(b.id);
+                info["completed"]=b.completed;
+                auto [outcome,inserted]=totals->imports.try_emplace(b.id);
+                if(inserted)outcome->second=repo.import_result(b.id);
+                const auto& result=outcome->second;
                 info["outcome"]=QString("Selected import: %1 added; %2 already present; %3 failed").arg(result.added).arg(result.already_present).arg(result.failed);
                 if(b.completed)info["status"]="Complete";
                 batches.push_back(info);
@@ -1654,6 +1723,7 @@ struct ImportModel::Worker {
             {"summaryText",QString("%1 transactions match. %2 already categorized. %3 handled by earlier rules. %4 eligible; %5 will change.").arg(result.raw_matches).arg(result.categorized_matches).arg(result.earlier_matches).arg(result.eligible_matches).arg(result.changed)}};
     }
     void execute(const QString& action,const QVariantMap& input, app::OperationContext& context) {
+        ledgerUpdate.reset();
         diagnosticSaved=false;diagnosticUnchanged=false;diagnosticPresentationFailed=false;passwordNotice.clear();
         reviewSource.clear();
         auto a=input;
@@ -2000,7 +2070,7 @@ struct ImportModel::Worker {
                 app::CategorySelection request;request.account=repo.account().identity;request.generation=repo.ledger_edit_generation();request.category=str(a.value("category"));
                 for(const auto& id:selection)request.selected.push_back({id,selection.size()==1?str(a.value("allocation")):std::string{}});
                 const auto op=identity();
-                try{repo.assign_categories(op,request,context);}catch(...){const auto failure=std::current_exception();std::optional<app::ReviewReceipt> outcome;try{outcome=repo.review_outcome(op);}catch(...){throw app::OperationOutcomeUnknown();}if(!outcome)std::rethrow_exception(failure);}
+                try{ledgerUpdate=repo.assign_categories(op,request,context).ledger_update;}catch(...){const auto failure=std::current_exception();std::optional<app::ReviewReceipt> outcome;try{outcome=repo.review_outcome(op);}catch(...){throw app::OperationOutcomeUnknown();}if(!outcome)std::rethrow_exception(failure);}
                 observedSaved();selected.clear();selectedBatch.clear();transferReceipt={{"summary","Categories changed. Undo reverses the whole selection."}};return;
             }
             const auto op=identity();std::vector<app::TransferRequest> requests;std::size_t serial=0;
@@ -2753,7 +2823,7 @@ struct ImportModel::Worker {
                 request.account=repo.account().identity;
             }
             const auto operation=identity();
-            try {repo.edit_transactions(operation,request,context);}
+            try {ledgerUpdate=repo.edit_transactions(operation,request,context).ledger_update;}
             catch(...) {const auto failure=std::current_exception();std::optional<app::ReviewReceipt> outcome;
                 try {outcome=repo.review_outcome(operation);}catch(...){throw app::OperationOutcomeUnknown();}
                 if(!outcome)std::rethrow_exception(failure);
@@ -2973,7 +3043,7 @@ struct ImportModel::Worker {
                 const auto operation=identity();
                 if(a.value("apply").toBool()) {
                     app::AccountRuleRequest request{a.value("allAccounts").toBool()?0:repo.account().identity,repo.ledger_edit_generation(),expected,repo.category_catalog().revision,a.value("newOnly").toBool(),false,str(a.value("rule")),a.value("allAccounts").toBool()};
-                    try {repo.save_and_apply_rules(operation,{images()},expected,request,context);}
+                    try {ledgerUpdate=repo.save_and_apply_rules(operation,{images()},expected,request,context).ledger_update;}
                     catch(...) {const auto failure=std::current_exception();std::optional<app::ReviewReceipt> saved;
                         try{saved=repo.review_outcome(operation);}catch(...){closeUnknown("Reopen the file and check the rule and transactions before retrying.");}
                         if(!saved)std::rethrow_exception(failure);
@@ -3012,6 +3082,7 @@ struct ImportModel::Worker {
                     try {outcome=repo.review_outcome(operation);}catch(...){closeUnknown("Rule application outcome is uncertain. Reopen and check the transactions before retrying.");}
                     if(!outcome){preparedAccountApply.reset();rulePreview.clear();ruleApplyOperation.clear();std::rethrow_exception(failure);}result=*outcome;
                 }
+                ledgerUpdate=std::move(result.ledger_update);
                 if(result.operation.empty())diagnosticUnchanged=true;else observedSaved();
                 const auto where=preparedAccountApply && preparedAccountApply->all_accounts?QString(" in all accounts"):QString();
                 ruleReceipt={{"operation",text(result.operation)},{"summary",undo?QString("Rule application undone."):QString("%1 transaction%2 updated%3.").arg(changed).arg(changed==1?"":"s").arg(where)}};
@@ -3426,13 +3497,19 @@ void ImportModel::command(const QString& action,const QVariantMap& args) {
     };
     phase_=phaseFor(action);
     busy_=true;error_.clear();emit changed();
-    struct Result {QVariantMap state;std::shared_ptr<const app::LedgerView> rows;QString error;bool success=false;};
+    struct Result {QVariantMap state;std::shared_ptr<const app::LedgerView> rows;QString error;bool success=false;int changedRow=-1;};
     auto* watcher=new QFutureWatcher<Result>(this);
     connect(watcher,&QFutureWatcher<Result>::finished,this,[this,watcher,action,diagnosticId]{
         diag::Scope scope(diagnosticId);diag::Span applySpan(diag::Code::model_apply);
         auto result=watcher->result();watcher->deleteLater();
         if(rows_!=result.rows) {
-            beginResetModel();state_=std::move(result.state);auto retired=std::move(rows_);rows_=std::move(result.rows);endResetModel();
+            const bool oneRow=result.changedRow>=0 && result.rows && rows_ && result.rows->order.size()==rows_->order.size();
+            if(!oneRow)beginResetModel();
+            state_=std::move(result.state);auto retired=std::move(rows_);rows_=std::move(result.rows);
+            if(oneRow){
+                const auto changedIndex=index(result.changedRow,0);
+                emit dataChanged(changedIndex,changedIndex,{Qt::UserRole});
+            }else endResetModel();
             // Destruction of large retired snapshots must not stall the UI thread.
             diag::Collector::instance().job(true);
             pool_.start([retired=std::move(retired),diagnosticId]() mutable {diag::Scope scope(diagnosticId);diag::Span span(diag::Code::cleanup);retired.reset();diag::Collector::instance().job(false);});
@@ -3458,6 +3535,7 @@ void ImportModel::command(const QString& action,const QVariantMap& args) {
         diag::Scope scope(diagnosticId);diag::Span workerSpan(diag::Code::worker);auto& observer=diag::Collector::instance();observer.start(diagnosticId);
         auto outcome=diag::Result::failed;auto persistence=diag::Persistence::unknown;auto presentation=diag::Presentation::awaiting_refresh;
         Result result; bool unlock=false,uncertain=false;
+        const auto base=worker->editBase(action);
         try {worker->execute(action,args,*operation);result.success=true;outcome=diag::Result::succeeded;
             // Successful return from these existing complete commands confirms persistence.
             switch(safeAction) {
@@ -3533,7 +3611,10 @@ void ImportModel::command(const QString& action,const QVariantMap& args) {
         if(uncertain)persistence=diag::Persistence::unknown;
         operation->state.store(app::OperationContext::sealed);observer.cancel(diagnosticId,diag::Code::sealed);
         operation->checkpoint((action=="open" || action=="unlock" || action=="import" || action=="map_import" || action=="resolve_import_categories")?"Checking for possible duplicates…":"Refreshing ledger");
-        try {auto snapshot=worker->snapshot();result.state=std::move(snapshot.first);result.rows=std::move(snapshot.second);}
+        try {
+            if(result.success && base)result.changedRow=worker->refreshLedger(*base);
+            auto snapshot=worker->snapshot();result.state=std::move(snapshot.first);result.rows=std::move(snapshot.second);
+        }
         catch(const std::exception&){
             presentation=diag::Presentation::failed;
             worker->invalidate();

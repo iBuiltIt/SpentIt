@@ -515,15 +515,42 @@ atomically. Edits to the transaction payee, memo, or balancing split preference
 reuse current import readiness when amounts, dates, allocations, and transfer
 relationships stay the same. After commit, a New transaction's cached draft
 reflects the saved values. Review suggestions and text exclusions still use the
-saved draft and its field ownership. Edits outside these conditions rebuild
-import readiness.
+saved draft and its field ownership.
 
 Unchanged accepted entries survive an ordinary edit without relationship changes.
-Current row reads are reusable only at the same connection change count; rollback
-clears them. Account facts are bounded to the current operation and invalidated
-by writes or rollback. Transfer candidate eligibility compares the relevant
-financial fields and the opening-balance payee classification, while text
-exclusions are evaluated separately. Category display labels are reused within
-one view build.
+**Change category** and **Set memo** also reuse unaffected rows when the
+selection changes no transfer relationships.
+One transfer change disables reuse for the entire selection.
+
+For a single included New transaction with one allocation, **Change category**,
+**Set memo**, the editor and rule application can update just the saved draft
+and batch revision in the current import review. Storage compares the saved
+version against the previous draft. Only the transaction memo, category,
+binding and corresponding field ownership and rule marks can differ. Neither
+category can name an account. A dependent duplicate, a stale review, or a
+change to source associations requires a full refresh.
+The grouped import's reviewed amounts and opening decisions remain unchanged.
+An edit that could add or remove a transfer match rebuilds the
+[Review suggestions](review-sheet.md#resolution-performance-and-automatic-discovery).
+
+Only reads current at the start of the write can carry forward. Rollback
+clears speculative reads. Storage account lookups are bounded to the current
+operation and invalidated by writes or rollback. Transfer candidate eligibility
+compares the relevant financial fields and the opening-balance payee
+classification, while text exclusions are evaluated separately. Category
+display labels are reused within one view build.
+
+After a successful commit, the original receipt can supply the single
+replacement draft to the account ledger. The worker resolves its display
+label and keeps the existing running balances, account totals and import
+counts. Review, selection, Undo and generation information still refresh.
+An unfiltered view with unchanged ordering publishes a new immutable snapshot
+and notifies the changed row. Searches and category sorting run again over
+the updated postings. Reports, transfer changes, retries, failed writes and
+edits to dates or amounts use the ordinary refresh path.
+
+Saving a rule definition alone preserves the ledger. Applying rules still
+evaluates the requested scope, even when just one transaction changes.
+Several changed transactions require a full ledger refresh.
 
 These optimizations preserve validation, recovery, commit and Undo.

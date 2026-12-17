@@ -1,8 +1,9 @@
 // Session review state belongs to the exclusively locked connection. Mutations
 // publish it before their durable boundary; the rollback hook drops speculative
 // results. It is reconstructed after verified open, never persisted as authority.
-void ImportStore::finish(const std::function<void()>& commit,bool compatible,bool import_state_unchanged,const RetainedRowReads* retained) {
-    if(impl_->composing_rule_save || impl_->composing_review){commit();return;}
+std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<void()>& commit,bool compatible,bool import_state_unchanged,const RetainedRowReads* retained) {
+    if(impl_->composing_rule_save || impl_->composing_review){commit();return {};}
+    std::optional<app::LedgerDraftUpdate> update;
     if(!impl_->cancelling_import.empty()) {
         ActionChain(impl_->db).finish_import(impl_->cancelling_import,true);
     } else if(!impl_->import_action.empty()) {
@@ -39,7 +40,8 @@ void ImportStore::finish(const std::function<void()>& commit,bool compatible,boo
             if(epoch==retained->epoch && !retained->changed.contains(id) && row!=impl_->read_rows.rows.end() &&
                (!row->second.decision.duplicate_of || !retained->changed.contains(*row->second.decision.duplicate_of)))epoch=now;
         }
-        prepare_review();
+        if(retained && now==before_cleanup)update=refresh_draft_readiness(*retained);
+        if(!update)prepare_review();
         const auto prepared_changes=sqlite3_total_changes64(impl_->db);
         exec(impl_->db,"DELETE FROM import_completions");
         for(const auto& [id,review]:impl_->reviews)if(review.included==0 && review.warning.empty()) {
@@ -47,11 +49,57 @@ void ImportStore::finish(const std::function<void()>& commit,bool compatible,boo
         }
         impl_->review_changes=sqlite3_total_changes64(impl_->db);
         for(auto& [id,epoch]:impl_->read_epochs){(void)id;if(epoch==prepared_changes)epoch=impl_->review_changes;}
+        if(update)retain_draft_sheet(retained->epoch,*update);
     }
     if(!impl_->redo_operation.empty())verify();
     if(impl_->observer && !impl_->undo_joined)impl_->observer(ImportPhase::before_commit);
     commit();
     if(impl_->observer && !impl_->undo_joined)impl_->observer(ImportPhase::after_commit);
+    return update;
+}
+// Compare the saved version with the exact pre-write review. Only the memo
+// and ordinary category may differ. This also proves that the ledger needs
+// just one replacement draft, with the same placement and running balances.
+std::optional<app::LedgerDraftUpdate> ImportStore::refresh_draft_readiness(const RetainedRowReads& edit) {
+    if(edit.epoch!=impl_->review_changes || edit.changed.size()!=1 || !impl_->redo_operation.empty() ||
+       impl_->verifying || impl_->publishing_review || impl_->preparing_review)return {};
+    const auto& id=*edit.changed.begin();
+    const auto review=impl_->reviews.find(id.batch);
+    if(review==impl_->reviews.end() || account_for_batch(id.batch).identity!=impl_->selected_account)return {};
+    const auto item=review->second.rows.find(id.ordinal);
+    if(item==review->second.rows.end())return {};
+    auto& row=item->second.row;
+    if(!row.draft || row.decision.disposition!=imports::Disposition::include || row.review_stale ||
+       row.excluded_by_clear || row.matched_generated || row.restored_draft ||
+       !item->second.warning.empty() || !item->second.transfer_warning.empty())return {};
+    const auto info=batch(impl_->db,id.batch);
+    if(info.state!=app::BatchState::pending || info.revision<=0 || info.revision-1!=review->second.revision)return {};
+    auto saved=load_row(id,false);
+    if(!saved.draft || saved.decision.disposition!=imports::Disposition::include ||
+       saved.excluded_by_clear || saved.matched_generated || saved.review_stale)return {};
+    const auto& before=row.draft->transaction.allocations();
+    const auto& after=saved.draft->transaction.allocations();
+    if(before.size()!=1 || after.size()!=1 || transfer_name(before.front().category) ||
+       transfer_name(after.front().category))return {};
+    auto expected=*row.draft;
+    expected.memo=saved.draft->memo;
+    expected.memo_owner=saved.draft->memo_owner;
+    expected.memo_rule=saved.draft->memo_rule;
+    auto parts=before;
+    parts.front().category=after.front().category;
+    parts.front().category_binding=after.front().category_binding;
+    parts.front().category_owner=after.front().category_owner;
+    parts.front().category_rule=after.front().category_rule;
+    expected.transaction=expected.transaction.corrected(expected.transaction.effective_total(),std::move(parts));
+    if(!same_draft(expected,*saved.draft))return {};
+    // A dependent duplicate's saved target revision may need revalidation.
+    Statement dependent(impl_->db,"SELECT 1 FROM versions WHERE duplicate_batch=? AND duplicate_ordinal=? LIMIT 1");
+    dependent.text(1,id.batch);dependent.integer(2,integer(id.ordinal));
+    if(dependent.row())return {};
+    review->second.revision=info.revision;
+    row=std::move(saved);
+    item->second.stamp.clear(); // The next full scan must obtain the new version stamp.
+    return app::LedgerDraftUpdate{id,std::move(expected)};
 }
 void ImportStore::prepare_review(bool clean_open) {
     diag::Span span(diag::Code::review_refresh);

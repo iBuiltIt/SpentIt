@@ -178,6 +178,75 @@ private slots:
         run(model,"preview_account_deletion");QTRY_VERIFY(accountDialog->property("visible").toBool());QVERIFY(click(root,"confirmDeleteAccount"));wait(model);
         QVERIFY(!model.state().value("canUndoAction").toBool());QCOMPARE(model.state().value("accountId").toString(),"1");
     }
+    void singleDraftRefresh() {
+        QTemporaryDir dir;ImportModel model(storage::document_gateway());
+        run(model,"create",{{"path",dir.filePath("doc")},{"protected",false},{"name","Checking"},{"currency","CAD"},{"defaultCategories",true}});
+        run(model,"opening",{{"date","2025-12-01"},{"amount","0.00"}});
+        QFile file(dir.filePath("synthetic.qif"));QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("D1/1/2026\nT-10\nPOne\n^\nD1/1/2026\nT-20\nPTwo\n^\nD2/1/2026\nT-30\nPThree\n^\n");file.close();
+        run(model,"import",{{"path",file.fileName()},{"profile","DMY"}});
+        const auto state=model.state();
+        const auto batch=state.value("pending").toMap().value("id").toString();
+        const auto category=state.value("categories").toList().first().toMap();
+        const auto id=[&](int ordinal){return QVariantMap{{"batch",batch},{"ordinal",ordinal}};};
+        const auto record=[&](int ordinal){return model.rowRecord(model.occurrenceIndex(batch,ordinal));};
+        const auto assign=[&](const QString& name){
+            run(model,"release_transfer_batch",{{"category",name},{"allocation","source-0"},{"sequence",model.state().value("transferSequence")}});
+        };
+        const auto memo=[&](const QString& value){
+            auto edit=selected(model).value("draft").toMap();edit["memo"]=value;edit["memoTouched"]=true;
+            run(model,"save",edit);
+        };
+        const auto first=record(0),second=record(1);
+        run(model,"inspect",id(0));
+        QSignalSpy resets(&model,&QAbstractItemModel::modelReset),changes(&model,&QAbstractItemModel::dataChanged);
+        assign(category.value("id").toString());
+        QCOMPARE(changes.size(),1);
+        QCOMPARE(changes.first()[0].value<QModelIndex>().row(),model.occurrenceIndex(batch,0));
+        QCOMPARE(changes.first()[1].value<QModelIndex>(),changes.first()[0].value<QModelIndex>());
+        QCOMPARE(record(0).value("category"),category.value("path"));
+        QCOMPARE(record(0).value("balance"),first.value("balance"));
+        QCOMPARE(record(1),second);
+        run(model,"inspect",id(0));memo("FindThisMemo");
+        QCOMPARE(record(0).value("memo").toString(),"FindThisMemo");
+        QCOMPARE(changes.size(),2);
+        run(model,"set_memo_selection",{{"account",state.value("accountId")},{"generation",model.state().value("ledgerEditGeneration")},
+            {"selected",QVariantList{id(0)}},{"memo","NewMemo"},{"overwriteMemo",true}});
+        QCOMPARE(record(0).value("memo").toString(),"NewMemo");
+        QCOMPARE(changes.size(),3);
+        if(state.value("rulesSupported").toBool()){
+            QVariantMap rule{{"id",model.newIdentity()},{"enabled",true},{"label","Test rule"},{"scope","transaction"},
+                             {"input","payee"},{"expression","^Two$"},{"categoryId",category.value("id")}};
+            run(model,"rules_save",{{"rules",QVariantList{rule}},{"rule",rule.value("id")},{"apply",true},{"allAccounts",true}});
+            QCOMPARE(record(1).value("category"),category.value("path"));
+            QCOMPARE(record(1).value("balance"),second.value("balance"));
+            QCOMPARE(changes.size(),4);
+        }
+        QCOMPARE(resets.size(),0);
+        for(const auto key:{"balance","accounts","projected","committed","withdrawals","deposits","newTransactions"})
+            QCOMPARE(model.state().value(key),state.value(key));
+        run(model,"query",{{"filter","NewMemo"}});QCOMPARE(model.rowCount(),1);
+        run(model,"inspect",id(0));memo("Gone");
+        QCOMPARE(model.rowCount(),0);
+        run(model,"query",{{"sort",2}});
+        run(model,"inspect",id(0));assign("");
+        QCOMPARE(record(0).value("category").toString(),"Uncategorized");
+        QVERIFY(model.occurrenceIndex(batch,0)<model.occurrenceIndex(batch,2));
+        for(int i=1;i<model.rowCount();++i)
+            QVERIFY(model.rowRecord(i-1).value("category").toString()<=model.rowRecord(i).value("category").toString());
+        QCOMPARE(record(0).value("memo").toString(),"Gone");
+        QCOMPARE(record(0).value("balance"),first.value("balance"));
+        run(model,"query",{{"sort",0}});
+        run(model,"inspect",id(0));resets.clear();
+        auto edit=selected(model).value("draft").toMap();
+        edit["date"]="2026-01-04";edit["memo"]="Moved";run(model,"save",edit);
+        QCOMPARE(resets.size(),1);
+        QCOMPARE(model.occurrenceIndex(batch,0),model.rowCount()-1);
+        QCOMPARE(record(0).value("balance"),model.state().value("balance"));
+        const auto saved=record(0);
+        run(model,"close");run(model,"open",{{"path",dir.filePath("doc")}});
+        QCOMPARE(record(0),saved);
+    }
     void incomeRefreshWorkload() {
         QTemporaryDir dir;ImportModel model(storage::document_gateway());QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));

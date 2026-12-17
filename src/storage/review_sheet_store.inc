@@ -94,10 +94,13 @@ bool same_link_inputs(const imports::DraftRow& a,const imports::DraftRow& b) {
     return true;
 }
 
+bool uncategorized_for_review(std::string_view category) {
+    return category.empty() || app::account_name_matches(category,"Uncategorized") || app::account_name_matches(category,"Uncategorised");
+}
 }
 bool ImportStore::review_link_category(std::string_view category,std::int64_t counterpart_account) const {
     if(const auto name=transfer_name(category))return resolve_account_name(*name)==counterpart_account;
-    return category.empty() || app::account_name_matches(category,"Uncategorized") || app::account_name_matches(category,"Uncategorised");
+    return uncategorized_for_review(category);
 }
 void ImportStore::generate_explicit_transfers(app::OperationContext* context) {
     diag::Span phaseSpan(diag::Code::import_generate_transfers);
@@ -215,16 +218,46 @@ app::ReviewSheet ImportStore::review_sheet() const {
     diag::Span span(diag::Code::review_build);
     if(impl_->sheet_cache && impl_->sheet_changes==sqlite3_total_changes64(impl_->db))return *impl_->sheet_cache;
     auto result=build_review_sheet(link_exclusions());
-    impl_->sheet_cache=result;impl_->sheet_changes=sqlite3_total_changes64(impl_->db);return result;
+    impl_->sheet_cache=result;impl_->sheet_changes=sqlite3_total_changes64(impl_->db);
+    impl_->sheet_links_current=true;
+    return result;
+}
+void ImportStore::read_review_header(app::ReviewSheet& result) const {
+    result.generation=review_generation(impl_->db);
+    Statement undo(impl_->db,"SELECT a.id,a.question FROM review_stack s JOIN review_answers a ON a.id=s.answer ORDER BY a.sequence DESC LIMIT 1");
+    result.can_undo=undo.row() && action_head() && action_head()->id==undo.bytes(0) && undo.bytes(1)!="ledger-edit" && undo.bytes(1)!="ledger-edit-batch" && undo.bytes(1)!="ledger-delete" && undo.bytes(1)!="rules-account";
+}
+void ImportStore::retain_draft_sheet(std::int64_t epoch,const app::LedgerDraftUpdate& edit) {
+    if(!impl_->sheet_cache || impl_->sheet_changes!=epoch || !impl_->sheet_links_current)return;
+    const auto& id=edit.identity;
+    // A single ordinary category can only remove matches. The raw predicate
+    // checks both endpoints symmetrically, before exclusions and saved answers.
+    // With no previous candidate, neither side can lose a suggestion.
+    const auto prior=impl_->link_rows.find(id);
+    if(prior==impl_->link_rows.end())return;
+    if(uncategorized_for_review(edit.draft.transaction.allocations().front().category) &&
+       !same_link_inputs(prior->second.draft,edit.draft))return;
+    if(prior->second.draft.memo!=edit.draft.memo)
+        for(const auto& rule:link_exclusions())
+            if(!rule.removed && rule.field=="memo" && (!rule.account || rule.account==prior->second.account))return;
+    const auto candidates=impl_->link_edges.find(id);
+    if(candidates==impl_->link_edges.end() || !candidates->second.empty())return;
+    auto& sheet=*impl_->sheet_cache;
+    for(const auto& question:sheet.questions){
+        if(question.batch==id.batch && (question.ordinal==id.ordinal || question.import_revision))return;
+        for(const auto& row:question.rows)if(row.identity==id)return;
+    }
+    read_review_header(sheet);
+    impl_->sheet_changes=impl_->review_changes;
 }
 app::ReviewSheet ImportStore::build_review_sheet(const std::vector<app::LinkExclusion>& exclusions,
                                                 const std::set<imports::Occurrence>& rejected_pair,
                                                 const std::vector<app::TransferView>* projected_links) const {
     ScopedStatements plans(impl_->db);
     struct Scope{Impl& state;std::int64_t selected;~Scope(){state.selected_account=selected;}} scope{*impl_,impl_->selected_account};
-    app::ReviewSheet result;result.generation=review_generation(impl_->db);
-    Statement undo(impl_->db,"SELECT a.id,a.question FROM review_stack s JOIN review_answers a ON a.id=s.answer ORDER BY a.sequence DESC LIMIT 1");
-    result.can_undo=undo.row() && action_head() && action_head()->id==undo.bytes(0) && undo.bytes(1)!="ledger-edit" && undo.bytes(1)!="ledger-edit-batch" && undo.bytes(1)!="ledger-delete" && undo.bytes(1)!="rules-account";
+    // A preview can replace the candidate graph without publishing its sheet.
+    impl_->sheet_links_current=false;
+    app::ReviewSheet result;read_review_header(result);
     std::map<imports::Occurrence,app::ReviewTransaction> rows;
     std::set<imports::Occurrence> unresolved;
     auto all_accounts=accounts();const auto archived=archived_accounts();all_accounts.insert(all_accounts.end(),archived.begin(),archived.end());
@@ -2120,6 +2153,7 @@ app::ReviewReceipt ImportStore::assign_transfer_batch(std::string_view operation
         if(request.mode==0 && !linked(request))ordinary.push_back(category_draft(request));
         else {(void)preview_transfer(request);ordinary.push_back({});}
     }
+    const RetainedRowReads retained{sqlite3_total_changes64(impl_->db),std::move(entries)};
     Statement receipt(impl_->db,"INSERT INTO review_answers VALUES(?,(SELECT coalesce(max(sequence),0)+1 FROM review_answers),2,'transfer-assignment',?,?)");
     receipt.text(1,operation);receipt.text(2,encoded);receipt.integer(3,generation);receipt.done();
     struct Scope {Impl& state;~Scope(){state.composing_review=false;}} scope{*impl_};
@@ -2156,7 +2190,14 @@ app::ReviewReceipt ImportStore::assign_transfer_batch(std::string_view operation
     Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,generation+1);stack.done();impl_->pending_review_action=operation;
     session_snapshot::completed(impl_->db,operation,"transfer-assignment",request_hash);
     context.checkpoint("Validating transfer assignments");
-    finish([&]{context.seal();transaction.commit();});return {std::string(operation)};
+    // Only ordinary category writes are confined to the selected rows. Even
+    // one transfer in the batch can change an unselected counterpart.
+    const bool ordinary_only=changed.empty() && std::all_of(ordinary.begin(),ordinary.end(),
+        [](const auto& draft){return draft.has_value();});
+    app::ReviewReceipt result{std::string(operation)};
+    result.ledger_update=finish([&]{context.seal();transaction.commit();},false,false,ordinary_only?&retained:nullptr);
+    if(ordinary_only)retain_review_ledger_entries(*impl_,retained.epoch,retained.changed);
+    return result;
 }
 
 // The existing snapshot journal also records editor acceptances. No pending
@@ -2282,7 +2323,8 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
     readiness_image.remainder_allocation=original.remainder_allocation;
     readiness_image.manual_split_amounts=original.manual_split_amounts;
     const auto cache_changes=sqlite3_total_changes64(impl_->db);
-    const bool keep_readiness=!transfer && impl_->review_changes==cache_changes &&
+    const bool single_memo=!committed && original.memo!=canonical.memo && original.transaction.allocations().size()==1;
+    const bool keep_readiness=!single_memo && !transfer && impl_->review_changes==cache_changes &&
         same_draft(original,readiness_image) && (!links || links->changed.empty());
     const bool keep_sheet=[&]{
         // An accepted memo edit can change a card's row image. It can also
@@ -2330,7 +2372,8 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
     Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,generation+1);stack.done();impl_->pending_review_action=operation;
     session_snapshot::completed(impl_->db,operation,"editor",request_hash);
     const RetainedRowReads retained{cache_changes,{id}};
-    finish([&]{transaction.commit();},false,keep_readiness,(!links || links->changed.empty())?&retained:nullptr);
+    app::ReviewReceipt result{std::string(operation)};
+    result.ledger_update=finish([&]{transaction.commit();},false,keep_readiness,(!links || links->changed.empty())?&retained:nullptr);
     if(keep_readiness) {
         const auto now=sqlite3_total_changes64(impl_->db);
         if(!committed) {
@@ -2353,7 +2396,7 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
         impl_->sheet_changes=sqlite3_total_changes64(impl_->db);
     }
     if(!links || links->changed.empty())retain_review_ledger_entries(*impl_,cache_changes,{id});
-    return {std::string(operation)};
+    return result;
 }
 bool ImportStore::can_undo_transaction_edit(std::string_view edit) const {
     Statement top(impl_->db,"SELECT s.answer,s.generation,a.question FROM review_stack s JOIN review_answers a ON a.id=s.answer ORDER BY a.sequence DESC LIMIT 1");

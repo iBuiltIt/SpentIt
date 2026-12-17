@@ -63,11 +63,18 @@ struct ReviewAnswer {
     bool automatic=false;
 };
 struct UnmergePreview { bool available=false; std::string notice; };
+// Present only on the original successful save of a single included New
+// transaction. Posting order, amounts, membership and links are unchanged.
+struct LedgerDraftUpdate {
+    imports::Occurrence identity;
+    imports::DraftRow draft;
+};
 struct ReviewReceipt {
     std::string operation;
     std::size_t linked_pairs=0;
     std::string confirmation={};
     std::int64_t generation=-1;
+    std::optional<LedgerDraftUpdate> ledger_update={};
 };
 struct AutomaticImportReview {
     std::size_t merged=0, linked=0, reopened=0;
