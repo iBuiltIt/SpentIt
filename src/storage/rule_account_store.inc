@@ -30,7 +30,7 @@ app::ReviewReceipt ImportStore::save_and_apply_rules(std::string_view operation,
     impl_->composing_rule_save=false;
     std::set<imports::Occurrence> changed;
     {Statement members(impl_->db,"SELECT batch,ordinal FROM review_members WHERE answer=?");members.text(1,operation);while(members.row())changed.insert({members.bytes(0),static_cast<std::size_t>(members.integer(1))});}
-    const RetainedRowReads retained{cache_changes,changed};
+    const RetainedRowReads retained{cache_changes,changed,true};
     app::ReviewReceipt result{std::string(operation)};
     result.ledger_update=finish([&]{context.seal();transaction.commit();},true,changed.empty(),&retained);
     if(changed.empty())retain_rule_definition_reads(*impl_,cache_changes);
@@ -85,7 +85,10 @@ app::ReviewReceipt ImportStore::apply_account_rules(std::string_view operation,c
     }
     Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,request.generation+1);stack.done();impl_->pending_review_action=operation;
     if(!impl_->composing_rule_save)session_snapshot::completed(impl_->db,operation,"account-rules",request_hash);
-    const RetainedRowReads retained{cache_changes,changed};
+    // Resolve the optional ledger replacement against the caller's account,
+    // not the last one visited by this all-account pass.
+    impl_->selected_account=selection.selected;
+    const RetainedRowReads retained{cache_changes,changed,true};
     app::ReviewReceipt result{std::string(operation)};
     result.ledger_update=finish([&]{if(transaction){context.seal();transaction->commit();}},false,false,&retained);
     if(transaction)retain_review_ledger_entries(*impl_,cache_changes,changed);

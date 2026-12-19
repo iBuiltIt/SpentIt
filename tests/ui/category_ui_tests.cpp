@@ -237,6 +237,33 @@ private slots:
         QCOMPARE(record(0).value("memo").toString(),"Gone");
         QCOMPARE(record(0).value("balance"),first.value("balance"));
         run(model,"query",{{"sort",0}});
+        const auto rename=[&](const QString& name){
+            run(model,"rename_payee_selection",{{"account",state.value("accountId")},{"generation",model.state().value("ledgerEditGeneration")},
+                {"selected",QVariantList{id(0)}},{"payee",name}});
+        };
+        run(model,"inspect",id(0));resets.clear();changes.clear();
+        auto payeeEdit=selected(model).value("draft").toMap();
+        payeeEdit["payee"]="Edited merchant";payeeEdit["payeeTouched"]=true;
+        run(model,"save",payeeEdit);
+        QCOMPARE(record(0).value("payee").toString(),"Edited merchant");
+        QCOMPARE(changes.size(),1);
+        rename("Zulu");
+        QCOMPARE(resets.size(),0);
+        QCOMPARE(changes.size(),2);
+        QCOMPARE(changes.last()[0].value<QModelIndex>().row(),model.occurrenceIndex(batch,0));
+        QCOMPARE(record(0).value("payee").toString(),"Zulu");
+        run(model,"query",{{"sort",1}});
+        QCOMPARE(model.occurrenceIndex(batch,0),model.rowCount()-1);
+        rename("Alpha");
+        QCOMPARE(model.occurrenceIndex(batch,0),0);
+        QCOMPARE(record(0).value("balance"),first.value("balance"));
+        run(model,"query",{{"filter","Alpha"}});
+        QCOMPARE(model.rowCount(),1);
+        rename("Changed again");
+        QCOMPARE(model.rowCount(),0);
+        run(model,"query",{{"sort",0}});
+        QCOMPARE(record(0).value("payee").toString(),"Changed again");
+        QCOMPARE(record(0).value("balance"),first.value("balance"));
         run(model,"inspect",id(0));resets.clear();
         auto edit=selected(model).value("draft").toMap();
         edit["date"]="2026-01-04";edit["memo"]="Moved";run(model,"save",edit);

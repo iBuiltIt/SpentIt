@@ -1,7 +1,8 @@
 // Session review state belongs to the exclusively locked connection. Mutations
 // publish it before their durable boundary; the rollback hook drops speculative
 // results. It is reconstructed after verified open, never persisted as authority.
-std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<void()>& commit,bool compatible,bool import_state_unchanged,const RetainedRowReads* retained) {
+std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<void()>& commit,bool compatible,bool import_state_unchanged,
+                                                        const RetainedRowReads* retained,const RetainedRowReads* duplicate) {
     if(impl_->composing_rule_save || impl_->composing_review){commit();return {};}
     std::optional<app::LedgerDraftUpdate> update;
     if(!impl_->cancelling_import.empty()) {
@@ -28,7 +29,11 @@ std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<vo
     if(!import_state_unchanged) {
         const auto before_cleanup=sqlite3_total_changes64(impl_->db);
         exec(impl_->db,"DELETE FROM source_associations WHERE source_batch IN(SELECT id FROM batches WHERE state=2) OR (source_batch IN(SELECT id FROM batches WHERE state=4) AND NOT EXISTS(SELECT 1 FROM retained_transfer_rows r WHERE r.batch=source_batch AND r.ordinal=source_ordinal))");
+        bool rule_linked=false;
         for(const auto& value:all_transfers())for(const auto* side:{&value.link.origin,&value.link.destination}){
+            if(retained && retained->account_rules && (retained->changed.contains(side->endpoint.entry) ||
+                (side->attached_evidence && retained->changed.contains(side->attached_evidence->endpoint.entry)) ||
+                (side->proposed_evidence && retained->changed.contains(side->proposed_evidence->endpoint.entry))))rule_linked=true;
             Statement active(impl_->db,"UPDATE generated_source_matches SET active=? WHERE link=? AND account=? AND active!=?");const auto live=side->state!=transfers::State::removed?1:0;active.integer(1,live);active.text(2,value.link.identity);active.integer(3,side->endpoint.account);active.integer(4,live);active.done();
         }
         // These edits name every changed row and do not change source
@@ -40,8 +45,13 @@ std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<vo
             if(epoch==retained->epoch && !retained->changed.contains(id) && row!=impl_->read_rows.rows.end() &&
                (!row->second.decision.duplicate_of || !retained->changed.contains(*row->second.decision.duplicate_of)))epoch=now;
         }
-        if(retained && now==before_cleanup)update=refresh_draft_readiness(*retained);
-        if(!update)prepare_review();
+        const bool refreshed=retained && now==before_cleanup && !rule_linked && refresh_draft_readiness(*retained,update);
+        // Duplicate answers can move source associations. Do not promote any
+        // individual row reads across that write, even for unrelated groups.
+        const bool reuse_groups=duplicate && now==before_cleanup && duplicate->epoch==impl_->review_changes &&
+            !impl_->verifying && !impl_->publishing_review && !impl_->preparing_review && impl_->redo_operation.empty() &&
+            !impl_->undo_joined && !impl_->legacy_undo_finalize;
+        if(!refreshed)prepare_review(false,reuse_groups?&duplicate->changed:nullptr);
         const auto prepared_changes=sqlite3_total_changes64(impl_->db);
         exec(impl_->db,"DELETE FROM import_completions");
         for(const auto& [id,review]:impl_->reviews)if(review.included==0 && review.warning.empty()) {
@@ -49,7 +59,7 @@ std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<vo
         }
         impl_->review_changes=sqlite3_total_changes64(impl_->db);
         for(auto& [id,epoch]:impl_->read_epochs){(void)id;if(epoch==prepared_changes)epoch=impl_->review_changes;}
-        if(update)retain_draft_sheet(retained->epoch,*update);
+        if(refreshed)retain_draft_sheet(*retained);
     }
     if(!impl_->redo_operation.empty())verify();
     if(impl_->observer && !impl_->undo_joined)impl_->observer(ImportPhase::before_commit);
@@ -57,15 +67,51 @@ std::optional<app::LedgerDraftUpdate> ImportStore::finish(const std::function<vo
     if(impl_->observer && !impl_->undo_joined)impl_->observer(ImportPhase::after_commit);
     return update;
 }
-// Compare the saved version with the exact pre-write review. Only the memo
-// and ordinary category may differ. This also proves that the ledger needs
-// just one replacement draft, with the same placement and running balances.
-std::optional<app::LedgerDraftUpdate> ImportStore::refresh_draft_readiness(const RetainedRowReads& edit) {
-    if(edit.epoch!=impl_->review_changes || edit.changed.size()!=1 || !impl_->redo_operation.empty() ||
-       impl_->verifying || impl_->publishing_review || impl_->preparing_review)return {};
-    const auto& id=*edit.changed.begin();
+// Rule passes record exactly one revision per changed New transaction. Stage
+// small passes in full before touching the pre-write review. A mixed pass or
+// any unproven replacement takes the ordinary full refresh.
+bool ImportStore::refresh_draft_readiness(const RetainedRowReads& edit,std::optional<app::LedgerDraftUpdate>& update) {
+    if(edit.epoch!=impl_->review_changes || edit.changed.empty() || edit.changed.size()>(edit.account_rules?8U:1U) ||
+       !impl_->redo_operation.empty() || impl_->verifying || impl_->publishing_review || impl_->preparing_review)return false;
+    struct Selection {Impl& state;std::int64_t selected;~Selection(){state.selected_account=selected;}} selection{*impl_,impl_->selected_account};
+    ScopedStatements plans(impl_->db);
+    std::map<std::string,std::int64_t> advances;
+    for(const auto& id:edit.changed)++advances[id.batch];
+    std::vector<app::RowView> staged;
+    std::size_t remaining=8U*1024U*1024U;
+    std::size_t visible_count=0,visible_index=0;
+    for(const auto& id:edit.changed) {
+        impl_->selected_account=account_for_batch(id.batch).identity;
+        if(impl_->selected_account==selection.selected){++visible_count;visible_index=staged.size();}
+        else if(!edit.account_rules)return false;
+        auto saved=readiness_replacement(id,advances.at(id.batch));
+        if(!saved)return false;
+        const auto bytes=VerificationRows::row_size(*saved);
+        if(bytes>remaining)return false;
+        remaining-=bytes;
+        staged.push_back(std::move(*saved));
+    }
+    // Other accounts also keep their balances, membership, import counts
+    // and relationships. Only a single change in the selected account can
+    // be published without rebuilding its ledger.
+    if(visible_count==1) {
+        const auto& saved=staged[visible_index];
+        update=app::LedgerDraftUpdate{saved.identity,*saved.draft};
+    }
+    for(auto& saved:staged) {
+        auto& review=impl_->reviews.at(saved.identity.batch);
+        auto& item=review.rows.at(saved.identity.ordinal);
+        ++review.revision;
+        item.row=std::move(saved);
+        item.stamp.clear(); // The next full scan must obtain the new version stamp.
+    }
+    return true;
+}
+// Compare the saved version with the exact pre-write review. Only payee,
+// memo and ordinary category may differ.
+std::optional<app::RowView> ImportStore::readiness_replacement(const imports::Occurrence& id,std::int64_t advances) const {
     const auto review=impl_->reviews.find(id.batch);
-    if(review==impl_->reviews.end() || account_for_batch(id.batch).identity!=impl_->selected_account)return {};
+    if(review==impl_->reviews.end())return {};
     const auto item=review->second.rows.find(id.ordinal);
     if(item==review->second.rows.end())return {};
     auto& row=item->second.row;
@@ -73,7 +119,7 @@ std::optional<app::LedgerDraftUpdate> ImportStore::refresh_draft_readiness(const
        row.excluded_by_clear || row.matched_generated || row.restored_draft ||
        !item->second.warning.empty() || !item->second.transfer_warning.empty())return {};
     const auto info=batch(impl_->db,id.batch);
-    if(info.state!=app::BatchState::pending || info.revision<=0 || info.revision-1!=review->second.revision)return {};
+    if(info.state!=app::BatchState::pending || info.revision<advances || info.revision-advances!=review->second.revision)return {};
     auto saved=load_row(id,false);
     if(!saved.draft || saved.decision.disposition!=imports::Disposition::include ||
        saved.excluded_by_clear || saved.matched_generated || saved.review_stale)return {};
@@ -81,7 +127,14 @@ std::optional<app::LedgerDraftUpdate> ImportStore::refresh_draft_readiness(const
     const auto& after=saved.draft->transaction.allocations();
     if(before.size()!=1 || after.size()!=1 || transfer_name(before.front().category) ||
        transfer_name(after.front().category))return {};
+    // The ledger carries this import warning separately from the draft.
+    // Changing payee ownership can clear or restore it even for identical text.
+    if(app::has_repeated_payee_warning(row.source,*row.draft)!=
+       app::has_repeated_payee_warning(saved.source,*saved.draft))return {};
     auto expected=*row.draft;
+    expected.payee=saved.draft->payee;
+    expected.payee_owner=saved.draft->payee_owner;
+    expected.payee_rule=saved.draft->payee_rule;
     expected.memo=saved.draft->memo;
     expected.memo_owner=saved.draft->memo_owner;
     expected.memo_rule=saved.draft->memo_rule;
@@ -96,12 +149,9 @@ std::optional<app::LedgerDraftUpdate> ImportStore::refresh_draft_readiness(const
     Statement dependent(impl_->db,"SELECT 1 FROM versions WHERE duplicate_batch=? AND duplicate_ordinal=? LIMIT 1");
     dependent.text(1,id.batch);dependent.integer(2,integer(id.ordinal));
     if(dependent.row())return {};
-    review->second.revision=info.revision;
-    row=std::move(saved);
-    item->second.stamp.clear(); // The next full scan must obtain the new version stamp.
-    return app::LedgerDraftUpdate{id,std::move(expected)};
+    return saved;
 }
-void ImportStore::prepare_review(bool clean_open) {
+void ImportStore::prepare_review(bool clean_open,const std::set<imports::Occurrence>* duplicate_endpoints) {
     diag::Span span(diag::Code::review_refresh);
     ScopedStatements plans(impl_->db);
     ScopedStatements::ReadinessBindings bindings;
@@ -134,11 +184,17 @@ void ImportStore::prepare_review(bool clean_open) {
         std::set<std::size_t> retained_rows,removed_rows;
         {Statement kept(impl_->db,"SELECT ordinal FROM retained_transfer_rows WHERE batch=?");kept.text(1,id);while(kept.row())retained_rows.insert(static_cast<std::size_t>(kept.integer(0)));}
         {Statement removed(impl_->db,pending_removals_in_batch);removed.text(1,id);while(removed.row())removed_rows.insert(static_cast<std::size_t>(removed.integer(0)));}
+        // A left join can materialize review_targets for the entire file for
+        // each pending batch. The view has at most one row per occurrence.
+        // Probe its indexed key only for rows with a recorded target.
         Statement rows(impl_->db,R"SQL(SELECT v.ordinal,v.revision,
-          coalesce(h.revision,-1),coalesce(h.active,-1),
+          coalesce(CASE WHEN v.duplicate_batch IS NOT NULL THEN
+            (SELECT h.revision FROM review_targets h WHERE h.batch=v.duplicate_batch AND h.ordinal=v.duplicate_ordinal) END,-1),
+          coalesce(CASE WHEN v.duplicate_batch IS NOT NULL THEN
+            (SELECT h.active FROM review_targets h WHERE h.batch=v.duplicate_batch AND h.ordinal=v.duplicate_ordinal) END,-1),
           (SELECT count(*) FROM source_associations WHERE ledger_batch=v.batch AND ledger_ordinal=v.ordinal),
           (SELECT count(*) FROM source_associations WHERE ledger_batch=v.duplicate_batch AND ledger_ordinal=v.duplicate_ordinal)
-          FROM versions v LEFT JOIN review_targets h ON h.batch=v.duplicate_batch AND h.ordinal=v.duplicate_ordinal
+          FROM versions v
           WHERE v.batch=?1 AND (?2=0 OR EXISTS(SELECT 1 FROM restored_import_drafts r WHERE (r.batch,r.ordinal)=(v.batch,v.ordinal)))
           AND NOT EXISTS(SELECT 1 FROM accepted_transactions accepted WHERE accepted.batch=v.batch AND accepted.ordinal=v.ordinal) AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) AND v.revision=(SELECT max(revision) FROM versions WHERE batch=v.batch AND ordinal=v.ordinal)
           ORDER BY v.ordinal)SQL");rows.text(1,id);rows.integer(2,accepted_batch?1:0);
@@ -196,10 +252,30 @@ void ImportStore::prepare_review(bool clean_open) {
     }
     // Group opening/repair review has cross-account dependencies. Reuse the
     // validated row images above while refreshing its aggregate warning state.
-    impl_->reviewed_groups.clear();
+    decltype(impl_->reviewed_groups) previous;
+    if(duplicate_endpoints)previous.swap(impl_->reviewed_groups);
+    else impl_->reviewed_groups.clear();
     Statement groups(impl_->db,"SELECT id FROM import_groups WHERE state IN(1,2)");
     while(groups.row()) {
         const auto id=groups.bytes(0);
+        // A single same-account decision does not change account openings,
+        // transfer links or the original imported totals of committed batches.
+        // Their current ledger entries can change independently. Re-read the
+        // endpoints for reassociated bank IDs and their limits. A batch with
+        // restored drafts occurs in reviews before or after the write.
+        const auto prior=previous.find(id);
+        if(prior!=previous.end() && prior->second.state==app::GroupState::started &&
+           std::all_of(prior->second.accounts.begin(),prior->second.accounts.end(),[&](const auto& member){
+               return !impl_->reviews.contains(member.batch) && batch(impl_->db,member.batch).state==app::BatchState::committed;
+           })) {
+            for(const auto& member:prior->second.accounts) {
+                impl_->selected_account=member.account;
+                for(auto it=duplicate_endpoints->lower_bound({member.batch,0});it!=duplicate_endpoints->end() && it->batch==member.batch;++it)
+                    (void)load_row(*it,false);
+            }
+            impl_->reviewed_groups.insert(previous.extract(prior));
+            continue;
+        }
         impl_->reviewed_groups.emplace(id,import_group(id,clean_open));
     }
     for(auto i=impl_->reviews.begin();i!=impl_->reviews.end();)if(!pending.contains(i->first))i=impl_->reviews.erase(i);else ++i;

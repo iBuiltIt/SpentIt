@@ -82,6 +82,14 @@ namespace {
 bool review_opening_balance(const imports::DraftRow& row) {
     return app::account_name_matches(row.payee,"Opening Balance") || app::account_name_matches(row.payee,"Starting Balance");
 }
+// Most postings have no occupied allocations. Reading either the current or
+// previous graph must not allocate a map entry for each of those postings.
+const std::set<std::string>& occupied_parts(const std::map<imports::Occurrence,std::set<std::string>>& entries,
+                                            const imports::Occurrence& id) {
+    static const std::set<std::string> empty;
+    const auto found=entries.find(id);
+    return found==entries.end()?empty:found->second;
+}
 // Raw transfer eligibility uses dates, currencies, amounts, destinations and
 // allocation identities. Text exclusions are evaluated separately on every
 // sheet build; ordinary memo/payee changes do not alter these candidate edges.
@@ -227,25 +235,29 @@ void ImportStore::read_review_header(app::ReviewSheet& result) const {
     Statement undo(impl_->db,"SELECT a.id,a.question FROM review_stack s JOIN review_answers a ON a.id=s.answer ORDER BY a.sequence DESC LIMIT 1");
     result.can_undo=undo.row() && action_head() && action_head()->id==undo.bytes(0) && undo.bytes(1)!="ledger-edit" && undo.bytes(1)!="ledger-edit-batch" && undo.bytes(1)!="ledger-delete" && undo.bytes(1)!="rules-account";
 }
-void ImportStore::retain_draft_sheet(std::int64_t epoch,const app::LedgerDraftUpdate& edit) {
-    if(!impl_->sheet_cache || impl_->sheet_changes!=epoch || !impl_->sheet_links_current)return;
-    const auto& id=edit.identity;
-    // A single ordinary category can only remove matches. The raw predicate
-    // checks both endpoints symmetrically, before exclusions and saved answers.
-    // With no previous candidate, neither side can lose a suggestion.
-    const auto prior=impl_->link_rows.find(id);
-    if(prior==impl_->link_rows.end())return;
-    if(uncategorized_for_review(edit.draft.transaction.allocations().front().category) &&
-       !same_link_inputs(prior->second.draft,edit.draft))return;
-    if(prior->second.draft.memo!=edit.draft.memo)
-        for(const auto& rule:link_exclusions())
-            if(!rule.removed && rule.field=="memo" && (!rule.account || rule.account==prior->second.account))return;
-    const auto candidates=impl_->link_edges.find(id);
-    if(candidates==impl_->link_edges.end() || !candidates->second.empty())return;
+void ImportStore::retain_draft_sheet(const RetainedRowReads& edit) {
+    if(!impl_->sheet_cache || impl_->sheet_changes!=edit.epoch || !impl_->sheet_links_current)return;
     auto& sheet=*impl_->sheet_cache;
-    for(const auto& question:sheet.questions){
-        if(question.batch==id.batch && (question.ordinal==id.ordinal || question.import_revision))return;
-        for(const auto& row:question.rows)if(row.identity==id)return;
+    // An ordinary category can only remove matches. Check every changed
+    // endpoint against the previous raw candidates before retaining anything.
+    for(const auto& id:edit.changed) {
+        const auto& draft=*impl_->reviews.at(id.batch).rows.at(id.ordinal).row.draft;
+        const auto prior=impl_->link_rows.find(id);
+        if(prior==impl_->link_rows.end())return;
+        if(uncategorized_for_review(draft.transaction.allocations().front().category) &&
+           !same_link_inputs(prior->second.draft,draft))return;
+        const bool payee_changed=prior->second.draft.payee!=draft.payee;
+        const bool memo_changed=prior->second.draft.memo!=draft.memo;
+        if(payee_changed || memo_changed)
+            for(const auto& rule:link_exclusions())
+                if(!rule.removed && (!rule.account || rule.account==prior->second.account) &&
+                   ((payee_changed && rule.field=="payee") || (memo_changed && rule.field=="memo")))return;
+        const auto candidates=impl_->link_edges.find(id);
+        if(candidates==impl_->link_edges.end() || !candidates->second.empty())return;
+        for(const auto& question:sheet.questions){
+            if(question.batch==id.batch && (question.ordinal==id.ordinal || question.import_revision))return;
+            for(const auto& row:question.rows)if(row.identity==id)return;
+        }
     }
     read_review_header(sheet);
     impl_->sheet_changes=impl_->review_changes;
@@ -336,8 +348,10 @@ app::ReviewSheet ImportStore::build_review_sheet(const std::vector<app::LinkExcl
         }
         // Candidate lookup historically omits same-import peers. Include them
         // only for a record already flagged as uncertain by the importer.
-        for(const auto& [other,view]:rows)if(other!=id && (other.batch==id.batch || unresolved.contains(other)) && view.account==it->second.account){
-            if(imports::candidate_basis(row.source,comparison_sources.at(other)) && !review_pair(impl_->db,0,id,other)){graph[id].insert(other);graph[other].insert(id);}
+        // Every possible peer here belongs to a batch in unresolved_batches.
+        // All other batches were covered by the candidate lookup above.
+        for(const auto& [other,source]:comparison_sources)if(other!=id && (other.batch==id.batch || unresolved.contains(other)) && rows.at(other).account==it->second.account){
+            if(imports::candidate_basis(row.source,source) && !review_pair(impl_->db,0,id,other)){graph[id].insert(other);graph[other].insert(id);}
         }
     }
     // One-day review pass. Same-day groups stay sealed unless a new row missed
@@ -495,7 +509,6 @@ app::ReviewSheet ImportStore::build_review_sheet(const std::vector<app::LinkExcl
             }
         }
     }
-    for(const auto& [id,row]:rows)if(std::all_of(row.draft.transaction.allocations().begin(),row.draft.transaction.allocations().end(),[&](const auto& allocation){return occupied[id].contains(allocation.identity);}))linked.insert(id);
     using DateIndex=std::pair<std::string,int>;
     struct DatedRow {
         const app::ReviewTransaction& row;
@@ -511,8 +524,11 @@ app::ReviewSheet ImportStore::build_review_sheet(const std::vector<app::LinkExcl
     std::map<imports::Occurrence,DatedRow> dated_rows;
     std::map<DateIndex,std::vector<DatedRow*>> dated;
     for(const auto& [id,row]:rows){
+        const auto& used=occupied_parts(occupied,id);
+        const auto& parts=row.draft.transaction.allocations();
+        if(std::all_of(parts.begin(),parts.end(),[&](const auto& allocation){return used.contains(allocation.identity);}))linked.insert(id);
         const auto day=imports::posting_distance("0001-01-01",row.draft.date);
-        auto& indexed=dated_rows.emplace(id,DatedRow{row,occupied[id],day,{}}).first->second;
+        auto& indexed=dated_rows.emplace(id,DatedRow{row,used,day,{}}).first->second;
         dated[{row.draft.transaction.effective_total().currency().definition_id(),day}].push_back(&indexed);
     }
     // Raw eligibility depends only on current financial fields and resolved aliases.
@@ -529,7 +545,14 @@ app::ReviewSheet ImportStore::build_review_sheet(const std::vector<app::LinkExcl
     };
     if(alias_stamp!=impl_->link_alias_stamp){for(const auto& [id,row]:rows){(void)row;affected.insert(id);}}
     else {
-        for(const auto& [id,row]:rows){const auto old=impl_->link_rows.find(id);if(old==impl_->link_rows.end() || old->second.account!=row.account || !same_link_inputs(old->second.draft,row.draft) || impl_->link_occupied[id]!=occupied[id]){neighborhood(row);if(old!=impl_->link_rows.end())neighborhood(old->second);}}
+        for(const auto& [id,row]:rows){
+            const auto old=impl_->link_rows.find(id);
+            if(old==impl_->link_rows.end() || old->second.account!=row.account || !same_link_inputs(old->second.draft,row.draft) ||
+               occupied_parts(impl_->link_occupied,id)!=occupied_parts(occupied,id)){
+                neighborhood(row);
+                if(old!=impl_->link_rows.end())neighborhood(old->second);
+            }
+        }
         for(const auto& [id,row]:impl_->link_rows)if(!rows.contains(id))neighborhood(row);
     }
     auto edges=impl_->link_edges;
@@ -627,7 +650,7 @@ ORDER BY answer.sequence DESC
             if(repair_origins.contains(other))candidate.note+=". "+repair_origins.at(other);
             std::size_t exact_pairs=0;
             for(const auto& a:left.draft.transaction.allocations())for(const auto& b:right.draft.transaction.allocations()){
-                if(occupied[id].contains(a.identity) || occupied[other].contains(b.identity) || !review_link_category(a.category,right.account) || !review_link_category(b.category,left.account))continue;
+                if(occupied_parts(occupied,id).contains(a.identity) || occupied_parts(occupied,other).contains(b.identity) || !review_link_category(a.category,right.account) || !review_link_category(b.category,left.account))continue;
                 if(a.amount.units()==INT64_MIN || b.amount.units()==INT64_MIN || a.amount.units()!=-b.amount.units() || !imports::link_amount_candidate(a.amount,b.amount,false))continue;
                 ++exact_pairs;
                 candidate.suggested_left_allocation=a.identity;
@@ -1044,10 +1067,10 @@ GROUP BY b.account_id
         const auto& row=*rows.at(endpoint.entry);
         const auto& parts=row.draft.transaction.allocations();
         const auto part=std::find_if(parts.begin(),parts.end(),[&](const auto& p){return p.identity==endpoint.allocation;});
-        if(part==parts.end() || impl_->link_occupied[endpoint.entry].contains(endpoint.allocation) ||
+        if(part==parts.end() || occupied_parts(impl_->link_occupied,endpoint.entry).contains(endpoint.allocation) ||
            !review_link_category(part->category,other.account))return false;
         return std::any_of(other.draft.transaction.allocations().begin(),other.draft.transaction.allocations().end(),[&](const auto& p){
-            if(impl_->link_occupied[other.identity].contains(p.identity) || !review_link_category(p.category,row.account))return false;
+            if(occupied_parts(impl_->link_occupied,other.identity).contains(p.identity) || !review_link_category(p.category,row.account))return false;
             const auto name=transfer_name(part->amount.units()<0?part->category:p.category);
             const auto account=part->amount.units()<0?other.account:row.account;
             return imports::link_amount_candidate(part->amount,p.amount,name && resolve_account_name(*name)==account);
@@ -1408,7 +1431,13 @@ app::ReviewReceipt ImportStore::write_review_answer(std::string_view operation,c
         const auto kept=survivor.value_or(chosen.front().identity);
         if(!preview_unmerge({kept}).available)fail(SQLITE_CONSTRAINT,"This match needs review because it cannot be unmerged. No automatic change was saved.");
     }
-    if(parent.empty() && !impl_->enclosing_automatic_review){Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,answer.generation+1);stack.done();impl_->pending_review_action=operation;finish([&]{transaction->commit();});if(same)retain_review_ledger_entries(*impl_,cache_changes,selected);}
+    if(parent.empty() && !impl_->enclosing_automatic_review){
+        Statement stack(impl_->db,"INSERT INTO review_stack VALUES(?,?)");stack.text(1,operation);stack.integer(2,answer.generation+1);stack.done();
+        impl_->pending_review_action=operation;
+        const RetainedRowReads endpoints{cache_changes,std::move(selected)};
+        finish([&]{transaction->commit();},false,false,nullptr,same?&endpoints:nullptr);
+        if(same)retain_review_ledger_entries(*impl_,cache_changes,endpoints.changed);
+    }
     return {std::string(operation)};
 }
 std::optional<std::string> ImportStore::active_unmerge(const std::vector<imports::Occurrence>& selected) const {
@@ -1739,8 +1768,10 @@ app::ReviewReceipt ImportStore::undo_review(std::string_view operation) {
     Statement pop(impl_->db,"DELETE FROM review_stack WHERE answer=?");pop.text(1,answer);pop.done();
     // Reversing the top decision makes the preceding stack entry current again.
     if(top_undo){Statement prior(impl_->db,"UPDATE review_stack SET generation=? WHERE answer=(SELECT answer FROM review_stack ORDER BY (SELECT sequence FROM review_answers WHERE id=answer) DESC LIMIT 1) AND generation=(SELECT generation FROM review_answers WHERE id=?2)");prior.integer(1,generation+1);prior.text(2,answer);prior.done();}
-    finish([&]{transaction.commit();});
-    if((parent.integer(2)==0 || parent.integer(2)==1) && (parent.bytes(0).starts_with("same:") || parent.bytes(0)=="selected"))retain_review_ledger_entries(*impl_,cache_changes,cache_changed);
+    const bool same=(parent.integer(2)==0 || parent.integer(2)==1) && (parent.bytes(0).starts_with("same:") || parent.bytes(0)=="selected");
+    const RetainedRowReads endpoints{cache_changes,std::move(cache_changed)};
+    finish([&]{transaction.commit();},false,false,nullptr,same?&endpoints:nullptr);
+    if(same)retain_review_ledger_entries(*impl_,cache_changes,endpoints.changed);
     return {std::string(operation)};
 }
 
@@ -2323,8 +2354,10 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
     readiness_image.remainder_allocation=original.remainder_allocation;
     readiness_image.manual_split_amounts=original.manual_split_amounts;
     const auto cache_changes=sqlite3_total_changes64(impl_->db);
-    const bool single_memo=!committed && original.memo!=canonical.memo && original.transaction.allocations().size()==1;
-    const bool keep_readiness=!single_memo && !transfer && impl_->review_changes==cache_changes &&
+    const bool single_text=!committed && original.transaction.allocations().size()==1 &&
+        (original.memo!=canonical.memo || original.payee!=canonical.payee ||
+         original.payee_owner!=canonical.payee_owner || original.payee_rule!=canonical.payee_rule);
+    const bool keep_readiness=!single_text && !transfer && impl_->review_changes==cache_changes &&
         same_draft(original,readiness_image) && (!links || links->changed.empty());
     const bool keep_sheet=[&]{
         // An accepted memo edit can change a card's row image. It can also

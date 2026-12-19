@@ -250,15 +250,25 @@ from the saved row when the current sheet is reusable. Applicable memo
 exclusions, dependent duplicate decisions and changes to transfer or financial
 inputs require a rebuild.
 
-For a [single New category or memo edit](ledger-editing.md#edit-refresh-performance),
+For an individual duplicate Merge or Keep separate decision, or a standalone
+Undo of that decision, storage can reuse the prior review of a mapped import
+whose batches are fully committed and have no restored drafts. It re-reads
+the affected endpoints for reassociated bank IDs. Pending groups, changes
+during cleanup, stale reads, compound Undo, Redo and verification use the
+ordinary checks. When checking pending rows, storage looks up each recorded
+duplicate target by batch and ordinal. Review still rebuilds the questions
+and ledger markers after a duplicate decision.
+
+For a [New category, payee or memo edit](ledger-editing.md#edit-refresh-performance),
 assigning an ordinary category to the only allocation can remove possible
 transfer matches. When the current unfiltered candidate list for that row is
 empty and no question needs the row or its batch revision, the existing
 questions remain valid. Refresh the generation and Undo availability in the
 same operation. A candidate list from a preview cannot justify this reuse.
-Possible new matches, a changed memo with an applicable memo exclusion, a
-changed candidate or an edited row shown on a card require rebuilding the
-suggestions. Rollback discards speculative results.
+Possible new matches, changes to opening-balance eligibility, an applicable
+payee or memo exclusion on changed text, a changed candidate or an edited row
+shown on a card require rebuilding the suggestions. A rule pass must satisfy
+these checks for every changed row. Rollback discards speculative results.
 
 ## User interaction
 

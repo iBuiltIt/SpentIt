@@ -53,5 +53,18 @@ unrelated source reads and accepted ledger entries to survive. Duplicate
 dependents and source or transfer cleanup invalidate the relevant reuse. Rollback
 discards speculative reads. A lost acknowledgement follows the durable receipt.
 
+For an account Apply or Save and apply that changes up to eight included New
+transactions, storage can refresh just those drafts in memory. The staged
+rows have an estimated size limit of 8 MiB. Storage checks all replacements
+and the exact revision advance in every affected batch before publishing any
+of them. Each must meet the [single draft conditions](ledger-editing.md#edit-refresh-performance).
+Linked rows and transfer evidence also require the ordinary refresh. The
+limits govern reuse only. A larger pass still runs over the requested scope.
+
+Review can reuse its questions only if they remain valid in every affected
+account. When exactly one row changes in the selected account, storage can
+return that draft for a new ledger snapshot. Other accounts keep their
+balances and counts, and show the saved rows when opened.
+
 No database schema change or durability setting change is involved. See
 [diagnostics guide](agent-diagnostics-guide.md) for measuring current behavior.

@@ -1213,7 +1213,7 @@ void category_refresh_tests(const std::filesystem::path& dir,bool measured){
         const auto prepares=calls(diagnostics::Code::statement_prepare);
         const auto sheet=s.review_sheet();
         if(measured)check(calls(diagnostics::Code::review_refresh)==scans && calls(diagnostics::Code::statement_prepare)==prepares,
-                          "An unrelated category edit reuses readiness and Review");
+                          "An unrelated edit reuses readiness and Review");
         check(sheet.generation>before && sheet.generation==s.ledger_edit_generation() && sheet.can_undo==menu &&
               sheet.questions.size()==1 && sheet.questions.front().key==initial.questions.front().key,
               "Review retains the other question and refreshes generation and Undo");
@@ -1226,6 +1226,21 @@ void category_refresh_tests(const std::filesystem::path& dir,bool measured){
         OperationContext context;
         s.assign_categories(operation,{1,s.ledger_edit_generation(),category,{{id,"source-0"}}},context);
     };
+    check_refresh([&]{
+        auto draft=edit_row(s,first);
+        draft.payee="Edited";draft.payee_owner=FieldOwnership::manual;
+        const auto saved=s.edit_transaction("edit-payee",first,edit_revision(s,first),{},draft);
+        check(saved.ledger_update && saved.ledger_update->identity==first &&
+              saved.ledger_update->draft.payee=="Edited" && saved.ledger_update->draft.payee_owner==FieldOwnership::manual,
+              "The editor returns the saved payee and ownership");
+    },false);
+    check_refresh([&]{
+        OperationContext context;
+        const auto request=selection_request(s,LedgerSelectionAction::rename_payee,{first},"Renamed");
+        const auto saved=s.edit_transactions("rename-payee",request,context);
+        check(saved.ledger_update && saved.ledger_update->draft.payee=="Renamed" && s.row(first).source.payee=="One",
+              "Set payee updates the draft while preserving the imported payee");
+    },false);
     check_refresh([&]{assign("menu",first,"food");},true);
     check_refresh([&]{
         auto draft=edit_row(s,second);
@@ -1235,6 +1250,22 @@ void category_refresh_tests(const std::filesystem::path& dir,bool measured){
         draft.transaction=draft.transaction.corrected(Money(-2000,cad),std::move(parts));
         s.edit_transaction("inline",second,edit_revision(s,second),{},draft);
     },false);
+    const auto rename_payment=[&](std::string_view operation,std::string payee){
+        auto draft=edit_row(s,payment);
+        draft.payee=std::move(payee);draft.payee_owner=FieldOwnership::manual;
+        s.edit_transaction(operation,payment,edit_revision(s,payment),{},draft);
+    };
+    rename_payment("opening","Opening Balance");
+    check(s.review_sheet().questions.empty(),"An opening payee removes the transfer suggestion");
+    rename_payment("payment","Card payment");
+    check(s.review_sheet().questions.size()==1,"Renaming an opening payee restores the suggestion");
+    const LinkExclusion exclusion{"payee-exclusion","payee","Hide this",1,false,false};
+    s.save_link_exclusion("exclude-payee",exclusion,s.review_sheet().generation);
+    check(s.review_sheet().questions.size()==1,"The exclusion does not yet apply");
+    rename_payment("hide","Hide this");
+    check(s.review_sheet().questions.empty(),"An edited payee can hide a suggestion");
+    rename_payment("show","Visible");
+    check(s.review_sheet().questions.size()==1,"A payee correction reveals an excluded suggestion");
     assign("remove-suggestion",payment,"food");
     check(s.review_sheet().questions.empty(),"Categorizing a candidate removes the suggestion");
     assign("restore-suggestion",payment,"");
@@ -1250,6 +1281,8 @@ void category_refresh_tests(const std::filesystem::path& dir,bool measured){
                   part.category_binding->identity=="food" && part.category_owner==FieldOwnership::manual,
                   "Accepted categories preserve binding and ownership");
         }
+        check(edit_row(s,first).payee=="Renamed" && edit_row(s,payment).payee=="Visible",
+              "Accept retains both payee edits");
         check(s.review_sheet().questions.empty() && s.balance()==Money(-4500,cad),"Accepted balance and Review agree");
     };
     verify_saved();test_session::close_reopen(s,path,"test");verify_saved();s.verify();
@@ -1266,10 +1299,111 @@ void category_refresh_tests(const std::filesystem::path& dir,bool measured){
     const auto dependent=s.row(duplicate);
     check(!dependent.review_stale && dependent.decision.duplicate_of==target && s.acceptance_review().transactions==1 &&
           s.balance()==Money(-16800,cad),"The matched download stays excluded and its target remains New");
+    auto edited=edit_row(s,target);
+    edited.payee="New name";edited.payee_owner=FieldOwnership::manual;
+    check(!s.edit_transaction("rename-target",target,edit_revision(s,target),{},edited).ledger_update &&
+          !s.row(duplicate).review_stale && s.row(duplicate).decision.duplicate_of==target,
+          "A payee edit revalidates dependent duplicates against the original");
     s.verify();
+}
+void payee_refresh_tests(const std::filesystem::path& dir){
+    const Currency cad("CAD");
+    auto s=ImportStore::create(dir/"payee-refresh","test","Checking",cad,"2026-01-01");
+    s.opening(0,"2026-01-01",Money(0,cad));
+    const imports::Occurrence id{"payment",0};
+    s.ingest(id.batch,source("Original"),qif::DateOrder::dmy);
+    const auto revision=edit_revision(s,id);
+    auto draft=edit_row(s,id);
+    draft.payee="Changed";draft.payee_owner=FieldOwnership::manual;
+    for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
+        const auto generation=s.review_sheet().generation;
+        bool interrupted=false;
+        s.observer([&](auto at){if(at==phase){interrupted=true;throw std::runtime_error("Synthetic interruption");}});
+        try{s.edit_transaction("edit",id,revision,{},draft);}catch(const std::exception&){}
+        s.observer({});
+        const bool durable=phase==storage::ImportPhase::after_commit;
+        const auto ledger=s.current_ledger();
+        check(interrupted && s.review_outcome("edit").has_value()==durable &&
+              (s.review_sheet().generation>generation)==durable && ledger.size()==1 &&
+              ledger.front().draft.payee==(durable?"Changed":"Original") &&
+              ledger.front().draft.payee_owner==(durable?FieldOwnership::manual:FieldOwnership::source) &&
+              s.balance()==Money(-1000,cad),"Saved payee, ownership and Review agree after interruption");
+    }
+    check(!s.edit_transaction("edit",id,revision,{},draft).ledger_update,"An editor retry cannot publish an old draft");
+    s.undo_transaction_edit("undo-edit","edit");
+    check(edit_row(s,id).payee=="Original","Undo after retry restores the imported payee");
+
+    const imports::Occurrence repeated{"repeated",0};
+    s.ingest(repeated.batch,"!Type:Bank\nD02/01/2026\nT-5\nPTEST SHOP\nTEST SHOP\nTEST SHOP\n^\n",qif::DateOrder::dmy);
+    check(s.review_sheet().questions.size()==1 && s.current_ledger().at(1).repeated_payee,"Repeated payee starts with a warning");
+    OperationContext context;
+    const auto rename=selection_request(s,LedgerSelectionAction::rename_payee,{repeated},"TEST SHOP");
+    check(!s.edit_transactions("confirm",rename,context).ledger_update && s.review_sheet().questions.empty() &&
+          !s.current_ledger().at(1).repeated_payee,"Same-text manual ownership clears the warning and refreshes the ledger");
+    s.undo_transaction_edit("undo-confirm","confirm");
+    check(s.review_sheet().questions.size()==1 && s.current_ledger().at(1).repeated_payee,"Undo restores the warning");
+    s.verify();
+}
+auto duplicate_group_workload(const std::filesystem::path& dir,int extra) {
+    const Currency cad("CAD");
+    const auto path=dir/("duplicate-group-"+std::to_string(extra));
+    auto s=ImportStore::create(path,"test","Checking",cad,"2026-01-01");
+    s.opening(0,"2026-01-01",Money(0,cad));
+    const auto mapped=[&](const std::string& id,const std::string& bytes,const char* format){
+        OperationContext capture,resume;
+        s.prepare_import_group(id,bytes,qif::DateOrder::dmy,{{0,1,{}}},capture,format);
+        s.resume_import_group(id,resume);
+        s.select_account(1);
+    };
+    auto history=source("Original");
+    for(int i=0;i<extra;++i)history+="D02/01/2026\nT-1.00\nPUnrelated "+std::to_string(i)+"\n^\n";
+    mapped("history",history,"qif");
+    s.accept_all("accept");
+    const imports::Occurrence kept{"history-account-0",0},incoming{"download-account-0",0};
+    mapped("download",
+        "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nSECURITY:NONE\nENCODING:USASCII\nCHARSET:1252\n"
+        "COMPRESSION:NONE\nOLDFILEUID:NONE\nNEWFILEUID:NONE\n\n<OFX>\n<BANKMSGSRSV1><STMTTRNRS><TRNUID>1"
+        "<STATUS><CODE>0<SEVERITY>INFO</STATUS><STMTRS><CURDEF>CAD\n<BANKACCTFROM><BANKID>999<ACCTID>1001"
+        "<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260101"
+        "<TRNAMT>-10.00<FITID>SYNTHETIC-1<NAME>Different</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS>"
+        "</BANKMSGSRSV1>\n</OFX>\n","ofx");
+    const auto check_view=[&](bool unanswered,bool merged){
+        const auto old=s.import_group_outcome("history").value();
+        const auto recent=s.import_group_outcome("download").value();
+        check(old.accounts.at(0).reviewed_change==Money(-1000-100*extra,cad),"Accepted import keeps its original total");
+        check(unanswered || recent.accounts.at(0).reviewed_change==Money(merged?0:-1000,cad),"New import recalculates its reviewed total");
+        check(s.committed_entry(kept).source.associated_fitid==(merged?"SYNTHETIC-1":""),"Bank ID follows the saved merge");
+        check(s.balance()==Money((merged?-1000:-2000)-100*extra,cad),"Duplicate decision keeps the exact balance");
+        check(s.review_sheet().questions.size()==(unanswered?1U:0U),"Duplicate question agrees with the decision");
+    };
+    const auto statements=[]{
+        const auto snapshot=diagnostics::Collector::instance().snapshot();
+        return snapshot.metrics[static_cast<unsigned>(diagnostics::Code::statement_prepare)].calls+
+               snapshot.metrics[static_cast<unsigned>(diagnostics::Code::statement_reuse)].calls;
+    };
+    check_view(true,false);
+    const auto before=statements();
+    answer(s,"merge",ReviewAction::merge,{kept,incoming},kept);check_view(false,true);
+    s.undo_review("undo-merge");check_view(true,false);
+    answer(s,"separate",ReviewAction::separate,{incoming,kept});check_view(false,false);
+    s.undo_review("undo-separate");check_view(true,false);
+    const auto calls=statements()-before;
+    s.observer([](auto phase){if(phase==storage::ImportPhase::before_commit)throw std::runtime_error("Rollback");});
+    bool refused=false;
+    try{answer(s,"retry",ReviewAction::merge,{kept,incoming},kept);}catch(...){refused=true;}
+    s.observer({});
+    check(refused && !s.review_outcome("retry"),"Rolled back merge has no receipt");check_view(true,false);
+    answer(s,"retry",ReviewAction::merge,{kept,incoming},kept);check_view(false,true);
+    test_session::close_reopen(s,path,"test");
+    check_view(false,true);s.verify();
+    return calls;
 }
 void ledger_cache_tests(const std::filesystem::path& dir){
     const bool measured=diagnostics::Collector::instance().enable();
+    const auto short_history=duplicate_group_workload(dir,2);
+    const auto long_history=duplicate_group_workload(dir,130);
+    if(measured)check(long_history<short_history+128,"Duplicate decisions and Undo reread unrelated accepted imports");
+    payee_refresh_tests(dir);
     category_refresh_tests(dir,measured);
     const auto small=category_cache_workload(dir,2);
     const auto large=category_cache_workload(dir,130);

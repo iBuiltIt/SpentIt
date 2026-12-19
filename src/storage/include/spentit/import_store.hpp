@@ -284,15 +284,18 @@ private:
     std::vector<imports::Occurrence> duplicate_candidates(const qif::Record&,std::string_view,bool first_only) const;
     app::Receipt publish_review(std::string_view,std::int64_t,std::string_view);
     void accept_local(std::string_view,const app::TransferRequest&);
-    void prepare_review(bool clean_open=false);
+    void prepare_review(bool clean_open=false,const std::set<imports::Occurrence>* duplicate_endpoints=nullptr);
     struct RetainedRowReads {
         std::int64_t epoch;
         std::set<imports::Occurrence> changed;
+        bool account_rules=false;
     };
-    std::optional<app::LedgerDraftUpdate> refresh_draft_readiness(const RetainedRowReads&);
-    void retain_draft_sheet(std::int64_t,const app::LedgerDraftUpdate&);
+    bool refresh_draft_readiness(const RetainedRowReads&,std::optional<app::LedgerDraftUpdate>&);
+    std::optional<app::RowView> readiness_replacement(const imports::Occurrence&,std::int64_t) const;
+    void retain_draft_sheet(const RetainedRowReads&);
     void read_review_header(app::ReviewSheet&) const;
-    std::optional<app::LedgerDraftUpdate> finish(const std::function<void()>&,bool compatible=false,bool import_state_unchanged=false,const RetainedRowReads* retained=nullptr);
+    std::optional<app::LedgerDraftUpdate> finish(const std::function<void()>&,bool compatible=false,bool import_state_unchanged=false,
+                                                 const RetainedRowReads* retained=nullptr,const RetainedRowReads* duplicate=nullptr);
     void require_account_name(std::string_view,std::int64_t) const;
     std::optional<std::string> transfer_name(std::string_view) const;
     std::optional<std::pair<std::string,std::string>> automatic_link_allocations(const app::ReviewTransaction&,const app::ReviewTransaction&,const std::vector<app::TransferView>&,bool unique=true) const;

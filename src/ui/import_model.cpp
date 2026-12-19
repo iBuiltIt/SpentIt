@@ -989,7 +989,7 @@ struct ImportModel::Worker {
         std::shared_ptr<LedgerTotals> totals;
     };
     std::optional<EditBase> editBase(const QString& action) const {
-        if(action!="release_transfer_batch" && action!="save" && action!="set_memo_selection" &&
+        if(action!="release_transfer_batch" && action!="save" && action!="set_memo_selection" && action!="rename_payee_selection" &&
            action!="rules_save" && action!="rules_account_apply")return {};
         if(!active || reportLedgerActive || newManual || revealManual || !cachedAccount || !cachedLedger || !cachedView)return {};
         return EditBase{cachedAccount->identity,cachedLedger,cachedView,totals};
@@ -1012,12 +1012,12 @@ struct ImportModel::Worker {
             part.category=str(allocationMap(part,categoryById,amountFormat).value("categoryDisplay"));
             edit.transaction=edit.transaction.corrected(edit.transaction.effective_total(),std::move(parts));
         }
+        const bool payeeOrderChanged=sort==1 && row->draft.payee!=edit.payee;
         row->draft=std::move(edit);
         cachedLedger=base.ledger;
         totals=base.totals;
-        // A filter can change membership and a category sort can move the row.
-        // Re-run the normal search over the updated account in either case.
-        if(!filter.isEmpty() || sort==2)return -1;
+        // Recompute membership and ordering when a filter or sort can move the row.
+        if(!filter.isEmpty() || payeeOrderChanged || sort==2)return -1;
         const auto& view=*base.view;
         const auto position=std::find_if(view.order.begin(),view.order.end(),[&](auto i){return view.rows[i].identity==id;});
         if(position==view.order.end())return -1;

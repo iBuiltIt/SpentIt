@@ -3,6 +3,7 @@
 #include <spentit/storage_document_gateway.hpp>
 #include <sqlite3.h>
 #include <QTest>
+#include <QSignalSpy>
 #include <QAccessible>
 #include <QStyleHints>
 #include <QScopeGuard>
@@ -1066,11 +1067,21 @@ private slots:
         QVERIFY(object(s.root,"rulePreviewStatus")->property("text").toString().contains("All accounts"));
         QCOMPARE(object(s.root,"ruleMatchAccount_0")->property("text").toString(),"First account");
         QCOMPARE(object(s.root,"ruleMatchAccount_1")->property("text").toString(),"Second account");
+        const auto accounts=s.model.state().value("accounts");
+        QSignalSpy changes(&s.model,&QAbstractItemModel::dataChanged);
+        QSignalSpy resets(&s.model,&QAbstractItemModel::modelReset);
         QVERIFY(click(s.root,"applyRules"));wait(s.model);
         QCOMPARE(s.model.state().value("accountId").toString(),second);
+        QCOMPARE(s.model.state().value("accounts"),accounts);
+        QCOMPARE(resets.size(),0);
+        QCOMPARE(changes.size(),1);
+        const int updated=s.model.occurrenceIndex(secondBatch,0);
+        QCOMPARE(changes.first()[0].value<QModelIndex>().row(),updated);
+        QCOMPARE(s.model.rowRecord(updated).value("payee").toString(),"Travel");
         run(s.model,"inspect",{{"batch",secondBatch},{"ordinal",0}});
         QCOMPARE(draftOf(s.model).value("payee").toString(),"Travel");
         run(s.model,"select_account",{{"id",first}});
+        QCOMPARE(s.model.rowRecord(s.model.occurrenceIndex(firstBatch,0)).value("payee").toString(),"Travel");
         run(s.model,"inspect",{{"batch",firstBatch},{"ordinal",0}});
         QCOMPARE(draftOf(s.model).value("payee").toString(),"Travel");
         const auto undoAccounts=s.model.state().value("actionUndo").toMap().value("accountList").toList();

@@ -373,14 +373,86 @@ void large_preview(std::size_t count,bool accepted=false){
     check(current(0).payee=="Ride" && current(1).payee=="Unrelated 1");
     if(count<=5000)s.verify();
 }
+void small_account_pass(){
+    auto& collector=diagnostics::Collector::instance();
+    const bool measured=collector.enable();
+    const auto calls=[&](diagnostics::Code code){return collector.snapshot().metrics[static_cast<unsigned>(code)].calls;};
+    for(const bool link:{false,true}) {
+        Directory dir("spentit-rule-small-pass-XXXXXX");auto s=create(dir.path/"doc");
+        s.create_account(2,"Other",cad,"2026-08-01");
+        s.select_account(2);s.opening(0,"2026-08-01",Money(0,cad));s.select_account(1);
+        const std::string file="!Account\nNSynthetic account\nTBank\n^\n!Type:Bank\n"
+            "D2026-08-02\nT-1\nPRide first\n^\nD2026-08-04\nT3\nPDeposit\n^\n"
+            "!Account\nNOther\nTBank\n^\n!Type:Bank\nD2026-08-03\nT-2\nPRide second\n^\n"
+            "D2026-08-04\nT-"+std::string(link?"3":"4")+"\nPRide third\n^\n";
+        app::OperationContext capture,resume;
+        s.prepare_import_group("group",file,qif::DateOrder::dmy,{{0,1,{}},{1,2,{}}},capture);
+        s.resume_import_group("group",resume);s.select_account(1);
+        const imports::Occurrence first{"group-account-0",0},second{"group-account-1",0},third{second.batch,1};
+        const auto rule=rule_of("ride","Ride",rules::Scope::transaction,rules::InputField::payee,
+                                "^Ride",{"Ruled","New memo","rule-default",false});
+        const auto request=[&]{
+            return app::AccountRuleRequest{0,s.ledger_edit_generation(),s.rule_image().revision,
+                                           s.category_catalog().revision,false,false,"ride",true};
+        };
+        const auto check_rows=[&](bool applied){
+            const auto original=s.account().identity;
+            for(const auto& id:{first,second,third}){
+                s.select_account(id==first?1:2);
+                const auto row=s.row(id);
+                check(row.source.payee.starts_with("Ride") && row.draft->payee==(applied?"Ruled":row.source.payee));
+                check(row.draft->memo==(applied?"New memo":""));
+                check(row.draft->transaction.allocations().front().category_rule.has_value()==applied);
+            }
+            check(s.balance()==Money(link?-500:-600,cad));
+            s.select_account(1);check(s.balance()==Money(200,cad) && s.acceptance_review().transactions==4);
+            const auto group=s.import_groups().at(0);
+            check(group.unresolved==0 && group.accounts.at(0).reviewed_change==Money(200,cad) &&
+                  group.accounts.at(1).reviewed_change==Money(link?-500:-600,cad));
+            const auto sheet=s.review_sheet();
+            check(sheet.generation==s.ledger_edit_generation() && sheet.questions.size()==(link && !applied?1U:0U));
+            s.select_account(original);
+        };
+        check_rows(false);
+        const auto scope=request();
+        const auto apply=[&]{
+            app::OperationContext c;
+            return s.save_and_apply_rules("save-apply",{{rule}},0,scope,c);
+        };
+        const auto scans=calls(diagnostics::Code::review_refresh);
+        const auto result=apply();
+        check(s.account().identity==1 && result.ledger_update && result.ledger_update->identity==first);
+        check(same_fields(result.ledger_update->draft,*s.row(first).draft));
+        if(measured)check(calls(diagnostics::Code::review_refresh)==scans);
+        const auto statements=calls(diagnostics::Code::statement_prepare);
+        check(s.review_sheet().questions.empty()); // The other account lost its transfer candidate.
+        if(measured && !link)check(calls(diagnostics::Code::statement_prepare)==statements);
+        check_rows(true);
+        check(!apply().ledger_update);
+        s.undo_account_rules("undo-pass");
+        check(s.rule_image().ordered.size()==1);
+        check_rows(false);
+        app::OperationContext direct;
+        const auto receipt=s.apply_account_rules("direct",request(),direct);
+        check(s.account().identity==1 && receipt.ledger_update && receipt.ledger_update->identity==first);
+        check_rows(true);
+        s.undo_account_rules("undo-direct");
+        s.select_account(2);
+        app::OperationContext multiple;
+        check(!s.apply_account_rules("multiple",request(),multiple).ledger_update);
+        check(s.account().identity==2);check_rows(true);s.verify();
+    }
+}
+
 // Compare warm presentation/preview caches with authoritative reads after both
 // sides of commit and same-connection retries, with and without row changes.
 void cache_consistency(){
-    enum class Save { definition, no_match, match };
-    for(const auto mode:{Save::definition,Save::no_match,Save::match})for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
+    small_account_pass();
+    enum class Save { definition, no_match, match, new_only };
+    for(const auto mode:{Save::definition,Save::no_match,Save::match,Save::new_only})for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
         Directory dir("spentit-rule-cache-XXXXXX");auto s=create(dir.path/"doc");
         s.ingest("old","D01/08/2026\nT-1\nPRide old\n^\nD02/08/2026\nT-2\nPUnchanged\n^\n",qif::DateOrder::dmy);s.accept_all("accept");
-        s.ingest("new","D03/08/2026\nT-3\nPRide new\n^\n",qif::DateOrder::dmy);
+        s.ingest("new","D03/08/2026\nT-3\nPRide new\n^\nD04/08/2026\nT-4\nPRide next\n^\n",qif::DateOrder::dmy);
         const auto balance=s.balance();
         const auto compare=[&]{
             for(const auto& row:s.current_ledger()) {
@@ -389,24 +461,32 @@ void cache_consistency(){
             }
             check(s.balance()==balance);
             check(s.review_sheet().generation==s.ledger_edit_generation());
-            check(s.acceptance_review().transactions==1);
+            check(s.acceptance_review().transactions==2);
         };
         compare();const auto head=s.action_token().head;
         const auto rule=rule_of("ride","Ride",rules::Scope::transaction,rules::InputField::payee,
             mode==Save::no_match?"(?!)":"^Ride",{"Ruled",{},"rule-default",false});
         const app::RuleSaveRequest definitions{{rule}};
-        const app::AccountRuleRequest request{1,s.ledger_edit_generation(),0,s.category_catalog().revision,false,false,"ride",false};
+        const app::AccountRuleRequest request{1,s.ledger_edit_generation(),0,s.category_catalog().revision,mode==Save::new_only,false,"ride",false};
         const auto save=[&]{app::OperationContext c;if(mode==Save::definition)s.save_rules("save",definitions,0,c);else s.save_and_apply_rules("save",definitions,0,request,c);};
         bool fired=false;s.observer([&](ImportPhase p){if(p==phase){fired=true;throw std::runtime_error("Synthetic acknowledgement failure");}});
         rejects_text(save,"");check(fired);s.observer({});compare();
         const bool durable=phase==ImportPhase::after_commit;
+        const bool changed=mode==Save::match || mode==Save::new_only;
         check(s.rule_image().ordered.empty()!=durable);
         check(s.committed_entry({"old",0}).current.draft.payee==(durable && mode==Save::match?"Ruled":"Ride old"));
+        check(s.row({"new",0}).draft->payee==(durable && changed?"Ruled":"Ride new"));
+        check(s.row({"new",1}).draft->payee==(durable && changed?"Ruled":"Ride next"));
         save();compare();
         check(s.rule_image().ordered.size()==1);
         check(s.committed_entry({"old",0}).current.draft.payee==(mode==Save::match?"Ruled":"Ride old"));
-        check(s.row({"new",0}).draft->payee==(mode==Save::match?"Ruled":"Ride new"));
-        if(mode==Save::match){s.undo_account_rules("undo");compare();check(s.committed_entry({"old",0}).current.draft.payee=="Ride old");}
+        check(s.row({"new",0}).draft->payee==(changed?"Ruled":"Ride new"));
+        check(s.row({"new",1}).draft->payee==(changed?"Ruled":"Ride next"));
+        if(changed){
+            s.undo_account_rules("undo");compare();
+            check(s.committed_entry({"old",0}).current.draft.payee=="Ride old");
+            check(s.row({"new",0}).draft->payee=="Ride new" && s.row({"new",1}).draft->payee=="Ride next");
+        }
         else check(s.action_token().head==head);
         s.verify();
     }

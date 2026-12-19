@@ -518,17 +518,18 @@ reflects the saved values. Review suggestions and text exclusions still use the
 saved draft and its field ownership.
 
 Unchanged accepted entries survive an ordinary edit without relationship changes.
-**Change category** and **Set memo** also reuse unaffected rows when the
+**Change category**, **Set payee** and **Set memo** also reuse unaffected rows when the
 selection changes no transfer relationships.
 One transfer change disables reuse for the entire selection.
 
 For a single included New transaction with one allocation, **Change category**,
-**Set memo**, the editor and rule application can update just the saved draft
+**Set payee**, **Set memo**, the editor and rule application can update just the saved draft
 and batch revision in the current import review. Storage compares the saved
-version against the previous draft. Only the transaction memo, category,
+version against the previous draft. Only the payee, transaction memo, category,
 binding and corresponding field ownership and rule marks can differ. Neither
-category can name an account. A dependent duplicate, a stale review, or a
-change to source associations requires a full refresh.
+category can name an account. A dependent duplicate, a stale review, a change
+to the repeated-payee warning or changed source associations require a full
+refresh. Confirming the same payee text can change the warning through ownership.
 The grouped import's reviewed amounts and opening decisions remain unchanged.
 An edit that could add or remove a transfer match rebuilds the
 [Review suggestions](review-sheet.md#resolution-performance-and-automatic-discovery).
@@ -546,11 +547,14 @@ label and keeps the existing running balances, account totals and import
 counts. Review, selection, Undo and generation information still refresh.
 An unfiltered view with unchanged ordering publishes a new immutable snapshot
 and notifies the changed row. Searches and category sorting run again over
-the updated postings. Reports, transfer changes, retries, failed writes and
+the updated postings, as does payee sorting when the payee changes.
+Reports, transfer changes, retries, failed writes and
 edits to dates or amounts use the ordinary refresh path.
 
 Saving a rule definition alone preserves the ledger. Applying rules still
 evaluates the requested scope, even when just one transaction changes.
-Several changed transactions require a full ledger refresh.
+An eligible [small rule application](durable-rules.md#save-performance) can
+also change rows in other accounts. Several changed transactions in the
+selected account require a full ledger refresh.
 
 These optimizations preserve validation, recovery, commit and Undo.

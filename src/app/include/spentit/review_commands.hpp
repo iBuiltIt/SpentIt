@@ -63,8 +63,9 @@ struct ReviewAnswer {
     bool automatic=false;
 };
 struct UnmergePreview { bool available=false; std::string notice; };
-// Present only on the original successful save of a single included New
-// transaction. Posting order, amounts, membership and links are unchanged.
+// Only an original successful save can supply the single changed New row
+// in the selected account. Rules may also edit other accounts. Posting order,
+// amounts, membership, counts and links must be unchanged across all accounts.
 struct LedgerDraftUpdate {
     imports::Occurrence identity;
     imports::DraftRow draft;
