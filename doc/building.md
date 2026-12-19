@@ -82,11 +82,12 @@ owner. Do not treat an old status page as a current green run.
 
 For a reproducible Release test build, configure with `cmake --preset app-release`
 and build with `cmake --build --preset app-release`. Pass the local Qt and
-OpenSSL search paths as needed. CTest uses four jobs with this preset.
+OpenSSL search paths as needed. The CTest preset defaults to four jobs.
+Use six for the durability group on this eight-core Mac.
 
 ```sh
 ctest --preset app-release -L '^core$'
-ctest --preset app-release -L '^durability$'
+ctest --preset app-release -L '^durability$' -j 6
 ctest --preset app-release -L '^native$'
 python3 tools/run_release_tests.py --output build/release-test-run
 ```
@@ -96,9 +97,15 @@ changes. Run the complete suite regularly and before release. The complete
 run includes the native dark Help tests on macOS. Unlock the desktop before
 running that group. When the desktop is unavailable, run with `--exclude-native`
 and follow up with a separate run using `--label native` on the unlocked Mac.
-An output directory for the runner must be new. Its manifest records the planned
-registrations, actual results, and elapsed time. Missing or skipped registrations
+An output directory for the runner must be new. By default it runs core and
+native tests with four workers, then durability tests with six. Use `--jobs N`
+to run the entire selection with one worker limit. The manifest records the
+planned registrations, actual results, elapsed time and worker counts by phase.
+The two-phase run keeps separate logs and JUnit files under `other/` and
+`durability/` as well as combined results at the top level. A failing phase
+does not prevent the next phase from running. Missing or skipped registrations
 make a run incomplete. Use `--verbose` to stream the progress from fault sweeps.
+Run `python3 tests/tools/release_runner.py` to check the runner itself.
 
 The import, mapped account, transfer, and Review sweeps expose one CTest per
 operation and fault mode. To reproduce a failure, use the full test name
@@ -106,3 +113,10 @@ operation and fault mode. To reproduce a failure, use the full test name
 These tests enumerate write and sync positions on a successful operation trace.
 They inject one error or process exit at a time. The password cases use a
 bounded sample for each protection transition and check every planned injection.
+
+For repeated fault trials, prepare a synthetic starting file once per scenario.
+Release all store connections and check for database sidecars before copying
+it into a fresh trial directory. Preserve the scenario's intended session state.
+Certifying a recovery fixture would expire the Undo history under test. Run the
+successful trace on a separate copy too, and keep the original seed untouched.
+Each trial still uses normal encryption, disk synchronization and recovery.
