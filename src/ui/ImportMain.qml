@@ -1858,8 +1858,6 @@ ApplicationWindow {
     property bool commitBeforeQuit: false
     property bool commitAfterReview: false
     property bool installAfterQuit: false
-    property bool quitCommitLeaving: false
-    property bool closeAuditLeaving: false
     property bool updateCheckStarted: false
     property string pendingUpdateKind: ""
     function showUpdateResult() {
@@ -1880,7 +1878,7 @@ ApplicationWindow {
             if(!closingRequested) installAfterQuit=false
             return
         }
-        if(!workflow.saveWindowPosition(window))return
+        if(!workflow.saveWindowPosition(window)){installAfterQuit=false;return}
         closingRequested=true
         workflow.command("close",{skipAudit:skipAudit===true})
     }
@@ -2492,7 +2490,11 @@ ApplicationWindow {
             if(success && action==="preview_import_undo")importUndoConfirm.open()
             if(success && action==="undo_import"){importUndoConfirm.close();importUndoPicker.close();workspaceFeedback=(s.receipt||{}).summary||"Import undone."}
             if(action==="close" && !success && closingRequested){closingRequested=false;closeAuditFailure.open()}
-            if(action==="review_load" && commitAfterReview){commitAfterReview=false;if(success)Qt.callLater(requestCommit);else commitBeforeQuit=false}
+            if(action==="review_load" && commitAfterReview){
+                commitAfterReview=false
+                if(success) Qt.callLater(requestCommit)
+                else {commitBeforeQuit=false;installAfterQuit=false}
+            }
 
             if(success && !contextInspection && (action==="inspect" || (action==="undo_edit" || action==="undo_action" || action==="redo_action") || action==="import"))editorClosed=false
             if(success)workspaceFeedback=action==="review_batch"?"Selected matches merged. Undo reverses the whole batch.":action==="unmerge"?(pendingUnmergeNotice.indexOf("back in")>=0?"Unmerged. The removed row is back.":pendingUnmergeNotice.length?"Unmerged. These are no longer one transfer.":"Unmerged. The transaction that left the ledger is back."):action==="review_answer"?"Review decision saved.":action==="review_undo"?"Review decision undone.":"Ready"
@@ -3596,22 +3598,22 @@ ApplicationWindow {
             Label {Layout.fillWidth:true;text:errorDialog===closeAuditFailure?workflow.error:"";wrapMode:Text.Wrap;textFormat:Text.PlainText}
             Label {Layout.fillWidth:true;text:"SpentIt couldn’t finish closing the file. Return to try again, or quit and let SpentIt check it when you reopen it.";wrapMode:Text.Wrap}
             RowLayout {
-                Button {text:"Return";onClicked:{installAfterQuit=false;closeAuditFailure.close()}}
-                Button {objectName:"closeAuditQuitAnyway";text:"Quit anyway";onClicked:{closeAuditLeaving=true;closeAuditFailure.close();beginQuit(true)}}
+                Button {text:"Return";onClicked:closeAuditFailure.reject()}
+                Button {objectName:"closeAuditQuitAnyway";text:"Quit anyway";onClicked:{closeAuditFailure.accept();beginQuit(true)}}
             }
         }
-        onRejected: { if(!closeAuditLeaving) installAfterQuit=false; closeAuditLeaving=false }
+        onRejected: installAfterQuit=false
     }
     HelpDialog {
         helpTarget: "help:accept-transactions#leave-them-new-and-return-later"
         id:quitCommit;objectName:"quitCommitDialog";title:"Accept transactions before quitting?";modal:true;anchors.centerIn:parent;width:520
         Label {width:480;wrapMode:Text.Wrap;text:"Your transactions are already saved. Accept them in all accounts now, or leave them for review next time."}
         footer:DialogButtonBox {
-            Button {objectName:"quitCommitYes";text:"Accept and quit";onClicked:{quitCommitLeaving=true;quitCommit.close();commitBeforeQuit=true;requestCommit()}}
-            Button {objectName:"quitCommitNo";text:"Quit without accepting";onClicked:{quitCommitLeaving=true;quitCommit.close();beginQuit()}}
-            Button {objectName:"quitCommitCancel";text:"Cancel";onClicked:quitCommit.close()}
+            Button {objectName:"quitCommitYes";text:"Accept and quit";onClicked:{quitCommit.accept();commitBeforeQuit=true;requestCommit()}}
+            Button {objectName:"quitCommitNo";text:"Quit without accepting";onClicked:{quitCommit.accept();beginQuit()}}
+            Button {objectName:"quitCommitCancel";text:"Cancel";onClicked:quitCommit.reject()}
         }
-        onRejected: { if(!quitCommitLeaving) installAfterQuit=false; quitCommitLeaving=false }
+        onRejected: installAfterQuit=false
     }
     Dialog {
         id:updateAvailableDialog;objectName:"updateAvailableDialog";title:"Update available";modal:true;anchors.centerIn:parent

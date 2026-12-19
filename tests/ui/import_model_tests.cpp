@@ -1613,6 +1613,64 @@ private slots:
         window->close();QTRY_VERIFY(window->findChild<QObject*>("quitCommitDialog")->property("visible").toBool());auto* no=visualItem(window->contentItem(),"quitCommitNo");QVERIFY(no);QVERIFY(QMetaObject::invokeMethod(no,"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy() && !m.state().value("active").toBool(),30000);
         ImportModel reopened(storage::document_gateway());run(reopened,"open",{{"path",path}});QCOMPARE(reopened.state().value("newTransactions").toInt(),1);QCOMPARE(reopened.state().value("balance").toString(),"7.00");
     }
+    void cancelUpdateBeforeQuit() {
+        QTemporaryDir dir;
+        auto gateway=std::make_unique<OutcomeGateway>();
+        auto* injected=gateway.get();
+        ImportModel m(std::move(gateway));
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("workflow",&m);
+        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+        QVERIFY(window);
+        const auto path=dir.path()+"/doc";
+        create(m,path);
+        run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT1\nPNew\n^\n")}});
+        auto* prompt=window->findChild<QObject*>("quitCommitDialog");
+        auto* failure=window->findChild<QObject*>("closeAuditFailure");
+        QVERIFY(prompt && failure);
+
+        // Start at the download completion signal without downloading or launching an installer.
+        m.updates()->installPrepared();
+        QTRY_VERIFY(prompt->property("opened").toBool());
+        QVERIFY(window->property("installAfterQuit").toBool());
+        QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"quitCommitCancel"),"clicked"));
+        QTRY_VERIFY(!prompt->property("visible").toBool());
+        QVERIFY(!window->property("installAfterQuit").toBool());
+        QVERIFY(m.state().value("active").toBool());
+        QCOMPARE(m.state().value("newTransactions").toInt(),1);
+
+        // A retry keeps the update pending through the close check until the user returns.
+        injected->failClose=true;
+        m.updates()->installPrepared();
+        QTRY_VERIFY(prompt->property("opened").toBool());
+        QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"quitCommitNo"),"clicked"));
+        QTRY_VERIFY(failure->property("opened").toBool());
+        QVERIFY(window->property("installAfterQuit").toBool());
+        QVERIFY(QMetaObject::invokeMethod(failure,"reject"));
+        QTRY_VERIFY(!failure->property("visible").toBool());
+        QVERIFY(!window->property("installAfterQuit").toBool());
+        QVERIFY(m.state().value("active").toBool());
+
+        // A previous attempt to proceed must not prevent dismissal on the next attempt.
+        injected->failClose=false;
+        m.updates()->installPrepared();
+        QTRY_VERIFY(prompt->property("opened").toBool());
+        QVERIFY(QMetaObject::invokeMethod(prompt,"reject"));
+        QTRY_VERIFY(!prompt->property("visible").toBool());
+        QVERIFY(!window->property("installAfterQuit").toBool());
+        window->close();
+        QTRY_VERIFY(prompt->property("opened").toBool());
+        QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"quitCommitNo"),"clicked"));
+        QTRY_VERIFY_WITH_TIMEOUT(!m.busy() && !m.state().value("active").toBool(),30000);
+        QTRY_VERIFY(!window->isVisible());
+        QVERIFY(m.updates()->message().isEmpty());
+        ImportModel reopened(storage::document_gateway());
+        run(reopened,"open",{{"path",path}});
+        QCOMPARE(reopened.state().value("newTransactions").toInt(),1);
+        run(reopened,"close");
+    }
     void warningAndQuitAcceptance() {
         QTemporaryDir dir;auto gateway=std::make_unique<OutcomeGateway>();auto* injected=gateway.get();ImportModel m(std::move(gateway));
         QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
