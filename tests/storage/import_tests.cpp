@@ -243,7 +243,7 @@ void repairs(){
         check(s.row({"new",0}).decision.disposition==imports::Disposition::unresolved);
         check(s.row({"new",0}).candidates.size()==1);s.verify();}
     {auto created=create(d.path/"foreign");(void)created;}
-    sqlite3* foreign=nullptr;check(sqlite3_open((d.path/"foreign").c_str(),&foreign)==SQLITE_OK);check(sqlite3_key(foreign,password,static_cast<int>(std::string_view(password).size()))==SQLITE_OK);check(sqlite3_exec(foreign,"PRAGMA user_version=2",nullptr,nullptr,nullptr)==SQLITE_OK);check(sqlite3_close(foreign)==SQLITE_OK);
+    sqlite3* foreign=nullptr;check(sqlite3_open((d.path/"foreign").c_str(),&foreign)==SQLITE_OK);check(sqlite3_key(foreign,password,static_cast<int>(std::string_view(password).size()))==SQLITE_OK);check(sqlite3_exec(foreign,"PRAGMA user_version=99",nullptr,nullptr,nullptr)==SQLITE_OK);check(sqlite3_close(foreign)==SQLITE_OK);
     const auto foreign_bytes=bytes(d.path/"foreign");fails([&]{ImportStore::open(d.path/"foreign",password);});check(bytes(d.path/"foreign")==foreign_bytes);
     no_leaks(d.path);
 }
