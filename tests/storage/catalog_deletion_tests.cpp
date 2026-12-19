@@ -187,10 +187,11 @@ void behavior(){
 void faults(){fault_vfs::install();for(bool account:{false,true}){
  auto apply=[&](ImportStore& s){if(account)s.delete_account("delete",s.action_token());else delete_category(s);};
  auto saved=[&](ImportStore& s){return account?s.account_command_outcome("delete").has_value():s.category_change_outcome("delete").has_value();};
- int positions=0;{Directory d;setup(d.path/"doc",account);auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(-1);apply(s);positions=fault_vfs::seen;fault_vfs::disarm();s.verify();}check(positions>0);
- for(int position=1;position<=positions;++position){Directory d;setup(d.path/"doc",account);{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}check(fault_vfs::fired);fault_vfs::disarm();}
+ Directory fixture;const auto seed=fixture.path/"doc";setup(seed,account);
+ int positions=0;{Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(-1);apply(s);positions=fault_vfs::seen;fault_vfs::disarm();s.verify();}check(positions>0);
+ for(int position=1;position<=positions;++position){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}check(fault_vfs::fired);fault_vfs::disarm();}
   auto s=ImportStore::open(d.path/"doc",password);check(saved(s)==!s.action_head().has_value());s.verify();if(!saved(s))apply(s);check(saved(s) && !s.action_head());s.verify();}
- for(auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;setup(d.path/"doc",account);auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase at){if(at==phase)_exit(72);});apply(s);_exit(0);}int status;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);auto s=ImportStore::open(d.path/"doc",password);check(saved(s)==(phase==ImportPhase::after_commit));check(saved(s)==!s.action_head().has_value());s.verify();if(!saved(s))apply(s);s.verify();}
+ for(auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;test_session::copy_fixture(seed,d.path/"doc");auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase at){if(at==phase)_exit(72);});apply(s);_exit(0);}int status;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);auto s=ImportStore::open(d.path/"doc",password);check(saved(s)==(phase==ImportPhase::after_commit));check(saved(s)==!s.action_head().has_value());s.verify();if(!saved(s))apply(s);s.verify();}
  std::cout<<"Deletion account="<<account<<": "<<positions<<" fault positions\n";
 }}
 }

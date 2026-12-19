@@ -1023,10 +1023,11 @@ void generated_faults() {
         };
         const auto apply=[&](ImportStore& s){s.select_account(2);if(mode==0)match(s);else s.rollback_account("forget",s.rollback_review().token);};
         const auto completed=[&](ImportStore& s){s.select_account(2);return mode==0?s.transfer_outcome("match").has_value():s.rollback_outcome("forget").has_value();};
+        Directory fixture;const auto seed=fixture.path/"doc";setup(seed);
         const auto recover=[&](const fs::path& path){auto s=ImportStore::open(path,password);s.select_account(2);const bool done=completed(s);check(s.balance()==Money(mode==2?800:mode==0 && !done?2000:1000,cad));if(!done)apply(s);check(s.balance()==Money(mode==2?800:1000,cad));s.verify();};
-        int count=0;{Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);s.select_account(2);fault_vfs::arm(-1);apply(s);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-        for(int n=1;n<=count;++n){Directory d;setup(d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}fault_vfs::disarm();}recover(d.path/"doc");no_leaks(d.path);}
-        for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;setup(d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});apply(s);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(completed(s)==(phase==ImportPhase::after_commit));}recover(d.path/"doc");}
+        int count=0;{Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);s.select_account(2);fault_vfs::arm(-1);apply(s);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
+        for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc");no_leaks(d.path);}
+        for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});apply(s);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(completed(s)==(phase==ImportPhase::after_commit));}recover(d.path/"doc");}
         std::cout<<"Generated ownership mode "<<mode<<": "<<count<<" fault positions\n";
     }
 }
@@ -1049,11 +1050,12 @@ void import_undo_faults() {
         const auto sheet=s.review_sheet();const auto q=std::find_if(sheet.questions.begin(),sheet.questions.end(),[](const auto& q){return q.kind==app::ReviewKind::link && q.rows.size()>1;});check(q!=sheet.questions.end());
         app::ReviewAnswer a;a.generation=sheet.generation;a.question=q->key;a.action=app::ReviewAction::link;a.selected={{"accepted",0},{"pending",0}};s.answer_review("link",a);s.certify({});return s.ledger_edit_generation();
     };
+    Directory fixture;const auto seed=fixture.path/"doc";const auto expected=setup(seed);
     auto recover=[linked](const fs::path& path,std::int64_t token){auto s=ImportStore::open(path,password);const bool complete=s.import_undo_outcome("clear","pending").has_value();check(s.balance()==Money(linked?-100:complete?-100:-300,cad));if(linked)s.select_account(2);check(s.current_ledger().size()==(linked?(complete?0:1):(complete?1:2)));s.undo_import("clear","pending",token);check(s.balance()==Money(linked?0:-100,cad));s.verify();};
-    int count=0;{Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(-1);s.undo_import("clear","pending",token);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-    for(int n=1;n<=count;++n){Directory d;const auto expected=setup(d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.undo_import("clear","pending",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
-    for(int n=1;n<=count;++n){Directory d;const auto expected=setup(d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,SQLITE_IOERR_WRITE,true,true);s.undo_import("clear","pending",token);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);recover(d.path/"doc",expected);}
-    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;const auto expected=setup(d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});s.undo_import("clear","pending",expected);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(s.import_undo_outcome("clear","pending").has_value()==(phase==ImportPhase::after_commit));}recover(d.path/"doc",expected);}
+    int count=0;{Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(-1);s.undo_import("clear","pending",token);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
+    for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.undo_import("clear","pending",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
+    for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,SQLITE_IOERR_WRITE,true,true);s.undo_import("clear","pending",token);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);recover(d.path/"doc",expected);}
+    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});s.undo_import("clear","pending",expected);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(s.import_undo_outcome("clear","pending").has_value()==(phase==ImportPhase::after_commit));}recover(d.path/"doc",expected);}
     std::cout<<"Import undo fault positions (linked="<<linked<<"): "<<count<<'\n';
     }
 }
@@ -1112,10 +1114,11 @@ void overlap_faults(bool exact=false) {
         if(!s.outcome(attempt+"-commit"))s.commit(attempt+"-account-0",revision(s,attempt+"-account-0"),attempt+"-commit");
         check(s.current_ledger().size()==1 && s.balance()==Money(-100,cad));s.verify();
     };
+    Directory fixture;const auto seed=fixture.path/"doc";setup(seed);
     for(bool publication:{false,true}) {
         int count=0;
         {
-            Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto attempt=reimport(s);
+            Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto attempt=reimport(s);
             if(publication)materialize(s,attempt);
             fault_vfs::arm(-1);
             if(publication)s.commit(attempt+"-account-0",revision(s,attempt+"-account-0"),attempt+"-commit");
@@ -1124,7 +1127,7 @@ void overlap_faults(bool exact=false) {
         }
         check(count>0);
         for(int n=1;n<=count;++n) {
-            Directory d;setup(d.path/"doc");
+            Directory d;test_session::copy_fixture(seed,d.path/"doc");
             {
                 auto s=ImportStore::open(d.path/"doc",password);const auto attempt=reimport(s);
                 if(publication)materialize(s,attempt);
@@ -1133,12 +1136,12 @@ void overlap_faults(bool exact=false) {
                     if(publication)s.commit(attempt+"-account-0",revision(s,attempt+"-account-0"),attempt+"-commit");
                     else materialize(s,attempt);
                 } catch(const ImportError&) {} catch(const app::OperationOutcomeUnknown&) {}
-                fault_vfs::disarm();
+                check(fault_vfs::fired);fault_vfs::disarm();
             }
             recovered(d.path/"doc");no_leaks(d.path);
         }
         for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
-            Directory d;setup(d.path/"doc");
+            Directory d;test_session::copy_fixture(seed,d.path/"doc");
             if(publication){auto s=ImportStore::open(d.path/"doc",password);const auto attempt=reimport(s);materialize(s,attempt);}
             const auto child=fork();check(child>=0);
             if(child==0) {

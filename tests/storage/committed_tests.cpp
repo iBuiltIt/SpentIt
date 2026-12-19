@@ -585,21 +585,22 @@ void recovery(const fs::path& path,const app::ChangePreview& preview) {
 void faults(bool crash) {
     fault_vfs::install();
     for(int kind=0;kind<3;++kind) {
+        Directory fixture;const auto seed=fixture.path/"doc";fault_setup(seed,kind);
         int positions=0;
         {
-            Directory dir;fault_setup(dir.path/"doc",kind);auto store=ImportStore::open(dir.path/"doc",password);
+            Directory dir;test_session::copy_fixture(seed,dir.path/"doc");auto store=ImportStore::open(dir.path/"doc",password);
             const auto preview=fault_preview(store,kind);fault_vfs::arm(-1);
             store.apply_committed_change("fault-operation",preview.request,preview.expected,preview.preview_sequence);
             positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);
         }
         for(int position=1;position<=positions;++position) {
-            Directory dir;fault_setup(dir.path/"doc",kind);
+            Directory dir;test_session::copy_fixture(seed,dir.path/"doc");
             const auto preview=[&]{auto store=ImportStore::open(dir.path/"doc",password);return fault_preview(store,kind);}();
             if(crash) {
                 const auto child=fork();check(child>=0);
                 if(child==0){auto store=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);
                     store.apply_committed_change("fault-operation",preview.request,preview.expected,preview.preview_sequence);_exit(0);}
-                int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && (WEXITSTATUS(status)==71 || WEXITSTATUS(status)==0));
+                int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);
             } else {
                 auto store=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
                 try{store.apply_committed_change("fault-operation",preview.request,preview.expected,preview.preview_sequence);}
@@ -609,7 +610,7 @@ void faults(bool crash) {
             no_leaks(dir.path);recovery(dir.path/"doc",preview);
         }
         if(crash)for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
-            Directory dir;fault_setup(dir.path/"doc",kind);
+            Directory dir;test_session::copy_fixture(seed,dir.path/"doc");
             const auto preview=[&]{auto store=ImportStore::open(dir.path/"doc",password);return fault_preview(store,kind);}();
             const auto child=fork();check(child>=0);
             if(child==0){auto store=ImportStore::open(dir.path/"doc",password);

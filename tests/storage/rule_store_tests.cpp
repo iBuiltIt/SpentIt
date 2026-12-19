@@ -1,3 +1,4 @@
+#include "session_test_helpers.hpp"
 #include <spentit/import_store.hpp>
 #include <spentit/diagnostics.hpp>
 #include "fault_vfs.hpp"
