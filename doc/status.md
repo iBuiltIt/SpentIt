@@ -6,28 +6,42 @@ JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
 [contract index](README.md) and [build and test guide](building.md).
 
-## GitHub release 1.0.3 — 2026-11-21
+## GitHub release 1.0.6 — 2026-12-20 UTC
 
-[SpentIt 1.0.3](https://github.com/iBuiltIt/SpentIt/releases/tag/v1.0.3) was
-published from tag `v1.0.3` at commit `8e18159` with these installers.
+[SpentIt 1.0.6](https://github.com/iBuiltIt/SpentIt/releases/tag/v1.0.6)
+was published as the latest stable GitHub release from tag `v1.0.6` at
+commit [`820776b`](https://github.com/iBuiltIt/SpentIt/commit/820776b4f5b73aa92f8bfdaa1b233c0bf61ac997).
+See [Releasing SpentIt](releasing.md) for the next release.
 
-- macOS Apple Silicon, macOS 14.4 or newer as declared by the bundle.
-  [SpentIt-1.0.3-macos-arm64.dmg](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.3/SpentIt-1.0.3-macos-arm64.dmg)
-- Windows x64.
-  [SpentIt-1.0.3-windows-x64-setup.exe](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.3/SpentIt-1.0.3-windows-x64-setup.exe)
-- Linux x86-64.
-  [SpentIt-1.0.3-linux-x64-setup.run](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.3/SpentIt-1.0.3-linux-x64-setup.run)
+**Mac users on 1.0.4 or 1.0.5 need one manual update.** Quit SpentIt,
+open the Mac disk image, drag SpentIt to Applications and choose Replace.
+Eject the image and open SpentIt from Applications. The older updater
+looked in the wrong directory for `spctl` and could report a rejection
+before macOS checked the app. Version 1.0.6 fixes [future updates](updates.md).
+Windows and Linux users can update as usual.
 
-All three GitHub assets matched the local installers' SHA-256 checksums. The
-Developer ID–signed macOS app and DMG passed stapled ticket and Gatekeeper
-verification. The disk image checksum verified, and the signed app launched
-and created a temporary SpentIt file. Launch on macOS 14.4 remains unverified.
+- [Mac Apple Silicon DMG](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-macos-arm64.dmg)
+- [Windows x64 installer](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-windows-x64-setup.exe)
+- [Linux x86-64 installer](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-linux-x64-setup.run)
+- [SHA256SUMS](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SHA256SUMS)
+
+All three installer sizes and SHA-256 hashes matched the original builds.
+All four public downloads matched the staged files byte for byte. Apple
+accepted the Developer ID–signed app and DMG for notarization. Both passed
+stapled ticket and Gatekeeper checks. The disk image checksum verified and
+the signed app created a temporary file on macOS 27.2.1. The bundle declares
+macOS 14.4 as its minimum. Launch on 14.4 remains unverified.
+
+All 300 Mac Release tests passed with the default fault sweeps. In a separate
+live check, a disposable build of the fixed updater reported 1.0.4 to request
+the published 1.0.5 download. It verified the download, closed a synthetic
+file, replaced the app and relaunched in smoke mode. A missing command and
+a simulated denial both preserved the original app and produced distinct messages.
 
 ## Verification boundaries
 
-- The working development host is macOS arm64 with Qt 6.12.0. Verify the
-  affected behavior on the current build. The release installer checks above
-  cover the published artifacts.
+- The 1.0.6 Mac test build used Qt 6.12.1 and the package used Qt 6.12.0.
+  Native Windows and Linux workflow results were not recorded here.
 - Repeat native installation, recovery, and workflow checks when changing a
   platform package. The Windows suite omits fork-based storage tests. The
   [Windows setup](windows-development-setup.md#tests) records the known
@@ -52,6 +66,8 @@ Category, undone Review-link, exclusion, and account/opening/currency
 histories survive close. Revisit their retention only after finding a
 correctness issue or unacceptable growth, with separate approval. See
 [session history](session-history-baseline.md).
+
+## Release verification
 
 Before publication, verify the release suites, financial fault and recovery
 paths, a copy of a closed file, and key native workflows on each shipped

@@ -6,6 +6,9 @@ These local packages are for development on the build machine. A downloadable ma
 
 ## Distribution
 
+Follow [Releasing SpentIt](../doc/releasing.md) for the tag, native builds,
+combined checksums, owner approval and GitHub publication.
+
 From the repository root:
 
 ```sh
@@ -15,7 +18,10 @@ APPLE_NOTARY_PROFILE=machines-notary python3 tools/package.py --sign --smoke
 
 `python3 tools/package.py` builds a rules-enabled Release app in `build-package/` and writes `dist/SpentIt.app` plus a zip. It does not replace `./build/SpentIt`. Diagnostics stay off. The packaged app can check GitHub for a newer release. See [update checks](../doc/updates.md).
 
-Each successful package command updates `dist/SHA256SUMS` with a line for the installer it wrote and keeps lines for the other installers. Upload that file with the three installers. An older SpentIt refuses an update whose checksum is missing or different.
+Each successful package command updates `SHA256SUMS` in its output directory.
+It keeps entries for other filenames, including older versions. Assemble a
+fresh manifest for just the three current installers before uploading. An
+older SpentIt refuses an update whose checksum is missing or different.
 
 `--sign` signs with the Developer ID Application certificate in the keychain, using the hardened runtime. It writes a DMG with an `/Applications` shortcut. `machines-notary` is the keychain label from `notarytool store-credentials`. It is not the password. The password stays in the login keychain. When that profile, or the other notary variables accepted by `tools/package.py`, is set, the script notarizes the app and the DMG and staples both. It does not upload the DMG anywhere else.
 
