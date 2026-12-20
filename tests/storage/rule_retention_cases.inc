@@ -72,7 +72,7 @@ void rule_retention_faults() {
     fault_vfs::install();Directory dir("spentit-rule-retention-faults-XXXXXX");const auto base=dir.path/"base";retention_setup(base);
     int positions=0;
     {const auto probe=dir.path/"probe";fs::copy_file(base,probe);auto s=ImportStore::open(probe,password);fault_vfs::arm(-1);s.certify({});positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    for(int nth=1;nth<=positions;++nth){const auto trial=dir.path/("trial-"+std::to_string(nth));fs::copy_file(base,trial);
+    for (const int nth : fault_vfs::sweep_positions(positions)){const auto trial=dir.path/("trial-"+std::to_string(nth));fs::copy_file(base,trial);
         {auto s=ImportStore::open(trial,password);fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.certify({});}catch(const std::exception&){}check(fault_vfs::fired);fault_vfs::disarm();}
         {auto s=ImportStore::open(trial,password);retention_values(s);const bool closed=query(trial,"SELECT count(*) FROM rule_operation_requests")=="0";
             if(closed)retention_completed(s);else check(s.rule_save_outcome("edit-two")->versions[0].second==2);

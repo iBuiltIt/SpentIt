@@ -48,7 +48,7 @@ void bulk_sweep(bool crash){fault_vfs::install();for(const auto kind:{app::Chang
     Directory fixture("spentit-bulk-seed-XXXXXX");const auto seed=fixture.path/"doc";
     const auto preview=bulk_setup(seed,kind);
     int positions=0;{Directory dir("spentit-bulk-probe-XXXXXX");test_session::copy_fixture(seed,dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);s.apply_bulk("fault",preview);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    for(int position=1;position<=positions;++position){Directory dir("spentit-bulk-fault-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);
+    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("spentit-bulk-fault-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);
         if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);s.apply_bulk("fault",preview);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);}
         else{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.apply_bulk("fault",preview);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}
         bulk_recover(path,preview,!crash);no_leaks(dir.path);

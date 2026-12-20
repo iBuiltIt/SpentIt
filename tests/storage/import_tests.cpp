@@ -402,7 +402,7 @@ void io(bool crash,int scenario=-1){
         {Directory d;fs::copy_file(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(-1);operation(s,kind);count=fault_vfs::seen;fault_vfs::disarm();}
         check(count>0);
         std::cout<<"Import operation "<<kind<<": sweeping "<<count<<" points"<<std::endl;
-        for(int n=1;n<=count;++n){
+        for (const int n : fault_vfs::sweep_positions(count)){
             if(n==1 || n%25==0)std::cout<<"Import operation "<<kind<<", point "<<n<<"/"<<count<<std::endl;
             Directory d;fs::copy_file(seed,d.path/"doc");
             if(crash){

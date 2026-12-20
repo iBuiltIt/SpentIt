@@ -237,9 +237,9 @@ void session_marker_faults() {
     {auto s=ImportStore::open(seed,password);s.certify({});}
     auto copy=[&]{std::error_code e;fs::remove(path,e);fs::remove(path.string()+"-journal",e);check(fs::copy_file(seed,path));};
     copy();fault_vfs::arm(-1);{auto s=ImportStore::open(path,password);}const int positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);
-    for(int position=1;position<=positions;++position){
+    for (const int position : fault_vfs::sweep_positions(positions)){
         copy();fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-        try{auto s=ImportStore::open(path,password);}catch(const std::exception&){}fault_vfs::disarm();
+        try{auto s=ImportStore::open(path,password);}catch(const std::exception&){}check(fault_vfs::fired);fault_vfs::disarm();
         {auto s=ImportStore::open(path,password);check(s.committed_balance().units()==12069);s.verify();s.certify({});}
         copy();const auto child=fork();check(child>=0);
         if(child==0){fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);auto s=ImportStore::open(path,password);_exit(72);}
@@ -272,10 +272,10 @@ void session_faults() {
     copy();int positions=0;
     {auto s=ImportStore::open(path,password);fault_vfs::arm(-1);s.certify({});positions=fault_vfs::seen;fault_vfs::disarm();}
     check(positions>0);
-    for(int position=1;position<=positions;++position){
+    for (const int position : fault_vfs::sweep_positions(positions)){
         copy();
         {auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-         try{s.certify({});}catch(const std::exception&){}fault_vfs::disarm();}
+         try{s.certify({});}catch(const std::exception&){}check(fault_vfs::fired);fault_vfs::disarm();}
         {auto s=ImportStore::open(path,password);check(s.committed_balance().units()==12000);
          check(s.committed_changes().empty() || s.committed_changes().size()==2);
          check(count_rows(path,"SELECT count(*) FROM entry_revisions WHERE batch='first' AND ordinal=0")== (s.committed_changes().empty()?2:3));try{check(s.committed_change_outcome("session-edit").has_value());}catch(const app::OperationAlreadyCompleted& completed){check(completed.operation=="session-edit");}
@@ -593,7 +593,7 @@ void faults(bool crash) {
             store.apply_committed_change("fault-operation",preview.request,preview.expected,preview.preview_sequence);
             positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);
         }
-        for(int position=1;position<=positions;++position) {
+        for (const int position : fault_vfs::sweep_positions(positions)) {
             Directory dir;test_session::copy_fixture(seed,dir.path/"doc");
             const auto preview=[&]{auto store=ImportStore::open(dir.path/"doc",password);return fault_preview(store,kind);}();
             if(crash) {

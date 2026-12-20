@@ -1026,7 +1026,7 @@ void generated_faults() {
         Directory fixture;const auto seed=fixture.path/"doc";setup(seed);
         const auto recover=[&](const fs::path& path){auto s=ImportStore::open(path,password);s.select_account(2);const bool done=completed(s);check(s.balance()==Money(mode==2?800:mode==0 && !done?2000:1000,cad));if(!done)apply(s);check(s.balance()==Money(mode==2?800:1000,cad));s.verify();};
         int count=0;{Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);s.select_account(2);fault_vfs::arm(-1);apply(s);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-        for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc");no_leaks(d.path);}
+        for (const int n : fault_vfs::sweep_positions(count)){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc");no_leaks(d.path);}
         for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});apply(s);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(completed(s)==(phase==ImportPhase::after_commit));}recover(d.path/"doc");}
         std::cout<<"Generated ownership mode "<<mode<<": "<<count<<" fault positions\n";
     }
@@ -1036,7 +1036,7 @@ void rollback_faults() {
     auto setup=[](const fs::path& path){auto s=create(path);s.opening(0,"2026-01-01",Money(0,cad));s.ingest("accepted","D01/02/2026\nT-1\nPAccepted\n^\n",qif::DateOrder::dmy);s.accept_all("accept");s.ingest("pending","D02/02/2026\nT-2\nPDiscarded\n^\n",qif::DateOrder::dmy);s.certify({});return s.ledger_edit_generation();};
     auto recover=[](const fs::path& path,std::int64_t token){auto s=ImportStore::open(path,password);const bool complete=s.rollback_outcome("clear").has_value();check(s.balance()==Money(complete?-100:-300,cad));check(s.current_ledger().size()==(complete?1:2));s.rollback_account("clear",token);check(s.balance()==Money(-100,cad));s.verify();};
     int count=0;{Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto token=s.rollback_review().token;fault_vfs::arm(-1);s.rollback_account("clear",token);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-    for(int n=1;n<=count;++n){Directory d;const auto expected=setup(d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.rollback_review().token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.rollback_account("clear",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
+    for (const int n : fault_vfs::sweep_positions(count)){Directory d;const auto expected=setup(d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.rollback_review().token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.rollback_account("clear",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
     for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;const auto expected=setup(d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});s.rollback_account("clear",s.rollback_review().token);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(s.rollback_outcome("clear").has_value()==(phase==ImportPhase::after_commit));}recover(d.path/"doc",expected);}
     std::cout<<"Rollback fault positions: "<<count<<'\n';
 }
@@ -1053,8 +1053,8 @@ void import_undo_faults() {
     Directory fixture;const auto seed=fixture.path/"doc";const auto expected=setup(seed);
     auto recover=[linked](const fs::path& path,std::int64_t token){auto s=ImportStore::open(path,password);const bool complete=s.import_undo_outcome("clear","pending").has_value();check(s.balance()==Money(linked?-100:complete?-100:-300,cad));if(linked)s.select_account(2);check(s.current_ledger().size()==(linked?(complete?0:1):(complete?1:2)));s.undo_import("clear","pending",token);check(s.balance()==Money(linked?0:-100,cad));s.verify();};
     int count=0;{Directory d;test_session::copy_fixture(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(-1);s.undo_import("clear","pending",token);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-    for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.undo_import("clear","pending",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
-    for(int n=1;n<=count;++n){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,SQLITE_IOERR_WRITE,true,true);s.undo_import("clear","pending",token);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);recover(d.path/"doc",expected);}
+    for (const int n : fault_vfs::sweep_positions(count)){Directory d;test_session::copy_fixture(seed,d.path/"doc");{auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.undo_import("clear","pending",token);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}recover(d.path/"doc",expected);no_leaks(d.path);}
+    for (const int n : fault_vfs::sweep_positions(count)){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);const auto token=s.review_import_undo("pending").token;fault_vfs::arm(n,SQLITE_IOERR_WRITE,true,true);s.undo_import("clear","pending",token);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);recover(d.path/"doc",expected);}
     for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;test_session::copy_fixture(seed,d.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(d.path/"doc",password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});s.undo_import("clear","pending",expected);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(d.path/"doc",password);check(s.import_undo_outcome("clear","pending").has_value()==(phase==ImportPhase::after_commit));}recover(d.path/"doc",expected);}
     std::cout<<"Import undo fault positions (linked="<<linked<<"): "<<count<<'\n';
     }
@@ -1079,10 +1079,10 @@ void acceptance_faults() {
     int count=0;
     {Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(-1);s.accept_all("all");count=fault_vfs::seen;fault_vfs::disarm();}
     check(count>0);
-    for(int n=1;n<=count;++n) {
+    for (const int n : fault_vfs::sweep_positions(count)) {
         Directory d;setup(d.path/"doc");
         {auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-         try{s.accept_all("all");}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}fault_vfs::disarm();}
+         try{s.accept_all("all");}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}
         recovered(d.path/"doc");no_leaks(d.path);
     }
     for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
@@ -1126,7 +1126,7 @@ void overlap_faults(bool exact=false) {
             count=fault_vfs::seen;fault_vfs::disarm();
         }
         check(count>0);
-        for(int n=1;n<=count;++n) {
+        for (const int n : fault_vfs::sweep_positions(count)) {
             Directory d;test_session::copy_fixture(seed,d.path/"doc");
             {
                 auto s=ImportStore::open(d.path/"doc",password);const auto attempt=reimport(s);
@@ -1192,7 +1192,7 @@ void faults() {
         fault_vfs::disarm();
     }
     check(count > 0);
-    for(int n = 1; n <= count; ++n) {
+    for (const int n : fault_vfs::sweep_positions(count)) {
         Directory d;
         ready(d.path / "doc", text);
         {
@@ -1201,6 +1201,7 @@ void faults() {
             try { s.commit("ofx-account-0", 1, "ofx-commit"); }
             catch(const ImportError&) {}
             catch(const app::OperationOutcomeUnknown&) {}
+            check(fault_vfs::fired);
             fault_vfs::disarm();
         }
         no_leaks(d.path);
@@ -1218,7 +1219,7 @@ void faults() {
             _exit(0);
         }
         int status = 0;
-        check(waitpid(child, &status, 0) == child && WIFEXITED(status) && (WEXITSTATUS(status) == 71 || WEXITSTATUS(status) == 0));
+        check(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status)==71);
         finish(d.path / "doc", text);
         no_leaks(d.path);
     }

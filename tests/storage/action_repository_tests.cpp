@@ -96,10 +96,42 @@ void linear_stack(const std::filesystem::path& directory) {
     sqlite3* db=nullptr;check(sqlite3_open(path.c_str(),&db)==SQLITE_OK,"Open synthetic schema check");check(sqlite3_key(db,"synthetic",9)==SQLITE_OK,"Unlock synthetic schema check");
     sqlite3_stmt* version=nullptr;check(sqlite3_prepare_v2(db,"PRAGMA user_version",-1,&version,nullptr)==SQLITE_OK && sqlite3_step(version)==SQLITE_ROW && sqlite3_column_int(version,0)==expected_format,"Redo keeps the existing schema version");sqlite3_finalize(version);sqlite3_close(db);
 }
+void check_sweep_selection() {
+    constexpr int journal = SQLITE_OPEN_MAIN_JOURNAL, db = SQLITE_OPEN_MAIN_DB;
+    for (int pages : {6, 9, 10}) {
+        std::vector<fault_vfs::Event> events{{journal,512,0}};
+        for (int r = 0; r < pages; ++r) {
+            const int off = 512 + 4104 * r;
+            events.insert(events.end(), {{journal,4,off},{journal,4096,off+4},{journal,4,off+4100}});
+        }
+        events.insert(events.end(), {{journal,3,-1},{journal,12,0},{journal,19,-1}});
+        for (int r = 0; r < pages; ++r) events.push_back({db,4096,4096 * r});
+        events.push_back({db,3,-1});
+        const int count = static_cast<int>(events.size());
+        std::vector<int> all;
+        for (int i = 1; i <= count; ++i) all.push_back(i);
+        auto expected = all;
+        if (pages == 9) {
+            std::erase_if(expected, [](int i) { return (i >= 8 && i <= 10) || (i >= 17 && i <= 22); });
+        } else if (pages == 10) {
+            std::erase_if(expected, [](int i) { return (i >= 8 && i <= 13) || (i >= 20 && i <= 25); });
+        }
+        check(fault_vfs::select_positions(count, events, false) == expected, "Keep exact journal pairs and boundaries");
+        check(fault_vfs::select_positions(count, events, true) == all, "Exhaustive sweep keeps every position");
+        check(fault_vfs::select_positions(count, {}, false) == all, "Missing trace needs full sweep");
+        ++events[8].offset;
+        check(fault_vfs::select_positions(count, events, false) == all, "Irregular journal needs full sweep");
+        --events[8].offset;
+        events.back().file = journal;
+        check(fault_vfs::select_positions(count, events, false) == all, "Unexpected sync needs full sweep");
+    }
+}
+
 void redo_faults(const std::filesystem::path& directory) {
+    check_sweep_selection();
     fault_vfs::install();const auto seed=directory/"redo-seed.db";
     {auto store=ImportStore::create(seed,"synthetic","Checking",Currency("CAD"),"2026-01-01");store.ingest("source",source("Original"),qif::DateOrder::dmy);edit(store,"edit",{"source",0},"Changed");}
-    for(const bool crash:{false,true})for(int boundary=1;boundary<1000;++boundary){
+    fault_vfs::sweep_both(1000, [&](bool crash, int boundary) {
         const auto file=directory/(std::string(crash?"redo-crash-":"redo-io-")+std::to_string(boundary));std::filesystem::copy_file(seed,file);bool fired=false;
         if(crash){
             const auto child=fork();check(child>=0,"fork failed");
@@ -108,15 +140,16 @@ void redo_faults(const std::filesystem::path& directory) {
         } else {
             auto store=ImportStore::open(file,"synthetic");store.undo_action("undo",store.preview_undo("edit",store.action_token()));const auto preview=redo_preview(store);
             fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-            try{store.redo_action("replay",preview);}catch(const std::exception&){}
+            try{store.redo_action("replay",preview);}catch(const std::exception&){if(!fault_vfs::fired)throw;}
             fired=fault_vfs::fired;fault_vfs::disarm();store.verify();
             const bool saved=store.row({"source",0}).draft->payee=="Changed";
             check(store.redo_history().empty()==saved,"Redo availability follows durable commit under I/O failure");
             check(store.action_head()->id==(saved?"replay":"source"),"Redo action and result commit together under I/O failure");
         }
         {auto recovered=ImportStore::open(file,"synthetic");recovered.verify();const auto payee=recovered.row({"source",0}).draft->payee;check(payee=="Original" || payee=="Changed","Recovery never exposes partial Redo");check(recovered.action_head()->id==(payee=="Changed"?"replay":"source"),"Recovered financial state and action agree");check(recovered.redo_history().empty(),"Crash/reopen forgets pending Redo");check(recovered.balance().units()==-1000,"Redo failure never changes money");recovered.certify({});}
-        std::filesystem::remove(file);if(!fired){std::cout<<(crash?"Crash":"I/O")<<" Redo boundaries: "<<boundary-1<<'\n';break;}check(boundary<999,"Redo fault sweep did not terminate");
-    }
+        std::filesystem::remove(file);
+        return fired;
+    });
 }
 void redo_dependencies(const std::filesystem::path& directory) {
     {
@@ -432,14 +465,15 @@ void acceptance_faults(const std::filesystem::path& directory) {
     {auto store=ImportStore::create(seed,"synthetic","Checking",Currency("CAD"),"2026-01-01");store.ingest("first",source("Original"),qif::DateOrder::dmy);
      if(linked){store.create_account(2,"Savings",Currency("CAD"),"2026-01-01");TransferRequest request{};request.action=TransferAction::manual;request.link="transfer-link";request.destination=2;request.amount=Money(-1000,Currency("CAD"));request.date="2026-01-01";request.expected_sequence=store.transfer_sequence();store.apply_transfer("transfer",request);}
      store.accept_all("accept",true);}
-    for(const bool crash:{false,true})for(int boundary=1;boundary<1000;++boundary){
+    fault_vfs::sweep_both(1000, [&](bool crash, int boundary) {
         const auto file=directory/(std::string(crash?"crash-":"io-")+std::to_string(boundary));std::filesystem::copy_file(seed,file);
         bool fired=false;
         if(crash){const auto child=fork();check(child>=0,"fork failed");if(child==0){try{auto store=ImportStore::open(file,"synthetic");const auto preview=store.preview_undo("accept",store.action_token());fault_vfs::arm(boundary,SQLITE_IOERR_WRITE,true,true);store.undo_action("undoAccept",preview);_exit(0);}catch(...){_exit(72);}}int status=0;check(waitpid(child,&status,0)==child,"wait failed");check(WIFEXITED(status) && (WEXITSTATUS(status)==0 || WEXITSTATUS(status)==71),"Unexpected crash child outcome");fired=WEXITSTATUS(status)==71;
-        }else{{auto store=ImportStore::open(file,"synthetic");const auto preview=store.preview_undo("accept",store.action_token());fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{store.undo_action("undoAccept",preview);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}}
+        }else{{auto store=ImportStore::open(file,"synthetic");const auto preview=store.preview_undo("accept",store.action_token());fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{store.undo_action("undoAccept",preview);}catch(const std::exception&){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}}
         {auto recovered=ImportStore::open(file,"synthetic");recovered.verify();const auto accepted=recovered.transaction_accepted({"first",0});check(recovered.action_head()->id==(accepted?"accept":linked?"transfer":"first"),"Acceptance and Undo head must commit atomically");check(recovered.balance().units()==(linked?-2000:-1000) && recovered.row({"first",0}).draft->payee=="Original","Failure preserves financial state and source");if(accepted)undo(recovered,"retryUndo","accept");recovered.certify({});}
-        std::filesystem::remove(file);if(!fired){std::cout<<(crash?"Crash":"I/O")<<(linked?" linked":" plain")<<" acceptance Undo boundaries: "<<boundary-1<<'\n';break;}check(boundary<999,"Fault sweep did not terminate");
-    }
+        std::filesystem::remove(file);
+        return fired;
+    });
     }
 }
 
@@ -447,13 +481,14 @@ void composed_faults(const std::filesystem::path& directory) {
     fault_vfs::install();const auto seed=directory/"composed-seed.db";
     {auto store=ImportStore::create(seed,"synthetic","Checking",Currency("CAD"),"2026-01-01");if(!store.rules_supported())return;store.ingest("first",source("Original"),qif::DateOrder::dmy);store.apply_category_change("food",{CategoryAction::create,"food","Food",{},CategoryKind::leaf},store.category_catalog().revision);}
     const auto apply=[](ImportStore& store){RuleDefinitionImage rule;rule.identity="food-rule";rule.label="Food";rule.expression="Original";rule.actions.category="food";AccountRuleRequest request{store.account().identity,store.ledger_edit_generation(),store.rule_image().revision,store.category_catalog().revision,false,false,rule.identity};OperationContext context;store.save_and_apply_rules("save-apply",{{rule}},request.ruleset_revision,request,context);};
-    for(const bool crash:{false,true})for(int boundary=1;boundary<1000;++boundary){
+    fault_vfs::sweep_both(1000, [&](bool crash, int boundary) {
         const auto file=directory/(std::string(crash?"compose-crash-":"compose-io-")+std::to_string(boundary));std::filesystem::copy_file(seed,file);bool fired=false;
         if(crash){const auto child=fork();check(child>=0,"fork failed");if(child==0){try{auto store=ImportStore::open(file,"synthetic");fault_vfs::arm(boundary,SQLITE_IOERR_WRITE,true,true);apply(store);_exit(0);}catch(...){_exit(72);}}int status=0;check(waitpid(child,&status,0)==child,"wait failed");check(WIFEXITED(status) && (WEXITSTATUS(status)==0 || WEXITSTATUS(status)==71),"Unexpected composed crash outcome");fired=WEXITSTATUS(status)==71;}
-        else{{auto store=ImportStore::open(file,"synthetic");fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(store);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}}
+        else{{auto store=ImportStore::open(file,"synthetic");fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(store);}catch(const std::exception&){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}}
         {auto recovered=ImportStore::open(file,"synthetic");recovered.verify();const bool saved=!recovered.rule_image().ordered.empty();const bool applied=recovered.row({"first",0}).draft->transaction.allocations().front().category=="Food";check(saved==applied && recovered.action_head()->id==(saved?"save-apply":"first"),"Definition and application commit atomically");if(!saved)apply(recovered);undo(recovered,"undoApply","save-apply");check(recovered.rule_image().ordered.size()==1 && recovered.balance().units()==-1000,"Composed Undo retains definition and money");recovered.certify({});}
-        std::filesystem::remove(file);if(!fired){std::cout<<(crash?"Crash":"I/O")<<" composed boundaries: "<<boundary-1<<'\n';break;}check(boundary<999,"Composed sweep did not terminate");
-    }
+        std::filesystem::remove(file);
+        return fired;
+    });
 }
 
 app::AccountHistoryPage history_page(ImportStore& store,std::int64_t account,std::optional<imports::Occurrence> focus={}) {
@@ -1342,7 +1377,7 @@ void unmerge_faults(const std::filesystem::path& directory) {
         ReviewAnswer answer;answer.question=q->key;answer.generation=sheet.generation;answer.action=ReviewAction::link;answer.selected={q->rows[0].identity,q->rows[1].identity};
         store.answer_review("join",answer);store.accept_all("accept",true);store.certify({});
     }
-    for(const bool crash:{false,true})for(int boundary=1;boundary<1000;++boundary){
+    fault_vfs::sweep_both(1000, [&](bool crash, int boundary) {
         const auto file=directory/(std::string(crash?"unmerge-crash-":"unmerge-io-")+std::to_string(boundary));
         std::filesystem::copy_file(seed,file);bool fired=false;
         if(crash){
@@ -1351,7 +1386,7 @@ void unmerge_faults(const std::filesystem::path& directory) {
             int status=0;check(waitpid(child,&status,0)==child,"wait failed");check(WIFEXITED(status) && (WEXITSTATUS(status)==0 || WEXITSTATUS(status)==71),"Unexpected Unmerge crash result");fired=WEXITSTATUS(status)==71;
         }else{
             auto store=ImportStore::open(file,"synthetic");fault_vfs::arm(boundary,boundary%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-            try{store.unmerge("split",{{"out",0}});}catch(const std::exception&){}
+            try{store.unmerge("split",{{"out",0}});}catch(const std::exception&){if(!fault_vfs::fired)throw;}
             fired=fault_vfs::fired;fault_vfs::disarm();
         }
         {
@@ -1367,9 +1402,8 @@ void unmerge_faults(const std::filesystem::path& directory) {
             recovered.certify({});
         }
         std::filesystem::remove(file);
-        if(!fired){std::cout<<(crash?"Crash":"I/O")<<" Unmerge boundaries: "<<boundary-1<<'\n';break;}
-        check(boundary<999,"Unmerge fault sweep did not terminate");
-    }
+        return fired;
+    });
 }
 void corrupt_lineage(const std::filesystem::path& directory) {
     int serial=0;

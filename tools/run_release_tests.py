@@ -3,6 +3,7 @@
 import argparse
 import collections
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -35,6 +36,8 @@ def main():
     selection.add_argument("--exclude-native", action="store_true",
                            help="Run the complete offscreen and storage suite without a desktop session")
     parser.add_argument("--verbose", action="store_true", help="Stream individual test progress")
+    parser.add_argument("--exhaustive", action="store_true",
+                        help="Inject at every write and sync in the journal sweeps")
     args = parser.parse_args()
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs requires a positive number")
@@ -54,6 +57,7 @@ def main():
         parser.error("CTest selected no tests")
 
     runs = test_runs(args, base, ctest, tests)
+    env = dict(os.environ, SPENTIT_EXHAUSTIVE="1" if args.exhaustive else "0")
     combined = ET.Element("testsuites")
     phases = []
     started = time.monotonic()
@@ -69,7 +73,7 @@ def main():
                 *command, "-j", str(jobs), "--output-on-failure",
                 "--output-log", str(log), "--output-junit", str(junit),
                 *(["--verbose"] if args.verbose else []),
-            ])
+            ], env=env)
             phases.append({"name": name, "jobs": jobs, "ctest_exit": code,
                            "elapsed_seconds": round(time.monotonic() - before, 2)})
             status = status or code
@@ -107,6 +111,7 @@ def main():
             "phases": phases,
             "label": args.label,
             "exclude_native": args.exclude_native,
+            "exhaustive": args.exhaustive,
             "planned": planned,
             "results": results,
             "missing": sorted(set(planned) - results.keys()),

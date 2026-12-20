@@ -301,12 +301,11 @@ void mapping_opening_faults() {
             check(s.accounts().size()==2 && s.account().opening==Money(10000,cad) && s.account().opening_confirmed);
             check(s.balance()==Money(mode==0 || mode==3?10000:9000,cad));
         };
-        int positions=0;
-        for(int nth=1;nth<2000;++nth){const auto path=d.path/"trial";fs::copy_file(base,path,fs::copy_options::overwrite_existing);bool fired;
-            {auto s=ImportStore::open(path,password);ready(s);fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+        const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto path=d.path/"trial";fs::copy_file(base,path,fs::copy_options::overwrite_existing);bool fired;
+            {auto s=ImportStore::open(path,password);ready(s);fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(path,password);s.verify();(void)done(s);apply(s);check(done(s));verify(s);}
-            if(!fired){positions=nth-1;break;}
-        }check(positions>0);
+            return fired;
+        });check(positions>0);
         for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){const auto path=d.path/"crash";fs::copy_file(base,path,fs::copy_options::overwrite_existing);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);ready(s);s.observer([&](auto at){if(at==phase)_exit(71);});apply(s);_exit(72);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);auto s=ImportStore::open(path,password);check(done(s)==(mode!=0 && phase==ImportPhase::after_commit));apply(s);verify(s);}
         std::ifstream file(base,std::ios::binary);const std::string raw{std::istreambuf_iterator<char>(file),{}};check(raw.find("OPENING-CHOICE-SYNTHETIC-MARKER")==std::string::npos);std::cout<<"Opening choice mode "<<mode<<": "<<positions<<" write/sync positions"<<std::endl;
     }
@@ -662,7 +661,7 @@ void group_faults(bool crash,int first=0,int end=10,bool preflight=false){
         group_fault_setup(seed,kind);
         int count=0;{Directory d;fs::copy_file(seed,d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);group_fault_ready(s,kind);fault_vfs::arm(-1);group_fault_execute(s,kind);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
         if(preflight)continue;
-        for(int position=1;position<=count;++position){
+        for (const int position : fault_vfs::sweep_positions(count)){
             if(position==1 || position%25==0)std::cout<<"Mapped operation "<<kind<<", point "<<position<<"/"<<count<<std::endl;
             Directory d;const auto path=d.path/"doc";fs::copy_file(seed,path);
             if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);group_fault_ready(s,kind);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);group_fault_execute(s,kind);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);}
@@ -784,9 +783,9 @@ void faults(bool crash){
     fault_vfs::install();
     for(const bool creation:{true,false}){
         int count=0;{Directory d;setup(d.path/"doc");auto s=ImportStore::open(d.path/"doc",password);fault_vfs::arm(-1);execute(s,creation);count=fault_vfs::seen;fault_vfs::disarm();}check(count>0);
-        for(int position=1;position<=count;++position){Directory d;const auto path=d.path/"doc";setup(path);
-            if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);execute(s,creation);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && (WEXITSTATUS(status)==71 || WEXITSTATUS(status)==0));}
-            else{{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{execute(s,creation);}catch(const ImportError&){}fault_vfs::disarm();}}
+        for (const int position : fault_vfs::sweep_positions(count)){Directory d;const auto path=d.path/"doc";setup(path);
+            if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);execute(s,creation);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);}
+            else{{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{execute(s,creation);}catch(const ImportError&){}check(fault_vfs::fired);fault_vfs::disarm();}}
             recovered(path,creation);no_leaks(d.path);
         }
         for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory d;const auto path=d.path/"doc";setup(path);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);s.observer([&](ImportPhase at){if(at==phase)_exit(72);});execute(s,creation);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);

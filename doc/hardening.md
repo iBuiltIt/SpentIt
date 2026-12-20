@@ -26,8 +26,9 @@ Use the `app-release` test labels and fault runner described in
 [building](building.md). Combine capture, repairs, duplicate decisions,
 publication, edits, Undo and recovery on synthetic files when working on the
 whole workflow. Check reopened state on both sides of the durable boundary
-before retrying. A combined boundary scenario complements the exhaustive
-write/sync sweeps.
+before retrying. A combined boundary scenario complements the write/sync
+sweeps. The default sweeps sample repeated journal page records. Use
+`--exhaustive` with the release runner for every journal position.
 
 Use the [agent diagnostics guide](agent-diagnostics-guide.md) for performance
 work. Run timings without concurrent builds or test runs. A native scrolling

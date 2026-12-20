@@ -110,9 +110,19 @@ Run `python3 tests/tools/release_runner.py` to check the runner itself.
 The import, mapped account, transfer, and Review sweeps expose one CTest per
 operation and fault mode. To reproduce a failure, use the full test name
 (for example, `ctest --preset app-release -R '^transferstore\.crashes\.4$' -V`).
-These tests enumerate write and sync positions on a successful operation trace.
-They inject one error or process exit at a time. The password cases use a
-bounded sample for each protection transition and check every planned injection.
+These tests enumerate writes and syncs on a successful operation trace and
+inject one error or process exit at a time. For a single recognized rollback
+journal with more than six page records, the default sweep keeps all three
+writes in each of the first two, middle two and last two records. It preserves
+the original position numbers, every header write, every sync and every
+main database write. Short, mixed, unrecognized and oversized traces run in
+full. Each `Sweep selected/total` line reports how many positions are used.
+
+Use `python3 tools/run_release_tests.py --exhaustive --output build/release-full-sweeps`
+to cover every position in those sweeps. The manifest records the mode.
+For direct CTest runs, set `SPENTIT_EXHAUSTIVE=1` in the environment.
+Both modes keep the separate commit boundary checks and the existing bounded
+scenarios, including password changes.
 
 For repeated fault trials, prepare a synthetic starting file once per scenario.
 Release all store connections and check for database sidecars before copying

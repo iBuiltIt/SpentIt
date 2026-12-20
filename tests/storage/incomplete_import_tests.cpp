@@ -48,9 +48,9 @@ void run(){
  }
  // I/O failure before commit preserves the complete capture; retry removes it.
  {auto s=create(d.path/"failure");capture(s);s.observer([](ImportPhase p){if(p==ImportPhase::before_commit)throw std::runtime_error("injected I/O failure");});bool failed=false;try{s.cleanup_incomplete_imports("interrupted");}catch(const std::exception&){failed=true;}s.observer({});check(failed && s.accounts().size()==2);s.verify();check(s.cleanup_incomplete_imports("interrupted"));preserved(s);}
- // Every measured write/sync boundary receives a real VFS disk-full or I/O failure.
+ // Every selected write/sync boundary receives a real VFS disk-full or I/O failure.
  int writes=0;{auto s=create(d.path/"count");capture(s);fault_vfs::arm(-1);s.cleanup_incomplete_imports("interrupted");writes=fault_vfs::seen;fault_vfs::disarm();}check(writes>0);
- for(int n=1;n<=writes;++n){const auto path=d.path/("io"+std::to_string(n));{auto s=create(path);capture(s);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.cleanup_incomplete_imports("interrupted");}catch(const std::exception&){}const bool fired=fault_vfs::fired;fault_vfs::disarm();check(fired);}auto s=ImportStore::open(path,key);preserved(s);}
+ for (const int n : fault_vfs::sweep_positions(writes)){const auto path=d.path/("io"+std::to_string(n));{auto s=create(path);capture(s);fault_vfs::arm(n,n%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.cleanup_incomplete_imports("interrupted");}catch(const std::exception&){}const bool fired=fault_vfs::fired;fault_vfs::disarm();check(fired);}auto s=ImportStore::open(path,key);preserved(s);}
  std::cout<<"Cleanup write/sync fault positions: "<<writes<<'\n';
  // Lost cleanup acknowledgement is resolved without reporting false failure.
  {auto s=create(d.path/"ack");capture(s);s.observer([](ImportPhase p){if(p==ImportPhase::after_commit)throw std::runtime_error("lost acknowledgement");});check(s.cleanup_incomplete_imports("interrupted"));s.observer({});preserved(s);}

@@ -399,7 +399,7 @@ void faults(bool crash,int first_mode=0,int end=15){
  std::int64_t completed_sequence=0;
  int count=0;{Directory sample;const auto path=sample.path/"doc";fs::copy_file(seed,path);auto s=ImportStore::open(path,password);fault_vfs::arm(-1);fault_execute(s,mode,expected);count=fault_vfs::seen;fault_vfs::disarm();s.verify();completed_sequence=s.transfer_sequence();}check(count>0 && completed_sequence>=expected);
 std::cout<<"Transfer operation "<<mode<<": sweeping "<<count<<" points"<<std::endl;
- for(int position=1;position<=count;++position){
+ for (const int position : fault_vfs::sweep_positions(count)){
   if(position==1 || position%25==0)std::cout<<"Transfer operation "<<mode<<", point "<<position<<"/"<<count<<std::endl;Directory d;const auto path=d.path/"doc";fs::copy_file(seed,path);
   if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);fault_execute(s,mode,expected);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);}
   else{{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{fault_execute(s,mode,expected);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}}

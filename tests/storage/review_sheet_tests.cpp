@@ -200,18 +200,17 @@ void assignment_faults(const std::filesystem::path& dir) {
             }
             s.verify();
         };
-        int positions=0;
-        for(int nth=1;nth<2000;++nth){const auto trial=dir/"assignment-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
+        const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto trial=dir/"assignment-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
             {
                 auto s=ImportStore::open(trial,"test");
                 fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);
-                try{apply(s);}catch(const std::exception&){}
+                try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}
                 fired=fault_vfs::fired;fault_vfs::disarm();
                 if(category)verify(s,s.review_outcome("operation").has_value());
             }
             {auto s=ImportStore::open(trial,"test");const bool complete=s.review_outcome("operation").has_value();verify(s,complete);if(!complete)apply(s);verify(s,true);}
-            if(!fired){positions=nth-1;break;}
-        }
+            return fired;
+        });
         check(positions>0,"Fault sweep completed");std::cout<<"Transfer assignment fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
             const auto trial=dir/"assignment-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
@@ -304,7 +303,7 @@ void fault_tests(const std::filesystem::path& dir,int first_mode=0,int end=8) {
             check(s.review_outcome("operation").has_value(),"Unfaulted operation completed");
         }
         check(positions>0 && positions<2000,"Expected bounded fault trace");
-        for(int nth=1;nth<=positions;++nth){
+        for (const int nth : fault_vfs::sweep_positions(positions)){
             if(nth==1 || nth%25==0)std::cout<<"Review scenario "<<mode<<", point "<<nth<<"/"<<positions<<std::endl;
             std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
             {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
@@ -586,7 +585,7 @@ void policy_faults(const std::filesystem::path& dir,int first_mode=0,int end=6) 
             check(outcome(s),"Unfaulted operation completed");
         }
         check(positions>0 && positions<2500,"Expected bounded fault trace");
-        for(int nth=1;nth<=positions;++nth){
+        for (const int nth : fault_vfs::sweep_positions(positions)){
             if(nth==1 || nth%25==0)std::cout<<"Review scenario "<<mode<<", point "<<nth<<"/"<<positions<<std::endl;
             std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
             {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
@@ -695,11 +694,11 @@ void deletion_faults(const std::filesystem::path& dir){
             check(plain!=plain_gone && s.transfers().size()==3 && !s.transfers().front().link.unresolved,"Coffee follows the deletion and the links stay");
             s.select_account(2);check(s.balance().units()==425639,"Other account is unchanged");s.select_account(1);
         };
-        int positions=0;
-        for(int nth=1;nth<600;++nth){const auto trial=dir/"deletion-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
+        const int positions = fault_vfs::sweep(600, [&](int nth) {const auto trial=dir/"deletion-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
             {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(trial,"test");verify(s,s.review_outcome("operation").has_value());apply(s);apply(s);verify(s,true);}
-            if(!fired){positions=nth-1;break;}}
+            return fired;
+        });
         check(positions>0,"Deletion fault sweep completed");std::cout<<"Deletion fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){const auto trial=dir/"deletion-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Deletion crash boundary reached");auto s=ImportStore::open(trial,"test");verify(s,phase==storage::ImportPhase::after_commit);apply(s);verify(s,true);}
     }
@@ -925,11 +924,11 @@ void selection_edit_faults(const std::filesystem::path& dir){
             if(mode%2){OperationContext context;s.edit_transactions("edit",request,context);}}
         const auto apply=[&](ImportStore& s){if(mode%2)s.undo_transaction_edit("operation","edit");else{OperationContext context;s.edit_transactions("operation",request,context);}};
         const auto verify=[&](ImportStore& s,bool saved){s.verify();check(s.review_outcome("operation").has_value()==saved,"Receipt agrees with completion");for(std::size_t i=0;i<ids.size();++i){const auto applied=mode<2?"Renamed":i==0?"Original old":"Original new";check(edit_row(s,ids[i]).payee==((saved!=(mode%2!=0))?applied:"Edited"),"No partial selection writes");}};
-        int positions=0;
-        for(int nth=1;nth<600;++nth){const auto trial=dir/"selection-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
-            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){}fired=fault_vfs::fired;fault_vfs::disarm();}
+        const int positions = fault_vfs::sweep(600, [&](int nth) {const auto trial=dir/"selection-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
+            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(trial,"test");verify(s,s.review_outcome("operation").has_value());apply(s);apply(s);verify(s,true);}
-            if(!fired){positions=nth-1;break;}}
+            return fired;
+        });
         check(positions>0,"Selection fault sweep completed");std::cout<<"Selection fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){const auto trial=dir/"selection-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Selection crash boundary reached");auto s=ImportStore::open(trial,"test");verify(s,phase==storage::ImportPhase::after_commit);apply(s);verify(s,true);}
     }
@@ -1008,12 +1007,11 @@ void editor_faults(const std::filesystem::path& dir,bool memo_only=false){
         {auto s=ImportStore::create(base,"test","Checking",cad,"2026-01-01");if(mode>=4){assignment_setup(s);auto requests=assignment_requests(s);OperationContext context;s.assign_transfer_batch("assign",requests,context);}else{s.opening(0,"2026-01-01",Money(0,cad));s.ingest(id.batch,source("Original"),qif::DateOrder::dmy);}if(mode>=2)s.accept_all("accept",mode>=4);edit=edit_row(s,id);if(memo_only){edit->memo="Changed memo";edit->memo_owner=FieldOwnership::manual;}else{edit->remainder_allocation=edit->transaction.allocations()[0].identity;edit->manual_split_amounts=true;edit->payee="Edited";edit->payee_owner=FieldOwnership::manual;}if(mode>=4){auto aa=edit->transaction.allocations();aa[0].amount=Money(-40000,cad);edit->transaction=edit->transaction.corrected(Money(-40000,cad),aa);}revision=edit_revision(s,id);token=edit_token(s,id);if(mode%2)s.edit_transaction("saved-edit",id,revision,token,*edit);}
         const auto apply=[&](ImportStore& s){if(mode%2)s.undo_transaction_edit("operation","saved-edit");else s.edit_transaction("operation",id,revision,token,*edit);};
         const auto verify=[&](ImportStore& s,bool complete){const bool edited=complete!=(mode%2!=0);if(memo_only)check(edit_row(s,id).memo==(edited?"Changed memo":""),"All-or-none memo edit");else check(edit_row(s,id).remainder_allocation==(edited?edit->remainder_allocation:std::string{}) && edit_row(s,id).manual_split_amounts==edited && edit_row(s,id).payee==(edited?"Edited":mode>=4?"One":"Original"),"All-or-none edit values and manual split choice");check(s.balance().units()==(mode>=4?(edited?-415639:-425639):-1000),"Exact balance after failure");if(mode>=4){s.select_account(2);check(s.balance().units()==425639,"Committed counterpart retained");s.select_account(1);}s.verify();};
-        int positions=0;
-        for(int nth=1;nth<2000;++nth){const auto trial=dir/"editor-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-            {auto s=ImportStore::open(trial,"test");(void)s.current_ledger();(void)s.review_sheet();fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){}fired=fault_vfs::fired;fault_vfs::disarm();if(memo_only)verify(s,s.review_outcome("operation").has_value());}
+        const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto trial=dir/"editor-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
+            {auto s=ImportStore::open(trial,"test");(void)s.current_ledger();(void)s.review_sheet();fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();if(memo_only)verify(s,s.review_outcome("operation").has_value());}
             {auto s=ImportStore::open(trial,"test");const bool complete=s.review_outcome("operation").has_value();verify(s,complete);apply(s);verify(s,true);}
-            if(!fired){positions=nth-1;break;}
-        }
+            return fired;
+        });
         check(positions>0,"Edit fault sweep completed");std::cout<<"Editor fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){const auto trial=dir/"editor-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");(void)s.current_ledger();(void)s.review_sheet();s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Edit crash boundary reached");auto s=ImportStore::open(trial,"test");verify(s,phase==storage::ImportPhase::after_commit);apply(s);verify(s,true);}
     }
@@ -1074,13 +1072,12 @@ void acceptance_order_tests(const std::filesystem::path& dir) {
         const auto backup=dir/("acceptance-backup-"+std::to_string(mode));
         {auto s=ImportStore::open(completed,"test");apply(s,mode);inspect(s,mode,true);s.backup_to(backup,"test");}
         for(const auto& path:{completed,backup}){auto s=ImportStore::open(path,"test");inspect(s,mode,true);apply(s,mode);inspect(s,mode,true);}
-        int positions=0;
-        for(int nth=1;nth<2000;++nth) {
+        const int positions = fault_vfs::sweep(2000, [&](int nth) {
             const auto trial=dir/"acceptance-fault";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.accept_all("accept-order",false,optional_accounts(mode));}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.accept_all("accept-order",false,optional_accounts(mode));}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(trial,"test");inspect(s,mode,s.acceptance_outcome("accept-order").has_value());apply(s,mode);inspect(s,mode,true);}
-            if(!fired){positions=nth-1;break;}
-        }
+            return fired;
+        });
         check(positions>0,"Acceptance write failure sweep completed");
         std::cout<<"Acceptance ordering fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}) {
@@ -1118,11 +1115,11 @@ void ledger_duplicate_faults(const std::filesystem::path& dir){
             if(undo)s.answer_review("answer",request);}
         const auto apply=[&](ImportStore& s){if(undo)s.undo_review("operation");else s.answer_review("operation",request);};
         const auto verify=[&](ImportStore& s,bool saved){s.verify();const bool resolved=undo?!saved:saved;const auto sheet=s.review_sheet();check(s.balance().units()==-3000 && s.current_ledger().size()==3,"Separate never changes financial totals");check(sheet.questions.size()==(resolved && all?0:1),"Separate questions are atomic");if(!sheet.questions.empty())check(sheet.questions[0].rows.size()==(resolved?2:3),"Pair preserves other candidates");};
-        int positions=0;
-        for(int nth=1;nth<600;++nth){const auto trial=dir/"duplicate-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
+        const int positions = fault_vfs::sweep(600, [&](int nth) {const auto trial=dir/"duplicate-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired=false;
             {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(trial,"test");verify(s,s.review_outcome("operation").has_value());apply(s);apply(s);verify(s,true);}
-            if(!fired){positions=nth-1;break;}}
+            return fired;
+        });
         check(positions>0,"Separate fault sweep completed");std::cout<<"Ledger duplicate fault mode "<<mode<<": "<<positions<<" positions"<<std::endl;
         for(auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){const auto trial=dir/"duplicate-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Separate crash boundary reached");auto s=ImportStore::open(trial,"test");verify(s,phase==storage::ImportPhase::after_commit);apply(s);verify(s,true);}
         {auto s=ImportStore::open(base,"test");apply(s);s.backup_to(dir/"duplicate-backup","test");}
@@ -1701,12 +1698,11 @@ void follow_link_faults(const std::filesystem::path& dir) {
     const auto saved=[](ImportStore& s){return s.review_outcome("follow").has_value();};
     const auto apply=[&](ImportStore& s){OperationContext context;s.link_review_group("follow",answer,context);};
     const auto verify=[&](ImportStore& s){s.verify();const auto done=saved(s);check(s.transfers().size()==(done?2u:0u),"Manual and follow-on links are atomic");s.select_account(1);check(s.balance().units()==-4300,"Split totals survive link faults");const auto extra=s.row({"out",1}).draft->transaction.allocations()[1];check(extra.amount.units()==-150 && extra.memo=="Keep","Other split survives faults");check((s.action_head()->id=="follow")==done,"Undo publication is atomic with links");};
-    int positions=0;
-    for(int nth=1;nth<2000;++nth){const auto trial=dir/"follow-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+    const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto trial=dir/"follow-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
+        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
         {auto s=ImportStore::open(trial,"test");verify(s);apply(s);check(saved(s),"Follow-on retry saves once");apply(s);verify(s);s.undo_action("undo",s.preview_undo("follow",s.action_token()));s.verify();}
-        if(!fired)break;++positions;
-    }
+        return fired;
+    });
     check(positions>0 && positions<1999,"Follow-on fault sweep completed");
     for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
         const auto trial=dir/"follow-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
@@ -1735,12 +1731,11 @@ void automatic_review_faults(const std::filesystem::path& dir) {
             if(mode==2)check(s.balance().units()==-1000 && s.merge_survivors().size()==(done?0:1),"Mark acceptance atomic");
             if(mode==3)check(s.balance().units()==(done?-2000:-1000) && s.merge_survivors().size()==(done?0:1),"Accepted-survivor Unmerge atomic");
         };
-        int positions=0;
-        for(int nth=1;nth<2000;++nth){const auto trial=dir/"auto-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+        const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto trial=dir/"auto-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
+            {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
             {auto s=ImportStore::open(trial,"test");verify(s);apply(s);check(saved(s),"Retry saved once");apply(s);verify(s);}
-            if(!fired)break;++positions;
-        }
+            return fired;
+        });
         check(positions>0 && positions<1999,"Fault sweep completed");
         for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
             const auto trial=dir/"auto-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
@@ -1758,13 +1753,12 @@ void automatic_review_faults(const std::filesystem::path& dir) {
     const auto saved=[](ImportStore& s){return s.review_outcome("bulk-1").has_value();};
     const auto apply=[&](ImportStore& s){OperationContext context;s.save_automatic_import_review("bulk",plan,context);};
     const auto verify=[&](ImportStore& s){const bool done=saved(s);check(s.review_outcome("bulk-2").has_value()==done && s.balance().units()==(done?-3000:-6000) && s.merge_survivors().size()==(done?2u:0u),"Both date passes are atomic");s.verify();};
-    int positions=0;
-    for(int nth=1;nth<2000;++nth){
+    const int positions = fault_vfs::sweep(2000, [&](int nth) {
         const auto trial=dir/"bulk-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
         {auto s=ImportStore::open(trial,"test");verify(s);if(!saved(s))apply(s);check(saved(s),"Failed bulk date save retries successfully");verify(s);}
-        if(!fired)break;++positions;
-    }
+        return fired;
+    });
     check(positions>0 && positions<1999,"Bulk date fault sweep completed");
     for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
         const auto trial=dir/"bulk-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
@@ -2278,12 +2272,11 @@ void decision_batch_faults(const std::filesystem::path& dir) {
         verify(s,false);
     }
     const auto verify_saved=[&](ImportStore& s){const auto done=saved(s);verify(s,done);check((s.action_head()->id=="follow")==done,"Undo publication is atomic with decisions");};
-    int positions=0;
-    for(int nth=1;nth<2000;++nth){const auto trial=dir/"decisions-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
-        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(const std::exception&){}fired=fault_vfs::fired;fault_vfs::disarm();}
+    const int positions = fault_vfs::sweep(2000, [&](int nth) {const auto trial=dir/"decisions-trial";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);bool fired;
+        {auto s=ImportStore::open(trial,"test");fault_vfs::arm(nth,nth%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{apply(s);}catch(...){if(!fault_vfs::fired)throw;}fired=fault_vfs::fired;fault_vfs::disarm();}
         {auto s=ImportStore::open(trial,"test");verify_saved(s);apply(s);check(saved(s),"Decision batch retry saves once");apply(s);verify_saved(s);s.undo_action("undo",s.preview_undo("follow",s.action_token()));verify(s,false);}
-        if(!fired)break;++positions;
-    }
+        return fired;
+    });
     check(positions>0 && positions<1999,"Decision batch fault sweep completed");
     for(const auto phase:{storage::ImportPhase::before_commit,storage::ImportPhase::after_commit}){
         const auto trial=dir/"decisions-crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
