@@ -10,6 +10,11 @@ wait for an explicit **Go** before implementation. Launch the local
 rules-enabled Release build with `./build/SpentIt`. See the README and
 [building](doc/building.md).
 
+**Releases.** When the owner requests a release or hotfix, start with
+[Releasing SpentIt](doc/releasing.md). Follow the documented release process,
+including platform coordination, signing, notarization, checksum verification
+and publication approval.
+
 ## Discover the project before changing it
 
 1. Read this file and [doc/status.md](doc/status.md).
