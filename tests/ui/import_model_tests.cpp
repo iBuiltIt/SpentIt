@@ -2205,7 +2205,7 @@ private slots:
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");QVERIFY(QTest::qWaitForWindowExposed(window));
         auto* ledger=root->findChild<QQuickItem*>("durableLedger");QVERIFY(ledger);
-        const auto keys=[&](bool clear){
+        const auto keys=[&](bool clear, int expectedCount){
             QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);
             ledger->forceActiveFocus();
             if(auto* row=visualItem(window->contentItem(),"ledgerRow_0"))row->forceActiveFocus();
@@ -2216,27 +2216,29 @@ private slots:
             QTest::keyClick(window,Qt::Key_A,clear?Qt::ControlModifier|Qt::ShiftModifier:Qt::ControlModifier);
             QTRY_VERIFY_WITH_TIMEOUT(!completed.empty() && !m.busy(),10000);
             QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
+            QCOMPARE(completed.first().at(0).toString(), "select");
+            QCOMPARE(m.state().value("selectionCount").toInt(), expectedCount);
         };
-        keys(false);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),0); // Opening only.
+        keys(false, 0); if (QTest::currentTestFailed()) return; // Opening only.
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-1\nPKeep one\n^\nD2/1/2026\nT-2\nPKeep two\n^\nD3/1/2026\nT-3\nPOther\n^\n")},{"profile","DMY"}});
         const auto batch=selected(m).value("batch").toString();
-        keys(false);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),3);
+        keys(false, 3); if (QTest::currentTestFailed()) return;
         for(const auto& id:m.state().value("selection").toList())QVERIFY(!id.toMap().value("batch").toString().isEmpty());
         auto* search=root->findChild<QQuickItem*>("ledgerSearch");auto* apply=root->findChild<QObject*>("applyFilter");auto* clear=root->findChild<QObject*>("clearFilter");QVERIFY(search && apply && clear);
         search->setProperty("text","Keep");QVERIFY(QMetaObject::invokeMethod(apply,"clicked"));QTRY_VERIFY(!m.busy());
-        keys(false);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),2);
+        keys(false, 2); if (QTest::currentTestFailed()) return;
         QVERIFY(QMetaObject::invokeMethod(clear,"clicked"));QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),2);
         search->setProperty("text","Other");QVERIFY(QMetaObject::invokeMethod(apply,"clicked"));QTRY_VERIFY(!m.busy());
-        keys(true);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),0);
+        keys(true, 0); if (QTest::currentTestFailed()) return;
         QVERIFY(QMetaObject::invokeMethod(clear,"clicked"));QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),0);
         search->setProperty("text","No matches");QVERIFY(QMetaObject::invokeMethod(apply,"clicked"));QTRY_VERIFY(!m.busy());
-        keys(false);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),0);
+        keys(false, 0); if (QTest::currentTestFailed()) return;
         QVERIFY(QMetaObject::invokeMethod(clear,"clicked"));QTRY_VERIFY(!m.busy());
         run(m,"inspect",{{"batch",batch},{"ordinal",0}});
         auto* payee=root->findChild<QQuickItem*>("durablePayee");QVERIFY(payee);
         payee->setProperty("text","Unsaved name");QVERIFY(QMetaObject::invokeMethod(payee,"textEdited"));QVERIFY(root->property("dirty").toBool());
-        keys(false);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),3);
-        keys(true);QTRY_VERIFY(!m.busy());QCOMPARE(m.state().value("selectionCount").toInt(),0);
+        keys(false, 3); if (QTest::currentTestFailed()) return;
+        keys(true, 0); if (QTest::currentTestFailed()) return;
         QCOMPARE(payee->property("text").toString(),"Unsaved name");QVERIFY(root->property("dirty").toBool());QCOMPARE(selected(m).value("ordinal").toInt(),0);
         auto* unsaved=root->findChild<QObject*>("unsavedDialog");QVERIFY(unsaved);QVERIFY(!unsaved->property("visible").toBool());
         payee->forceActiveFocus();QTest::keyClick(window,Qt::Key_A,Qt::ControlModifier);
@@ -2248,8 +2250,22 @@ private slots:
         QTest::keyClick(window,Qt::Key_A,Qt::ControlModifier);QCOMPARE(m.state().value("selectionCount").toInt(),0);
         QVERIFY(QMetaObject::invokeMethod(unsaved,"close"));QTRY_VERIFY(!unsaved->property("visible").toBool());QVERIFY(QMetaObject::invokeMethod(root,"discardEditor",Q_ARG(QVariant,QVariant())));
         QTRY_VERIFY_WITH_TIMEOUT(!m.busy() && !root->property("dirty").toBool(),30000);
-        payee->setProperty("text","Saved name");QVERIFY(QMetaObject::invokeMethod(payee,"textEdited"));QVERIFY(QMetaObject::invokeMethod(root,"saveEditor"));QTRY_VERIFY(!m.busy());QVERIFY(m.state().value("canUndoEdit").toBool());
-        keys(false);keys(true);QVERIFY(m.state().value("canUndoEdit").toBool());run(m,"undo_edit");QCOMPARE(selected(m).value("draft").toMap().value("payee").toString(),"Keep one");run(m,"close");
+        payee->forceActiveFocus();
+        QTRY_VERIFY(payee->hasActiveFocus());
+        payee->setProperty("text","Saved name");
+        QVERIFY(QMetaObject::invokeMethod(payee,"textEdited"));
+        QVERIFY(QMetaObject::invokeMethod(root,"saveEditor"));
+        QTRY_VERIFY(!m.busy());
+        QVERIFY(m.state().value("canUndoEdit").toBool());
+        // Save restores editor focus after the model becomes idle. Let that
+        // finish before moving focus to the ledger for the next shortcut.
+        QTRY_VERIFY(payee->hasActiveFocus());
+        keys(false, 3); if (QTest::currentTestFailed()) return;
+        keys(true, 0); if (QTest::currentTestFailed()) return;
+        QVERIFY(m.state().value("canUndoEdit").toBool());
+        run(m,"undo_edit");
+        QCOMPARE(selected(m).value("draft").toMap().value("payee").toString(),"Keep one");
+        run(m,"close");
     }
     void largeSelection() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
