@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-122 is complete. The next entry is MAN-123.
+Manual work through MAN-122 is complete. The next entry is MAN-124.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -13,12 +13,20 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 - Distinguish text already updated from outstanding text, screenshots, captions,
   examples, and cross-references. Merge overlapping work so pictures are
   recaptured once against the final UI.
-- Keep stable entry IDs. The next entry is MAN-123. Remove an entry from this
+- Keep stable entry IDs. The next entry is MAN-124. Remove an entry from this
   log once the affected content and pictures are in bundled Help.
 - Follow [Help contract](help.md). Use synthetic examples.
   Preserve topic and section identifiers. Never use private records.
 
 ## Open items
+
+### MAN-123 — Mac update checks (2026-12-19)
+
+In [Check for updates](../manual/backup-recovery.md#check-for-updates),
+explain the one-time manual install from 1.0.4 or 1.0.5 and the difference
+between a rejected update and a check that could not finish. Follow the
+[update contract](updates.md). Text is pending. The Settings controls and
+picture are unchanged.
 
 ## Recapturing pictures
 

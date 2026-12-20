@@ -1,6 +1,8 @@
 #include "update_check.hpp"
 
 #include <QFile>
+#include <QFileInfo>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -47,6 +49,7 @@ private slots:
     void checksumFileMustMatchTheInstaller();
     void downloadAddressesStayOnTheRelease();
     void helpersWaitForSpentItToQuit();
+    void macAssessmentOutcomes();
     void shellHelpersParse();
     void macBundleMustBeARealCopy();
     void fileHashMatchesKnownBytes();
@@ -167,7 +170,10 @@ void UpdateCheckTests::helpersWaitForSpentItToQuit() {
     QVERIFY(mac.contains(QStringLiteral("kill -0")));
     QVERIFY(mac.contains(developerIdRequirement()));
     QVERIFY(mac.contains(QStringLiteral("codesign --verify --strict")));
-    QVERIFY(mac.contains(QStringLiteral("spctl --assess --type execute")));
+    QVERIFY(mac.contains(QStringLiteral("/usr/sbin/spctl --assess --type execute \"$newapp\"")));
+#ifdef Q_OS_MACOS
+    QVERIFY(QFileInfo(QStringLiteral("/usr/sbin/spctl")).isExecutable());
+#endif
     QVERIFY(mac.contains(QStringLiteral("/usr/bin/hdiutil attach")));
     QVERIFY(!mac.contains(QStringLiteral("--no-launch")));
     const auto windows = helperScript(UpdatePlatform::Windows);
@@ -178,6 +184,35 @@ void UpdateCheckTests::helpersWaitForSpentItToQuit() {
     QVERIFY(linux.contains(QStringLiteral("kill -0")));
     QVERIFY(linux.contains(QStringLiteral("sh \"$installer\" --no-launch")));
     QVERIFY(linux.contains(QStringLiteral("/.local/opt/SpentIt/SpentIt")));
+}
+
+void UpdateCheckTests::macAssessmentOutcomes() {
+#ifdef Q_OS_UNIX
+    // Exercise the generated shell branch without mounting an image or replacing an app.
+    const auto mac = helperScript(UpdatePlatform::macOS);
+    const auto start = mac.indexOf(QStringLiteral("/usr/sbin/spctl "));
+    const auto end = mac.indexOf(QStringLiteral("parent=$("));
+    QVERIFY(start >= 0 && end > start);
+    auto check = mac.mid(start, end - start);
+    check.replace(QStringLiteral("/usr/sbin/spctl"), QStringLiteral("assess"));
+    const auto script = QStringLiteral(
+        "set -eu\n"
+        "newapp='Test Folder/SpentIt.app'\n"
+        "assess() { return \"$result\"; }\n"
+        "fail() { echo \"$1\"; exit 1; }\n"
+        "result=$1\n") + check + QStringLiteral("echo proceed\n");
+    for (int result : {0, 1, 2, 3, 4, 126, 127}) {
+        QProcess process;
+        process.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), script, QStringLiteral("test"), QString::number(result)});
+        QVERIFY(process.waitForFinished());
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(process.exitCode(), result == 0 ? 0 : 1);
+        const auto output = process.readAllStandardOutput().trimmed();
+        if (result == 0) QCOMPARE(output, QByteArray("proceed"));
+        else if (result == 3) QVERIFY(output.startsWith("macOS rejected"));
+        else QVERIFY(output.startsWith("SpentIt could not check"));
+    }
+#endif
 }
 
 void UpdateCheckTests::shellHelpersParse() {

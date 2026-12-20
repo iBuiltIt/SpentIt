@@ -54,7 +54,11 @@ After the file has closed, a helper waits until SpentIt has exited.
 
 * **Mac.** The helper opens the disk image, requires the app to be signed by
   `Developer ID Application: Stefan Wessels (G9HR7CMPD5)`, and requires macOS
-  to accept it. It then replaces the SpentIt that was running and opens it.
+  to accept it. It runs `/usr/sbin/spctl --assess --type execute` on the
+  mounted app. Only exit status 0 allows replacement. Status 3 means macOS
+  rejected the app. Any other failure means the check could not finish.
+  Both failures leave the installed copy in place and try to reopen it.
+  On success the helper replaces the SpentIt that was running and opens it.
   An app launched from the disk image, or from App Translocation, is not
   replaced. Copy it to the Applications folder and check again from that copy.
 * **Windows.** The helper runs the setup program silently. The setup program
@@ -63,6 +67,13 @@ After the file has closed, a helper waits until SpentIt has exited.
 * **Linux.** The helper runs `sh SpentIt-<version>-linux-x64-setup.run
   --no-launch`, then opens `~/.local/opt/SpentIt/SpentIt`. The helper is
   outside that folder because the installer removes it.
+
+The Mac helper in 1.0.4 and 1.0.5 looks for `spctl` in the wrong directory.
+It can report a rejection without running the check. To upgrade from either
+version, quit SpentIt, download the Mac disk image from
+[GitHub Releases](https://github.com/iBuiltIt/SpentIt/releases), and copy
+SpentIt to Applications. Open that copy. Versions starting with 1.0.6 use
+the corrected path for subsequent updates.
 
 The checksum confirms the download matches the release. It does not prove the
 release was signed by an offline key. macOS still requires the Developer ID
