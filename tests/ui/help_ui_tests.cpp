@@ -1,6 +1,6 @@
 #include "help/help_catalog.hpp"
 #include "import_model.hpp"
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <QColor>
 #include <QClipboard>
 #include <QSignalSpy>
@@ -30,7 +30,7 @@
 #include <QTextFragment>
 #include <QTextLayout>
 #include <QWindow>
-using namespace spentit;
+using namespace ispentit;
 #ifdef Q_OS_MACOS
 bool triggerNativeAbout();
 bool nativeSettingsInApplicationMenu(bool* enabled);
@@ -48,7 +48,7 @@ class HelpUiTests : public QObject {
         explicit Session(HelpCatalog* catalog) : model(storage::document_gateway()) {
             engine.rootContext()->setContextProperty("workflow", &model);
             if (catalog) engine.rootContext()->setContextProperty("helpCatalog", catalog);
-            engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+            engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
             if (!engine.rootObjects().isEmpty()) {
                 root = engine.rootObjects().first();
                 window = qobject_cast<QQuickWindow*>(root);
@@ -151,8 +151,8 @@ class HelpUiTests : public QObject {
     }
 private slots:
     void initTestCase() {
-        applySpentItControlsStyle();
-        QCoreApplication::setOrganizationName("SpentItTests");
+        applyISpentItControlsStyle();
+        QCoreApplication::setOrganizationName("iSpentItTests");
         QCoreApplication::setApplicationName("HelpUi");
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
@@ -171,7 +171,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QGuiApplication::styleHints()->setColorScheme(originalScheme); });
         if (dark && QGuiApplication::platformName() == "offscreen")
             QSKIP("Dark appearance requires the native platform.");
-        QSettings().setValue("datasetPath", settings.filePath("missing.spentit"));
+        QSettings().setValue("datasetPath", settings.filePath("missing.ispentit"));
         Session session(nullptr);
         QVERIFY(session.root);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -202,7 +202,7 @@ private slots:
         QVERIFY(click(about, "copyVersionInformation"));
         QCOMPARE(QGuiApplication::clipboard()->text(), info->versionInformation());
         QVERIFY(!info->versionInformation().contains(settings.path()));
-        const auto captureBase = qEnvironmentVariable("SPENTIT_ABOUT_CAPTURE");
+        const auto captureBase = qEnvironmentVariable("ISPENTIT_ABOUT_CAPTURE");
         const auto capture = captureBase.isEmpty() ? QString() : captureBase + (dark ? "-dark" : "-light");
         if (!capture.isEmpty()) {
             QTest::qWait(150);
@@ -223,8 +223,8 @@ private slots:
         QVERIFY(termsText);
         const auto terms = termsText->property("text").toString();
         QVERIFY(terms.contains("© 2026 Stefan Wessels"));
-        QVERIFY(terms.contains("SpentIt is released under the Unlicense."));
-        QVERIFY(terms.contains("You may use, copy, modify, sell, and redistribute SpentIt for any purpose."));
+        QVERIFY(terms.contains("iSpentIt is released under the Unlicense."));
+        QVERIFY(terms.contains("You may use, copy, modify, sell, and redistribute iSpentIt for any purpose."));
         QVERIFY(terms.contains("Third-party software is covered by its own licenses"));
         QVERIFY(termsText->property("readOnly").toBool());
         if (!capture.isEmpty()) {
@@ -367,8 +367,8 @@ private slots:
         if (dark && QGuiApplication::platformName() == "offscreen")
             QSKIP("The offscreen platform does not implement color-scheme overrides; dark cases run natively.");
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
-        QSettings().setValue("datasetPath", settings.filePath("keyboard-missing.spentit"));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
+        QSettings().setValue("datasetPath", settings.filePath("keyboard-missing.ispentit"));
         Session session(&catalog);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         // Opening is setup; every interaction inside Help below uses keys only.
@@ -448,7 +448,7 @@ private slots:
         const auto bottom = flick->property("contentY").toDouble();
         QTest::keyClick(help, Qt::Key_PageUp);
         QVERIFY(flick->property("contentY").toDouble() < bottom);
-        const auto captureDir = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+        const auto captureDir = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
         if (!captureDir.isEmpty()) {
             QTest::qWait(100);
             QVERIFY(help->grabWindow().save(QDir(captureDir).filePath(QString("keyboard-table-%1-%2.png").arg(dark ? "dark" : "light").arg(width))));
@@ -496,7 +496,7 @@ private slots:
         QTRY_VERIFY(!picture->isVisible());
         QTRY_COMPARE(focusName(help), QString("helpArticle"));
         QVERIFY(QTest::qWaitForWindowActive(help));
-        const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+        const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
         if (!output.isEmpty()) {
             QTest::qWait(100);
             QVERIFY(help->grabWindow().save(QDir(output).filePath(QString("keyboard-%1-%2.png").arg(dark ? "dark" : "light").arg(width))));
@@ -513,8 +513,8 @@ private slots:
     void keyboardContextAndModal() {
         QFETCH(bool, reports);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
-        QSettings().setValue("datasetPath", settings.filePath("keyboard-missing.spentit"));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
+        QSettings().setValue("datasetPath", settings.filePath("keyboard-missing.ispentit"));
         Session session(&catalog);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         session.window->requestActivate();
@@ -580,7 +580,7 @@ private slots:
     }
     void sampleViewerBeforeAFileIsOpen() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -677,7 +677,7 @@ private slots:
     }
     void introductionBeforeAFileIsOpen() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         QVERIFY(!catalog.sample());
         QVERIFY(catalog.banner().isEmpty());
         Session session(&catalog);
@@ -775,7 +775,7 @@ private slots:
         QFETCH(QString, section);
         QFETCH(QString, sectionTitle);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -796,9 +796,9 @@ private slots:
         int images = 0;
         QVERIFY(QMetaObject::invokeMethod(&catalog, "imageCount", Q_RETURN_ARG(int, images), Q_ARG(QObject*, quick)));
         QCOMPARE(images, pictures.size());
-        if (qEnvironmentVariableIsSet("SPENTIT_GUIDE_READING_CAPTURE")) {
+        if (qEnvironmentVariableIsSet("ISPENTIT_GUIDE_READING_CAPTURE")) {
             QTest::qWait(150);
-            QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_GUIDE_READING_CAPTURE")));
+            QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_GUIDE_READING_CAPTURE")));
         }
         QTRY_VERIFY2(quick->textDocument()->idealWidth() <= article->property("width").toDouble() + 1,
                      qPrintable(QString("Document width %1 exceeds article %2").arg(quick->textDocument()->idealWidth()).arg(article->property("width").toDouble())));
@@ -836,25 +836,25 @@ private slots:
             QTRY_VERIFY(!picture->isVisible());
             QCOMPARE(flick->property("contentY").toDouble(), before);
         }
-        if (qEnvironmentVariableIsSet("SPENTIT_GUIDE_READING_CAPTURE")) {
+        if (qEnvironmentVariableIsSet("ISPENTIT_GUIDE_READING_CAPTURE")) {
             QTest::qWait(150);
-            QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_GUIDE_READING_CAPTURE") + ".images.png"));
+            QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_GUIDE_READING_CAPTURE") + ".images.png"));
         }
         if (topic == "search-examples") {
             QVERIFY(QMetaObject::invokeMethod(help, "followLink", Q_ARG(QVariant, QVariant("help:search-examples#common-pattern-pieces"))));
             QTRY_COMPARE(help->property("currentSection").toString(), QString("Common pattern pieces"));
             QVERIFY(quick->textDocument()->toPlainText().contains("SHOP[ -]123"));
-            if (qEnvironmentVariableIsSet("SPENTIT_GUIDE_READING_CAPTURE")) {
+            if (qEnvironmentVariableIsSet("ISPENTIT_GUIDE_READING_CAPTURE")) {
                 QTest::qWait(150);
-                QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_GUIDE_READING_CAPTURE") + ".regex.png"));
+                QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_GUIDE_READING_CAPTURE") + ".regex.png"));
             }
         }
         if (topic == "accept-transactions") {
             QVERIFY(QMetaObject::invokeMethod(help, "followLink", Q_ARG(QVariant, QVariant("help:accept-transactions#choose-the-action-you-mean"))));
             QTRY_COMPARE(help->property("currentSection").toString(), QString("Choose the action you mean"));
-            if (qEnvironmentVariableIsSet("SPENTIT_GUIDE_READING_CAPTURE")) {
+            if (qEnvironmentVariableIsSet("ISPENTIT_GUIDE_READING_CAPTURE")) {
                 QTest::qWait(150);
-                QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_GUIDE_READING_CAPTURE") + ".table.png"));
+                QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_GUIDE_READING_CAPTURE") + ".table.png"));
             }
         }
         help->resize(500, 680);
@@ -868,9 +868,9 @@ private slots:
             QVERIFY(QMetaObject::invokeMethod(help, "followLink", Q_ARG(QVariant, QVariant("help:search-examples#common-pattern-pieces"))));
         }
         QTRY_VERIFY(quick->textDocument()->idealWidth() <= article->property("width").toDouble() + 1);
-        if (qEnvironmentVariableIsSet("SPENTIT_GUIDE_READING_CAPTURE")) {
+        if (qEnvironmentVariableIsSet("ISPENTIT_GUIDE_READING_CAPTURE")) {
             QTest::qWait(150);
-            QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_GUIDE_READING_CAPTURE") + ".narrow.png"));
+            QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_GUIDE_READING_CAPTURE") + ".narrow.png"));
         }
         QVERIFY(QMetaObject::invokeMethod(help, "previousTopic"));
         QCOMPARE(help->property("topicId").toString(), order.at(topicIndex - 1));
@@ -909,7 +909,7 @@ private slots:
         QFETCH(QString, section);
         QFETCH(QString, heading);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -991,7 +991,7 @@ private slots:
     void articleVisibleAfterEnlargedPicture() {
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -1048,7 +1048,7 @@ private slots:
             for (int y = 0; y < band.height(); ++y)
                 for (int x = 0; x < band.width(); ++x)
                     if (qGray(band.pixel(x, y)) < 128) ++ink;
-            if (ink <= 40) band.save("/tmp/spentit-help-missing-title.png");
+            if (ink <= 40) band.save("/tmp/ispentit-help-missing-title.png");
             QVERIFY2(ink > 40, qPrintable(QString("%1 is not drawn (%2 dark pixels)").arg(title).arg(ink)));
         };
         auto openPicture = [&](const QString& fileName) {
@@ -1107,7 +1107,7 @@ private slots:
     void longChapterScrollRendering() {
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
@@ -1158,7 +1158,7 @@ private slots:
             }
             const double fraction = double(changed)/(actual.width()*actual.height());
             if (fraction > 0.005) {
-                expected.save("/tmp/spentit-scroll-before.png"); actual.save("/tmp/spentit-scroll-after.png");
+                expected.save("/tmp/ispentit-scroll-before.png"); actual.save("/tmp/ispentit-scroll-after.png");
             }
             // Permit minor glyph raster changes, but not missing paragraphs.
             QVERIFY2(fraction <= 0.005, qPrintable(QString("%1% article pixels changed").arg(fraction*100)));
@@ -1212,12 +1212,12 @@ private slots:
     void continuousManualWalkthrough() {
         QFETCH(bool, alternateFormat);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 1000);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
-        const auto path = session.path("Household.spentit");
+        const auto path = session.path("Household.ispentit");
         auto amount = [&](QString value) {
             if (alternateFormat) value.replace(',', QChar(1)).replace('.', ',').replace(QChar(1), '.');
             return value;
@@ -1264,7 +1264,7 @@ private slots:
             return nullptr;
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(
@@ -1420,7 +1420,7 @@ private slots:
         QCOMPARE(totals(), (QVariantList{amount("56.18"), amount("70.00")}));
         mouse("navigationBack");
         QTRY_COMPARE(workspace->property("mode").toString(), QString("result"));
-        const auto backup = session.path("Household-backup.spentit");
+        const auto backup = session.path("Household-backup.ispentit");
         QVERIFY(QMetaObject::invokeMethod(object(session.root, "fileCloseDataset"), "triggered"));
         wait(session.model);
         QVERIFY(QFile::copy(path, backup));
@@ -1440,17 +1440,17 @@ private slots:
     }
     void createOpenChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
-        QTemporaryDir guide("/tmp/SpentIt-guide-XXXXXX");
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
+        QTemporaryDir guide("/tmp/iSpentIt-guide-XXXXXX");
         QVERIFY(guide.isValid());
-        const auto path = guide.filePath("Household.spentit");
+        const auto path = guide.filePath("Household.ispentit");
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1100, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -1499,13 +1499,13 @@ private slots:
     }
     void accountsChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false}, {"name", "Chequing"}, {"currency", "CAD"}});
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false}, {"name", "Chequing"}, {"currency", "CAD"}});
         auto mouse = [&](const QString& name, Qt::MouseButton button = Qt::LeftButton) {
             auto* item = qobject_cast<QQuickItem*>(object(session.root, name));
             QVERIFY2(item, qPrintable(name));
@@ -1515,7 +1515,7 @@ private slots:
                              item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint());
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -1583,7 +1583,7 @@ private slots:
         mouse("undoAccountCommand");
         wait(session.model);
         QCOMPARE(session.model.state().value("currency").toString(), QString("CAD"));
-        run(session.model,"close");run(session.model,"open",{{"path",session.path("Household.spentit")}});run(session.model,"select_account",{{"id","1"}});
+        run(session.model,"close");run(session.model,"open",{{"path",session.path("Household.ispentit")}});run(session.model,"select_account",{{"id","1"}});
         mouse("accountNavigation", Qt::RightButton);
         mouse("archiveAccount");
         wait(session.model);
@@ -1611,13 +1611,13 @@ private slots:
     }
     void importChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Chequing"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "1,000.00"}});
         auto mouse = [&](const QString& name, Qt::MouseButton button = Qt::LeftButton) {
@@ -1629,7 +1629,7 @@ private slots:
                 item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint());
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -1703,7 +1703,7 @@ private slots:
         mouse("confirmActionUndo"); wait(session.model);
         QCOMPARE(session.model.state().value("balance").toString(), QString("-36.18"));
         run(session.model, "close");
-        run(session.model, "open", {{"path", session.path("Household.spentit")}});
+        run(session.model, "open", {{"path", session.path("Household.ispentit")}});
         run(session.model, "select_account", {{"id", "2"}});
         mouse("reviewNavigation");
         wait(session.model);
@@ -1737,7 +1737,7 @@ private slots:
         QCOMPARE(session.model.rowRecord(0).value("payee").toString(), QString("Payment received"));
         QCOMPARE(session.model.state().value("linkedRows").toMap().size(), 2);
         run(session.model, "close");
-        run(session.model, "open", {{"path", session.path("Household.spentit")}});
+        run(session.model, "open", {{"path", session.path("Household.ispentit")}});
         run(session.model, "select_account", {{"id", "2"}});
         mouse("reviewNavigation");
         mouse("chooseImportUndo");
@@ -1758,13 +1758,13 @@ private slots:
     }
     void transactionsChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         auto mouse = [&](const QString& name, Qt::KeyboardModifiers modifiers = Qt::NoModifier, bool twice = false) {
@@ -1778,7 +1778,7 @@ private slots:
             wait(session.model);
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -1839,12 +1839,12 @@ private slots:
     }
     void searchExamplesWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         QFile source(session.path("card.qif")); QVERIFY(source.open(QIODevice::WriteOnly));
@@ -1885,15 +1885,15 @@ private slots:
     }
     void recoveryChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        const auto original = session.path("Household.spentit");
-        const auto backup = session.path("Household-backup-2026-02-28.spentit");
-        const auto recovered = session.path("Household-recovered.spentit");
+        const auto original = session.path("Household.ispentit");
+        const auto backup = session.path("Household-backup-2026-02-28.ispentit");
+        const auto recovered = session.path("Household-recovered.ispentit");
         const ObserveAutomaticReviewDefault observeDefaults;
         run(session.model, "create", {{"path", original}, {"protected", true},
             {"password", "synthetic-guide-password"}, {"confirmation", "synthetic-guide-password"},
@@ -1962,7 +1962,7 @@ private slots:
             QVERIFY(format->setProperty("currentIndex", 6));
             QVERIFY(edit(session.root, "fileCustomDateFormat", "DD.MM.YYYY"));
             QVERIFY(object(session.root, "saveDateFormat")->property("enabled").toBool());
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (!output.isEmpty()) {
                 auto* scroll = settingsView->property("contentItem").value<QQuickItem*>();
                 QVERIFY(scroll);
@@ -2027,13 +2027,13 @@ private slots:
     }
     void reportsChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         auto* workspace = qobject_cast<QQuickItem*>(object(session.root, "reportsWorkspace")); QVERIFY(workspace);
@@ -2061,7 +2061,7 @@ private slots:
         auto mouse = [&](const QString& name) { mouseItem(qobject_cast<QQuickItem*>(object(session.root, name))); };
         auto textClick = [&](const QString& text, bool twice = false) { mouseItem(byText(workspace, text), twice); };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(200);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2297,13 +2297,13 @@ private slots:
     }
     void acceptanceChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        const auto path = session.path("Household.spentit");
+        const auto path = session.path("Household.ispentit");
         run(session.model, "create", {{"path", path}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
@@ -2317,7 +2317,7 @@ private slots:
             wait(session.model);
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(180);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2381,13 +2381,13 @@ private slots:
 
     void rulesChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         run(session.model, "create_account", {{"id", "2"}, {"name", "Chequing"}, {"currency", "CAD"}, {"date", "2026-01-01"}});
@@ -2404,7 +2404,7 @@ private slots:
         };
         auto mainClick = [&](const QString& name) { mouse(session.root, session.window, name); };
         auto capture = [&](QQuickWindow* window, const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if(output.isEmpty()) return;
             QTest::qWait(180);
             QVERIFY(window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2465,12 +2465,12 @@ private slots:
     }
     void categoriesChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         run(session.model, "create_account", {{"id", "2"}, {"name", "Chequing"}, {"currency", "CAD"}, {"date", "2026-01-01"}});
@@ -2486,7 +2486,7 @@ private slots:
             wait(session.model);
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if(output.isEmpty())return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2592,12 +2592,12 @@ private slots:
     }
     void editingChapterWalkthrough() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         auto mouse = [&](const QString& name) {
@@ -2609,7 +2609,7 @@ private slots:
             wait(session.model);
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2740,13 +2740,13 @@ private slots:
     void reviewChapterWalkthrough() {
         QFETCH(bool, difference);
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1440, 900);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-        run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false},
+        run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false},
             {"name", difference ? "Chequing" : "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
         run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
         auto mouse = [&](const QString& name) {
@@ -2758,7 +2758,7 @@ private slots:
             wait(session.model);
         };
         auto capture = [&](const QString& name) {
-            const auto output = qEnvironmentVariable("SPENTIT_GUIDE_CAPTURE");
+            const auto output = qEnvironmentVariable("ISPENTIT_GUIDE_CAPTURE");
             if (output.isEmpty()) return;
             QTest::qWait(150);
             QVERIFY(session.window->grabWindow().save(QDir(output).filePath(name + ".png")));
@@ -2781,7 +2781,7 @@ private slots:
             // The chapter pair has one earlier import, so Merge keeps it without asking.
             // This picture needs two new copies from the same later import, which still asks.
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("keep-picture.spentit")}, {"protected", false},
+            run(session.model, "create", {{"path", session.path("keep-picture.ispentit")}, {"protected", false},
                 {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
             import("!Type:CCard\nD2026-01-15\nT-42.18\nPMarket statement\n^\n", "1");
@@ -2822,7 +2822,7 @@ private slots:
             QVERIFY(QMetaObject::invokeMethod(keep, "reject"));
             QTRY_VERIFY(!keep->property("visible").toBool());
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("Household.spentit")}, {"protected", false}, {"overwrite", true},
+            run(session.model, "create", {{"path", session.path("Household.ispentit")}, {"protected", false}, {"overwrite", true},
                 {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
             import("!Type:CCard\nD2026-01-15\nT-42.18\nPMarket\n^\nD2026-01-20\nT6.00\nPMarket refund\n^\n", "1");
@@ -2862,7 +2862,7 @@ private slots:
             QCOMPARE(session.model.state().value("balance").toString(), QString("963.82"));
 
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("rejected-payment.spentit")},
+            run(session.model, "create", {{"path", session.path("rejected-payment.ispentit")},
                 {"protected", false}, {"name", "Chequing"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "create_account", {{"id", "2"}, {"name", "Credit card"},
                 {"currency", "CAD"}, {"date", "2026-01-01"}});
@@ -2900,7 +2900,7 @@ private slots:
             QCOMPARE(session.model.state().value("reviewCount").toInt(), waitingQuestions);
 
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("pending-picture.spentit")},
+            run(session.model, "create", {{"path", session.path("pending-picture.ispentit")},
                 {"protected", false}, {"name", "Chequing"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "create_account", {{"id", "2"}, {"name", "Savings"},
                 {"currency", "CAD"}, {"date", "2026-01-01"}});
@@ -2919,7 +2919,7 @@ private slots:
             session.window->resize(chapterSize);
 
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("waiting-picture.spentit")},
+            run(session.model, "create", {{"path", session.path("waiting-picture.ispentit")},
                 {"protected", false}, {"name", "Chequing"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "create_account", {{"id", "2"}, {"name", "Savings"},
                 {"currency", "CAD"}, {"date", "2026-01-01"}});
@@ -2945,7 +2945,7 @@ private slots:
 
             // Show an automatic result on an already accepted purchase.
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("automatic-picture.spentit")}, {"protected", false},
+            run(session.model, "create", {{"path", session.path("automatic-picture.ispentit")}, {"protected", false},
                 {"name", "Credit card"}, {"currency", "CAD"}, {"defaultCategories", false}});
             run(session.model, "correct_opening", {{"date", "2026-01-01"}, {"amount", "0.00"}});
             run(session.model, "automatic_review_settings", {{"kind", "merge"}, {"enabled", true}});
@@ -2969,7 +2969,7 @@ private slots:
             capture("review-accept-marks");
 
             run(session.model, "close");
-            run(session.model, "create", {{"path", session.path("import-problems.spentit")}, {"protected", false},
+            run(session.model, "create", {{"path", session.path("import-problems.ispentit")}, {"protected", false},
                 {"name", "Chequing"}, {"currency", "CAD"}, {"defaultCategories", false}});
             import("!Type:Bank\nD2026-02-01\nT-18.50\nPGarden shop\nGarden shop\n^\n"
                    "D2026-02-30\nT-12.00\nPCoffee shop\n^\n"
@@ -3009,7 +3009,7 @@ private slots:
     }
     void contextHelpPreservesWorkspaceAndEditor() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(session.window);
         session.window->resize(1280, 900);
@@ -3089,9 +3089,9 @@ private slots:
         QVERIFY(dialog->property("visible").toBool());
         QVERIFY(session.root->property("dirty").toBool());
         QCOMPARE(session.model.state(), before);
-        if (qEnvironmentVariableIsSet("SPENTIT_CONTEXT_CAPTURE")) {
-            QVERIFY(session.window->grabWindow().save(qEnvironmentVariable("SPENTIT_CONTEXT_CAPTURE") + "/unsaved.png"));
-            QVERIFY(help->grabWindow().save(qEnvironmentVariable("SPENTIT_CONTEXT_CAPTURE") + "/help.png"));
+        if (qEnvironmentVariableIsSet("ISPENTIT_CONTEXT_CAPTURE")) {
+            QVERIFY(session.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_CONTEXT_CAPTURE") + "/unsaved.png"));
+            QVERIFY(help->grabWindow().save(qEnvironmentVariable("ISPENTIT_CONTEXT_CAPTURE") + "/help.png"));
         }
         QVERIFY(QMetaObject::invokeMethod(help, "dismiss"));
         mouse(session.root, "guardStay");
@@ -3099,7 +3099,7 @@ private slots:
     }
     void contextHelpPreservesCategoryDraft() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         createDocument(session, "Category draft Help");
         QVERIFY(click(session.root, "categoryNavigation")); wait(session.model);
@@ -3153,7 +3153,7 @@ private slots:
     }
     void contextHelpDialogAndErrorActions() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         createDocument(session, "Context dialogs");
         auto mouse = [&](const QString& name) {
@@ -3227,7 +3227,7 @@ private slots:
         QTRY_VERIFY(!explanation->property("visible").toBool());
         run(session.model, "close");
         // A status error with no explanation has Status, and no Help button.
-        QVERIFY(edit(session.root, "datasetPath", session.path("missing-file.spentit")));
+        QVERIFY(edit(session.root, "datasetPath", session.path("missing-file.ispentit")));
         QTRY_VERIFY(!session.model.busy() && !session.model.error().isEmpty());
         QVERIFY(session.model.statusExplanation(session.model.error()).isEmpty());
         auto* welcomeHelp = object(session.root, "welcomeErrorHelp"); QVERIFY(welcomeHelp);
@@ -3236,7 +3236,7 @@ private slots:
     }
     void helpBesideRulesDialog() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
         Session session(&catalog);
         createDocument(session, "Help beside rules");
         QVERIFY(click(session.root, "rulesNavigation"));
@@ -3308,7 +3308,7 @@ private slots:
     }
     void helpAlreadyOpenWhenRulesDialogAppears() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
         Session session(&catalog);
         createDocument(session, "Help then rules dialog");
         auto* help = openHelp(session.root);
@@ -3332,7 +3332,7 @@ private slots:
     }
     void helpBesideReportsDialog() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
         Session session(&catalog);
         createDocument(session, "Help beside reports");
         QVERIFY(click(session.root, "reportsNavigation"));
@@ -3355,7 +3355,7 @@ private slots:
     }
     void quitClosesHelpBeforeTheQuestion() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help-manual/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help-manual/manifest.json")));
         Session session(&catalog);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         run(session.model, "create", {{"path", session.path()}, {"protected", false},
@@ -3397,7 +3397,7 @@ private slots:
     }
     void standardCloseKeyClosesHelp() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(":/spentit/help/manifest.json")));
+        QVERIFY(catalog.load(QStringLiteral(":/ispentit/help/manifest.json")));
         Session session(&catalog);
         QVERIFY(QTest::qWaitForWindowExposed(session.window));
         auto* help = openHelp(session.root);

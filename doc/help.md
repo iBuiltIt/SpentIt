@@ -9,7 +9,7 @@ user-visible change in [manual update backlog](manual-update-backlog.md).
 
 ## Behavior
 
-- **SpentIt Help** keeps the reading position. **Help for this screen**, the
+- **iSpentIt Help** keeps the reading position. **Help for this screen**, the
   workspace Help button, and the platform Help shortcut open the current task.
   A visible dialog takes priority.
 - Dialog Help explains the decision and does not accept, reject, or run the
@@ -31,7 +31,7 @@ user-visible change in [manual update backlog](manual-update-backlog.md).
   it restores the previous interaction.
 - Quitting closes Help, including an enlarged picture, before a quit question
   or the close itself. Help opened from that question stays until the next
-  quit attempt. Cancel leaves Help closed. **SpentIt Help** still returns to
+  quit attempt. Cancel leaves Help closed. **iSpentIt Help** still returns to
   the same place.
 - Keyboard use includes Tab through contents and results, article links and
   pictures, and Close Help beside a decision dialog. The platform Close

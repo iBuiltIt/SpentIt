@@ -15,9 +15,9 @@
 #include <vector>
 int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setApplicationName("SpentIt synthetic prototype");
+    QCoreApplication::setApplicationName("iSpentIt synthetic prototype");
     app.setFont(QFont("Helvetica Neue", 13));
-    applySpentItControlsStyle();
+    applyISpentItControlsStyle();
     int count = 100000;
     const auto args = app.arguments();
     if (args.contains("--rows")) {
@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     SheetModel sheet(count);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("sheet", &sheet);
-    engine.load(QUrl("qrc:/spentit/Main.qml"));
+    engine.load(QUrl("qrc:/ispentit/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     if (args.contains("--smoke") || args.contains("--scroll-benchmark")) {
         auto* ready = new QTimer(&app);

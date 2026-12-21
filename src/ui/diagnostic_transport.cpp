@@ -1,5 +1,5 @@
 #include "diagnostic_transport.hpp"
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QTemporaryDir>
@@ -32,7 +32,7 @@ bool DiagnosticTransport::start(){
 #else
         const QString runtimeRoot=QDir::tempPath();
 #endif
-        auto dir=std::make_shared<QTemporaryDir>(runtimeRoot+"/spentit-observe-XXXXXX"); if(!dir->isValid() || !QFile::setPermissions(dir->path(),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner))return; auto* server=new QLocalServer(host_);server->setSocketOptions(QLocalServer::UserAccessOption);server->setMaxPendingConnections(8); endpoint_=dir->path()+"/reader";if(!server->listen(endpoint_))return; auto clients=std::make_shared<int>(0); QObject::connect(server,&QLocalServer::newConnection,host_,[server,dir,clients]{
+        auto dir=std::make_shared<QTemporaryDir>(runtimeRoot+"/ispentit-observe-XXXXXX"); if(!dir->isValid() || !QFile::setPermissions(dir->path(),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner))return; auto* server=new QLocalServer(host_);server->setSocketOptions(QLocalServer::UserAccessOption);server->setMaxPendingConnections(8); endpoint_=dir->path()+"/reader";if(!server->listen(endpoint_))return; auto clients=std::make_shared<int>(0); QObject::connect(server,&QLocalServer::newConnection,host_,[server,dir,clients]{
             while(auto* socket=server->nextPendingConnection()){
                 if(*clients>=8){
                     socket->abort();socket->deleteLater();continue;
@@ -65,7 +65,7 @@ bool DiagnosticTransport::start(){
                     if(!valid){
                         reject();return;
                     }
-                    *answered=true; const auto response=spentit::diagnostics::Collector::instance().json(method=="events"?after:UINT64_MAX); socket->write(response.data(),static_cast<qint64>(response.size()));socket->write("\n");socket->disconnectFromServer();
+                    *answered=true; const auto response=ispentit::diagnostics::Collector::instance().json(method=="events"?after:UINT64_MAX); socket->write(response.data(),static_cast<qint64>(response.size()));socket->write("\n");socket->disconnectFromServer();
                 });
             }
         });ok=true;

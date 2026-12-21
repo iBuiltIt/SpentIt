@@ -1,5 +1,5 @@
 #pragma once
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <filesystem>
 #include <optional>
 #include <stdexcept>
@@ -19,13 +19,13 @@ inline void copy_fixture(const std::filesystem::path& seed,const std::filesystem
 
 // Explicit successful close/reopen for fixtures testing cross-session removal.
 // Moving the connection into an optional releases its lock before reopening.
-inline void close_reopen(spentit::storage::ImportStore& store,
+inline void close_reopen(ispentit::storage::ImportStore& store,
                          const std::filesystem::path& path,std::string_view password) {
     const auto account=store.account().identity;
-    std::optional<spentit::storage::ImportStore> connection{std::move(store)};
+    std::optional<ispentit::storage::ImportStore> connection{std::move(store)};
     connection->certify({});
     connection.reset();
-    store=spentit::storage::ImportStore::open(path,password);
+    store=ispentit::storage::ImportStore::open(path,password);
     store.select_account(account);
 }
 }

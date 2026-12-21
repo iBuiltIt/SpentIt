@@ -4,8 +4,8 @@
 #include <QtConcurrent>
 #include <algorithm>
 
-using namespace spentit;
-using namespace spentit::sheet;
+using namespace ispentit;
+using namespace ispentit::sheet;
 static QString q(const std::string& s) { return QString::fromStdString(s); }
 struct Work { Snapshot rows; View view; QString error, otherCommitted, otherProjected; qint64 ms = 0; };
 SheetModel::SheetModel(int count, QObject* parent) : QAbstractListModel(parent) {

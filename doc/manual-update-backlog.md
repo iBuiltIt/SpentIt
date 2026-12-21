@@ -23,20 +23,20 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 ### MAN-123 — Mac update checks (2026-12-19)
 
 In [Check for updates](../manual/backup-recovery.md#check-for-updates),
-explain the one-time manual install from 1.0.4 or 1.0.5 and the difference
-between a rejected update and a check that could not finish. Follow the
-[update contract](updates.md). Text is pending. The Settings controls and
-picture are unchanged.
+explain the difference between a rejected update and a check that could
+not finish. Follow the [update contract](updates.md). The manual now
+covers the manual install for 1.0.7 on all platforms and shows the renamed
+app in Settings.
 
 ## Recapturing pictures
 
 An owner-authorized pass that changes pictures uses
 [tools/capture_manual_images.py](../tools/capture_manual_images.py). Do not
 write captures straight into `manual/images`. Do not point
-`SPENTIT_GUIDE_CAPTURE` at `manual/images`.
+`ISPENTIT_GUIDE_CAPTURE` at `manual/images`.
 
 1. Rebuild the help UI test so the pictures show the current interface:
-   `cmake --build build/import-ui-rules-release --target spentit_help_ui_tests -j 2`
+   `cmake --build build/import-ui-rules-release --target ispentit_help_ui_tests -j 2`
 2. Run `python3 tools/capture_manual_images.py`. It runs the eleven chapter
    walkthroughs in `tests/ui/help_ui_tests.cpp`, writes pictures to a staging
    directory, and fails if a picture linked from `manual/` is missing or

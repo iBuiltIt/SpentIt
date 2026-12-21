@@ -7,7 +7,7 @@
 #include <QUrl>
 #include <optional>
 
-namespace spentit {
+namespace ispentit {
 
 struct Version {
     unsigned major = 0;
@@ -93,4 +93,4 @@ enum class MacLocation { Ok, FromDiskImage, NotAnApp };
 MacLocation classifyMacBundle(QStringView bundlePath);
 QString macBundlePathFromExecutableDir(QStringView executableDir);
 
-} // namespace spentit
+} // namespace ispentit

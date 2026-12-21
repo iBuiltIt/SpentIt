@@ -10,10 +10,10 @@
 AboutInfo::AboutInfo(QObject* parent) : QObject(parent) {
     Q_INIT_RESOURCE(about_notices);
 }
-QString AboutInfo::version() const { return QStringLiteral(SPENTIT_VERSION); }
-QString AboutInfo::build() const { return QStringLiteral(SPENTIT_BUILD); }
+QString AboutInfo::version() const { return QStringLiteral(ISPENTIT_VERSION); }
+QString AboutInfo::build() const { return QStringLiteral(ISPENTIT_BUILD); }
 QString AboutInfo::versionInformation() const {
-    return QStringLiteral("SpentIt %1\nBuild %2\nQt %3\n%4 (%5)")
+    return QStringLiteral("iSpentIt %1\nBuild %2\nQt %3\n%4 (%5)")
         .arg(version(), build(), QString::fromLatin1(qVersion()),
              QSysInfo::prettyProductName(), QSysInfo::currentCpuArchitecture());
 }
@@ -25,10 +25,10 @@ QByteArray resource(const QString& path) {
 }
 }
 QString AboutInfo::terms() const {
-    return QString::fromUtf8(resource(QStringLiteral(":/spentit/about/terms.txt")));
+    return QString::fromUtf8(resource(QStringLiteral(":/ispentit/about/terms.txt")));
 }
 QVariantList AboutInfo::components() const {
-    return QJsonDocument::fromJson(resource(QStringLiteral(":/spentit/about/components.json"))).array().toVariantList();
+    return QJsonDocument::fromJson(resource(QStringLiteral(":/ispentit/about/components.json"))).array().toVariantList();
 }
 void AboutInfo::copyVersionInformation() const {
     QGuiApplication::clipboard()->setText(versionInformation());

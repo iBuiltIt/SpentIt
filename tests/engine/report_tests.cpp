@@ -1,9 +1,9 @@
-#include <spentit/reports.hpp>
-#include <spentit/import_review.hpp>
+#include <ispentit/reports.hpp>
+#include <ispentit/import_review.hpp>
 #include <iostream>
 #include <source_location>
-using namespace spentit;
-using namespace spentit::reports;
+using namespace ispentit;
+using namespace ispentit::reports;
 void check(bool ok,const std::source_location where=std::source_location::current()){if(!ok)throw std::runtime_error("Report assertion at "+std::to_string(where.line()));}
 template<class F>void rejects(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}check(failed);}
 int main(){try{

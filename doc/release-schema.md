@@ -3,7 +3,7 @@
 Last updated: 2026-11-19
 
 The owner approved version 2 on 2026-11-18 for restoring merged transactions
-after acceptance. The application version is 1.0.6.
+after acceptance. The application version is 1.0.7.
 
 New rules-enabled databases use `user_version` 2. Opening an authenticated
 version-1 file runs the upgrade under its normal document lock. The upgrade
@@ -12,7 +12,7 @@ result before committing the version change. The single encrypted transaction
 also marks the session open. Cancellation before the commit seal or an error
 before durable completion rolls back the upgrade. Probing a file does not
 upgrade it. Existing posting identities, source bytes, publication membership
-and eligible Undo survive the upgrade. An older SpentIt version requires a
+and eligible Undo survive the upgrade. An older iSpentIt version requires a
 copy made before upgrade to open the file.
 
 The rules-off build still writes version 69. That schema is a different set of
@@ -24,7 +24,7 @@ These are not the database schema number:
 - The QIF parser identity. New imports use `bank-v7`. Retained `bank-v6` imports
   keep their original interpretation. A build that supports only `bank-v6`
   refuses files containing `bank-v7` imports.
-- The SpentIt export file, which is JSON version 1.
+- The iSpentIt export file, which is JSON version 1.
 - `manual-v1`.
 
 Open checks for the expected tables and rejects unsupported or inconsistent

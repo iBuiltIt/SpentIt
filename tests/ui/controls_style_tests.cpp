@@ -94,7 +94,7 @@ private slots:
 
 int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
-    applySpentItControlsStyle();
+    applyISpentItControlsStyle();
     ControlsStyleTests tests;
     return QTest::qExec(&tests, argc, argv);
 }

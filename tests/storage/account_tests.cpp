@@ -1,6 +1,6 @@
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <cstdlib>
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include "session_test_helpers.hpp"
 #include <filesystem>
@@ -10,8 +10,8 @@
 #include <cerrno>
 #include <chrono>
 #include <sys/wait.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-account-password";
@@ -19,7 +19,7 @@ const Currency cad("CAD"),jpy("JPY");
 const std::string input="D1/1/2026\nT-10\nPPRIVATE-SYNTHETIC-ACCOUNTS\n^\n";
 struct Directory {
     fs::path path;
-    Directory(){auto s=(fs::temp_directory_path()/"spentit-accounts-XXXXXX").string();auto* p=mkdtemp(s.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
+    Directory(){auto s=(fs::temp_directory_path()/"ispentit-accounts-XXXXXX").string();auto* p=mkdtemp(s.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
     ~Directory(){std::error_code error;fs::remove_all(path,error);}
 };
 void check(bool value,const std::source_location where=std::source_location::current()){if(!value)throw std::runtime_error("Account assertion failed at line "+std::to_string(where.line()));}
@@ -795,4 +795,4 @@ void faults(bool crash){
     }
 }
 }
-int main(int argc,char** argv){if(std::getenv("SPENTIT_TEST_DIAGNOSTICS"))spentit::diagnostics::Collector::instance().enable();try{std::string mode=argc>1?argv[1]:"basics";if(mode=="group_benchmark")group_benchmark();else if(mode=="basics")basics();else if(mode=="combined")combined_recovery();else if(mode=="combined_io")combined_io();else if(mode=="aliases")account_aliases_test();else if(mode=="mapping_openings"){mapping_openings();group_balances();}else if(mode=="mapping_opening_faults")mapping_opening_faults();else if(mode=="groups"){std::cout<<"Aliases"<<std::endl;account_aliases_test();std::cout<<"Snapshot"<<std::endl;group_snapshot_invalidation();std::cout<<"Groups"<<std::endl;groups();std::cout<<"Mapped"<<std::endl;mapped_transfers();std::cout<<"Categories"<<std::endl;group_categories();std::cout<<"Transfers"<<std::endl;group_transfers();group_balances();std::cout<<"Duplicates"<<std::endl;group_duplicates_and_protection();}else if(mode=="mapped_io")group_faults(false,7);else if(mode=="mapped_crashes")group_faults(true,7);else if(mode=="group_preflight")group_faults(false,0,10,true);else if(mode=="group_io" || mode=="group_crashes"){const auto scenario=argc>2?std::stoi(argv[2]):-1;group_faults(mode=="group_crashes",scenario<0?0:scenario,scenario<0?10:scenario+1);}else if(mode=="validation"){validation();group_validation();association_validation();}else if(mode=="io")faults(false);else if(mode=="crashes")faults(true);else return 2;std::cout<<"Accounts "<<mode<<" passed\n";}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv){if(std::getenv("ISPENTIT_TEST_DIAGNOSTICS"))ispentit::diagnostics::Collector::instance().enable();try{std::string mode=argc>1?argv[1]:"basics";if(mode=="group_benchmark")group_benchmark();else if(mode=="basics")basics();else if(mode=="combined")combined_recovery();else if(mode=="combined_io")combined_io();else if(mode=="aliases")account_aliases_test();else if(mode=="mapping_openings"){mapping_openings();group_balances();}else if(mode=="mapping_opening_faults")mapping_opening_faults();else if(mode=="groups"){std::cout<<"Aliases"<<std::endl;account_aliases_test();std::cout<<"Snapshot"<<std::endl;group_snapshot_invalidation();std::cout<<"Groups"<<std::endl;groups();std::cout<<"Mapped"<<std::endl;mapped_transfers();std::cout<<"Categories"<<std::endl;group_categories();std::cout<<"Transfers"<<std::endl;group_transfers();group_balances();std::cout<<"Duplicates"<<std::endl;group_duplicates_and_protection();}else if(mode=="mapped_io")group_faults(false,7);else if(mode=="mapped_crashes")group_faults(true,7);else if(mode=="group_preflight")group_faults(false,0,10,true);else if(mode=="group_io" || mode=="group_crashes"){const auto scenario=argc>2?std::stoi(argv[2]):-1;group_faults(mode=="group_crashes",scenario<0?0:scenario,scenario<0?10:scenario+1);}else if(mode=="validation"){validation();group_validation();association_validation();}else if(mode=="io")faults(false);else if(mode=="crashes")faults(true);else return 2;std::cout<<"Accounts "<<mode<<" passed\n";}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -13,7 +13,7 @@
 #include <csignal>
 #endif
 #include <stdexcept>
-using namespace spentit::ui::pdf;
+using namespace ispentit::ui::pdf;
 namespace {
 QVariantMap fixture(int rows=5,int periods=2,QString graph="bar") {
     QVariantList ranges,totals,items;
@@ -57,12 +57,12 @@ private slots:
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,save(path,d,{},[]{throw std::runtime_error("Commit cancelled");}));
         QVERIFY(old.open(QIODevice::ReadOnly));QCOMPARE(old.readAll(),QByteArray("original"));old.close();
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,save(dir.filePath("missing/report.pdf"),d));
-        QVERIFY_THROWS_EXCEPTION(std::runtime_error,save(dir.filePath("database.spentit"),d));
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error,save(dir.filePath("database.ispentit"),d));
         save(path,d);QVERIFY(old.open(QIODevice::ReadOnly));QVERIFY(old.readAll().startsWith("%PDF-"));old.close();
         // Failure in QIODevice is tested separately from the QSaveFile commit path.
         FailingDevice failed;QVERIFY_THROWS_EXCEPTION(std::runtime_error,write(failed,d));QCOMPARE(failed.errorString(),QString("Synthetic disk full"));
-        QCOMPARE(QFileInfo(suggestedFile(dir.filePath("book.spentit"),"../Bad: name")).absolutePath(),dir.path());
-        QVERIFY(suggestedFile(dir.filePath("book.spentit"),"CON").endsWith("_CON.pdf"));
+        QCOMPARE(QFileInfo(suggestedFile(dir.filePath("book.ispentit"),"../Bad: name")).absolutePath(),dir.path());
+        QVERIFY(suggestedFile(dir.filePath("book.ispentit"),"CON").endsWith("_CON.pdf"));
     }
     void interruptionAndWriteFailure() {
 #ifdef Q_OS_UNIX
@@ -80,7 +80,7 @@ private slots:
 #endif
     }
     void visualFixtures() {
-        const auto path=qEnvironmentVariable("SPENTIT_PDF_FIXTURES");if(path.isEmpty())return;QVERIFY(QDir().mkpath(path));
+        const auto path=qEnvironmentVariable("ISPENTIT_PDF_FIXTURES");if(path.isEmpty())return;QVERIFY(QDir().mkpath(path));
         for(const auto& graph:{QString("none"),QString("bar"),QString("grouped_bar"),QString("pie")}) {
             auto data=fixture(15,3,graph);
             if(graph=="pie") {auto c=data["currencies"].toList()[0].toMap();auto rows=c["rows"].toList();rows.removeFirst();c["rows"]=rows;data["currencies"]=QVariantList{c};}

@@ -18,5 +18,5 @@ try:
 finally:
  server.terminate();server.wait()
  import shutil
- if 'endpoint' in locals() and os.path.basename(os.path.dirname(endpoint)).startswith('spentit-observe-'):
+ if 'endpoint' in locals() and os.path.basename(os.path.dirname(endpoint)).startswith('ispentit-observe-'):
   shutil.rmtree(os.path.dirname(endpoint),ignore_errors=True)

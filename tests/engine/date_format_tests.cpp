@@ -1,9 +1,9 @@
-#include <spentit/date_format.hpp>
+#include <ispentit/date_format.hpp>
 #include <algorithm>
 #include <array>
 #include <iostream>
 #include <stdexcept>
-using namespace spentit;
+using namespace ispentit;
 void check(bool yes){if(!yes)throw std::runtime_error("Date format assertion failed");}
 template<class F>void rejects(F f){bool failed=false;try{f();}catch(const std::invalid_argument&){failed=true;}check(failed);}
 int main(){try{

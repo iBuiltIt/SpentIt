@@ -1,5 +1,5 @@
-#include <spentit/amount_format.hpp>
-namespace spentit {
+#include <ispentit/amount_format.hpp>
+namespace ispentit {
 void validate_amount_format(const AmountFormat& format) {
     if(format.style!="comma-dot" && format.style!="dot-comma" && format.style!="space-comma")
         throw std::invalid_argument("Choose an available amount format.");

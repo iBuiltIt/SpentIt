@@ -37,13 +37,13 @@ QString currentArch() {
     return arch;
 }
 
-spentit::UpdatePlatform currentPlatform() {
+ispentit::UpdatePlatform currentPlatform() {
 #if defined(Q_OS_MACOS)
-    return spentit::UpdatePlatform::macOS;
+    return ispentit::UpdatePlatform::macOS;
 #elif defined(Q_OS_WIN)
-    return spentit::UpdatePlatform::Windows;
+    return ispentit::UpdatePlatform::Windows;
 #else
-    return spentit::UpdatePlatform::Linux;
+    return ispentit::UpdatePlatform::Linux;
 #endif
 }
 }
@@ -63,7 +63,7 @@ UpdateController::~UpdateController() {
 }
 
 bool UpdateController::available() const {
-#ifdef SPENTIT_UPDATES
+#ifdef ISPENTIT_UPDATES
     return true;
 #else
     return false;
@@ -75,7 +75,7 @@ bool UpdateController::saveChoice(const QString& key, const QVariant& value) {
     settings.setValue(key, value);
     settings.sync();
     if (settings.status() == QSettings::NoError) return true;
-    fail(QStringLiteral("SpentIt could not save that choice. Check that Settings is writable and try again."), true);
+    fail(QStringLiteral("iSpentIt could not save that choice. Check that Settings is writable and try again."), true);
     return false;
 }
 
@@ -96,9 +96,9 @@ void UpdateController::checkNow() { beginCheck(true); }
 void UpdateController::beginCheck(bool interactive) {
     if (!available() || busy_) return;
     if (!interactive && (!checkEnabled_ || smoke_)) return;
-    const auto current = spentit::parseVersion(QCoreApplication::applicationVersion());
+    const auto current = ispentit::parseVersion(QCoreApplication::applicationVersion());
     if (!current) {
-        if (interactive) fail(spentit::unreadableReleaseMessage(), true);
+        if (interactive) fail(ispentit::unreadableReleaseMessage(), true);
         return;
     }
     interactive_ = interactive;
@@ -113,8 +113,8 @@ void UpdateController::beginCheck(bool interactive) {
     const auto generation = ++generation_;
     emit changed();
 
-    QNetworkRequest request(spentit::latestReleaseUrl());
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("SpentIt/") + current->text());
+    QNetworkRequest request(ispentit::latestReleaseUrl());
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("iSpentIt/") + current->text());
     request.setRawHeader("Accept", "application/vnd.github+json");
     request.setTransferTimeout(20000);
     auto* reply = network_->get(request);
@@ -135,36 +135,36 @@ void UpdateController::finishCheck(QNetworkReply* reply) {
         else emit changed();
     };
     if (reply->error() != QNetworkReply::NoError) {
-        failCheck(spentit::githubUnreachableMessage());
+        failCheck(ispentit::githubUnreachableMessage());
         return;
     }
     const auto body = reply->readAll();
     if (static_cast<qint64>(body.size()) > kMaxRelease) {
-        failCheck(spentit::unreadableReleaseMessage());
+        failCheck(ispentit::unreadableReleaseMessage());
         return;
     }
-    const auto release = spentit::parseLatestRelease(body);
-    const auto current = spentit::parseVersion(QCoreApplication::applicationVersion());
+    const auto release = ispentit::parseLatestRelease(body);
+    const auto current = ispentit::parseVersion(QCoreApplication::applicationVersion());
     if (!current) {
-        failCheck(spentit::unreadableReleaseMessage());
+        failCheck(ispentit::unreadableReleaseMessage());
         return;
     }
     const auto skipped = QSettings().value(QStringLiteral("updates/skip")).toString();
-    applyOffer(spentit::decideUpdate(interactive_, *current, release, skipped, currentOs(), currentArch()));
+    applyOffer(ispentit::decideUpdate(interactive_, *current, release, skipped, currentOs(), currentArch()));
 }
 
-void UpdateController::applyOffer(const spentit::UpdateOfferResult& offer) {
+void UpdateController::applyOffer(const ispentit::UpdateOfferResult& offer) {
     installerName_ = offer.installerName;
     installerUrl_ = offer.installerUrl;
     checksumUrl_ = offer.checksumUrl;
     remoteVersion_ = offer.version;
     message_ = offer.message;
-    if (offer.offer == spentit::UpdateOffer::Quiet) {
+    if (offer.offer == ispentit::UpdateOffer::Quiet) {
         resultKind_.clear();
         emit changed();
         return;
     }
-    resultKind_ = offer.offer == spentit::UpdateOffer::Available ? QStringLiteral("update") : QStringLiteral("message");
+    resultKind_ = offer.offer == ispentit::UpdateOffer::Available ? QStringLiteral("update") : QStringLiteral("message");
     emit changed();
     emit announced();
 }
@@ -196,16 +196,16 @@ bool UpdateController::macLocationAllowsInstall() {
 #ifndef Q_OS_MACOS
     return true;
 #else
-    const auto bundle = spentit::macBundlePathFromExecutableDir(QCoreApplication::applicationDirPath());
-    const auto location = spentit::classifyMacBundle(bundle);
-    if (location != spentit::MacLocation::Ok) {
-        fail(spentit::copyToApplicationsMessage(), false);
+    const auto bundle = ispentit::macBundlePathFromExecutableDir(QCoreApplication::applicationDirPath());
+    const auto location = ispentit::classifyMacBundle(bundle);
+    if (location != ispentit::MacLocation::Ok) {
+        fail(ispentit::copyToApplicationsMessage(), false);
         return false;
     }
     const QFileInfo app(bundle);
     const QFileInfo parent(app.dir().absolutePath());
     if (!app.isDir() || !parent.isWritable()) {
-        fail(spentit::couldNotReplaceMessage(), false);
+        fail(ispentit::couldNotReplaceMessage(), false);
         return false;
     }
     return true;
@@ -213,7 +213,7 @@ bool UpdateController::macLocationAllowsInstall() {
 }
 
 QString UpdateController::updateDirectory() const {
-    const auto root = QDir(QDir::tempPath()).filePath(QStringLiteral("SpentIt-update"));
+    const auto root = QDir(QDir::tempPath()).filePath(QStringLiteral("iSpentIt-update"));
     QDir().mkpath(root);
     return root;
 }
@@ -227,7 +227,7 @@ void UpdateController::install() {
     expectedHex_.clear();
     stopReason_.clear();
     busy_ = true;
-    detail_ = QStringLiteral("Downloading SpentIt %1…").arg(remoteVersion_);
+    detail_ = QStringLiteral("Downloading iSpentIt %1…").arg(remoteVersion_);
     emit changed();
     const auto sumsName = QStringLiteral("SHA256SUMS");
     startDownload(QUrl(checksumUrl_), sumsName, kMaxSums);
@@ -235,14 +235,14 @@ void UpdateController::install() {
 
 void UpdateController::startDownload(const QUrl& url, const QString& fileName, qint64 maxBytes) {
     const auto version = remoteVersion_;
-    if (!spentit::allowedDownloadUrl(url, version, fileName)) {
+    if (!ispentit::allowedDownloadUrl(url, version, fileName)) {
         resetTransfer();
-        fail(spentit::downloadFailedMessage(), false);
+        fail(ispentit::downloadFailedMessage(), false);
         return;
     }
     const auto directory = updateDirectory();
     if (directory.isEmpty()) {
-        fail(spentit::couldNotPrepareMessage(), false);
+        fail(ispentit::couldNotPrepareMessage(), false);
         return;
     }
     const auto partial = QDir(directory).filePath(fileName + QStringLiteral(".partial"));
@@ -251,7 +251,7 @@ void UpdateController::startDownload(const QUrl& url, const QString& fileName, q
     downloadFile_ = new QFile(partial);
     if (!downloadFile_->open(QIODevice::WriteOnly)) {
         resetTransfer();
-        fail(spentit::couldNotPrepareMessage(), false);
+        fail(ispentit::couldNotPrepareMessage(), false);
         return;
     }
     downloadBytes_ = 0;
@@ -259,23 +259,23 @@ void UpdateController::startDownload(const QUrl& url, const QString& fileName, q
     downloading_ = fileName != QLatin1String("SHA256SUMS");
     progress_ = downloading_ ? 0 : -1;
     QNetworkRequest request(url);
-    const auto current = spentit::parseVersion(QCoreApplication::applicationVersion());
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("SpentIt/") + (current ? current->text() : QStringLiteral("0")));
+    const auto current = ispentit::parseVersion(QCoreApplication::applicationVersion());
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("iSpentIt/") + (current ? current->text() : QStringLiteral("0")));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setMaximumRedirectsAllowed(5);
     request.setTransferTimeout(60000);
     reply_ = network_->get(request);
     const auto generation = generation_;
     connect(reply_, &QNetworkReply::redirected, this, [this, reply = reply_](const QUrl& target) {
-        if (!spentit::allowedRedirectHost(target.host()) || target.scheme() != QLatin1String("https")) {
-            stopReason_ = spentit::downloadFailedMessage();
+        if (!ispentit::allowedRedirectHost(target.host()) || target.scheme() != QLatin1String("https")) {
+            stopReason_ = ispentit::downloadFailedMessage();
             reply->abort();
         }
     });
     connect(reply_, &QNetworkReply::metaDataChanged, this, [this, reply = reply_] {
         const auto length = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
         if (length > downloadLimit_) {
-            stopReason_ = spentit::couldNotPrepareMessage();
+            stopReason_ = ispentit::couldNotPrepareMessage();
             reply->abort();
         }
     });
@@ -284,12 +284,12 @@ void UpdateController::startDownload(const QUrl& url, const QString& fileName, q
         const auto bytes = reply->readAll();
         downloadBytes_ += static_cast<qint64>(bytes.size());
         if (downloadBytes_ > downloadLimit_) {
-            stopReason_ = spentit::couldNotPrepareMessage();
+            stopReason_ = ispentit::couldNotPrepareMessage();
             reply->abort();
             return;
         }
         if (downloadFile_->write(bytes) != bytes.size()) {
-            stopReason_ = spentit::couldNotPrepareMessage();
+            stopReason_ = ispentit::couldNotPrepareMessage();
             reply->abort();
         }
     });
@@ -320,7 +320,7 @@ void UpdateController::finishDownload() {
     if (error != QNetworkReply::NoError || partial.isEmpty()) {
         QFile::remove(partial);
         const auto cancelled = error == QNetworkReply::OperationCanceledError && stopReason_.isEmpty();
-        fail(cancelled ? spentit::downloadCancelledMessage() : (stopReason_.isEmpty() ? spentit::downloadFailedMessage() : stopReason_), false);
+        fail(cancelled ? ispentit::downloadCancelledMessage() : (stopReason_.isEmpty() ? ispentit::downloadFailedMessage() : stopReason_), false);
         stopReason_.clear();
         return;
     }
@@ -328,29 +328,29 @@ void UpdateController::finishDownload() {
     QFile::remove(finalName);
     if (!QFile::rename(partial, finalName)) {
         QFile::remove(partial);
-        fail(spentit::couldNotPrepareMessage(), false);
+        fail(ispentit::couldNotPrepareMessage(), false);
         return;
     }
     if (finalName.endsWith(QLatin1String("SHA256SUMS"))) {
         QFile sums(finalName);
         if (!sums.open(QIODevice::ReadOnly)) {
-            fail(spentit::missingChecksumMessage(), false);
+            fail(ispentit::missingChecksumMessage(), false);
             return;
         }
         const auto body = sums.read(kMaxSums + 1);
         sums.close();
         QFile::remove(finalName);
         if (static_cast<qint64>(body.size()) > kMaxSums) {
-            fail(spentit::missingChecksumMessage(), false);
+            fail(ispentit::missingChecksumMessage(), false);
             return;
         }
-        const auto lookup = spentit::checksumFor(body, installerName_);
+        const auto lookup = ispentit::checksumFor(body, installerName_);
         if (!lookup.error.isEmpty() || lookup.hex.isEmpty()) {
-            fail(lookup.error.isEmpty() ? spentit::missingChecksumMessage() : lookup.error, false);
+            fail(lookup.error.isEmpty() ? ispentit::missingChecksumMessage() : lookup.error, false);
             return;
         }
         expectedHex_ = QString::fromLatin1(lookup.hex);
-        detail_ = QStringLiteral("Downloading SpentIt %1…").arg(remoteVersion_);
+        detail_ = QStringLiteral("Downloading iSpentIt %1…").arg(remoteVersion_);
         startDownload(QUrl(installerUrl_), installerName_, kMaxInstaller);
         return;
     }
@@ -359,14 +359,14 @@ void UpdateController::finishDownload() {
     detail_ = QStringLiteral("Checking the downloaded installer…");
     progress_ = -1;
     emit changed();
-    auto* watcher = new QFutureWatcher<spentit::HashResult>(this);
-    connect(watcher, &QFutureWatcher<spentit::HashResult>::finished, this, [this, watcher, generation, finalName, expected] {
+    auto* watcher = new QFutureWatcher<ispentit::HashResult>(this);
+    connect(watcher, &QFutureWatcher<ispentit::HashResult>::finished, this, [this, watcher, generation, finalName, expected] {
         const auto result = watcher->result();
         watcher->deleteLater();
         if (generation != generation_) return;
         if (!result.error.isEmpty() || QString::fromLatin1(result.hex).compare(expected, Qt::CaseInsensitive) != 0) {
             QFile::remove(finalName);
-            fail(spentit::checksumMismatchMessage(), false);
+            fail(ispentit::checksumMismatchMessage(), false);
             return;
         }
         installerPath_ = finalName;
@@ -378,7 +378,7 @@ void UpdateController::finishDownload() {
         emit changed();
         emit installPrepared();
     });
-    watcher->setFuture(QtConcurrent::run([finalName] { return spentit::sha256File(finalName); }));
+    watcher->setFuture(QtConcurrent::run([finalName] { return ispentit::sha256File(finalName); }));
 }
 
 void UpdateController::cancelDownload() {
@@ -400,29 +400,29 @@ void UpdateController::stopChecking() {
 
 bool UpdateController::handOff() {
     if (!verified_ || installerPath_.isEmpty() || !QFileInfo::exists(installerPath_)) {
-        message_ = spentit::downloadMissingMessage();
+        message_ = ispentit::downloadMissingMessage();
         emit changed();
         return false;
     }
 #ifdef Q_OS_MACOS
     if (!macLocationAllowsInstall()) return false;
-    const auto bundle = spentit::macBundlePathFromExecutableDir(QCoreApplication::applicationDirPath());
+    const auto bundle = ispentit::macBundlePathFromExecutableDir(QCoreApplication::applicationDirPath());
 #endif
     const auto directory = QFileInfo(installerPath_).absolutePath();
-    const auto scriptName = currentPlatform() == spentit::UpdatePlatform::Windows
-        ? QStringLiteral("spentit-update.cmd")
-        : QStringLiteral("spentit-update.sh");
+    const auto scriptName = currentPlatform() == ispentit::UpdatePlatform::Windows
+        ? QStringLiteral("ispentit-update.cmd")
+        : QStringLiteral("ispentit-update.sh");
     const auto scriptPath = QDir(directory).filePath(scriptName);
     QFile script(scriptPath);
     if (!script.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        message_ = spentit::couldNotPrepareMessage();
+        message_ = ispentit::couldNotPrepareMessage();
         emit changed();
         return false;
     }
-    const auto body = spentit::helperScript(currentPlatform()).toUtf8();
+    const auto body = ispentit::helperScript(currentPlatform()).toUtf8();
     if (script.write(body) != static_cast<qint64>(body.size())) {
         script.close();
-        message_ = spentit::couldNotPrepareMessage();
+        message_ = ispentit::couldNotPrepareMessage();
         emit changed();
         return false;
     }
@@ -442,7 +442,7 @@ bool UpdateController::handOff() {
     arguments << scriptPath << pid << installerPath_;
 #endif
     if (!QProcess::startDetached(program, arguments, directory)) {
-        message_ = spentit::couldNotStartUpdateMessage();
+        message_ = ispentit::couldNotStartUpdateMessage();
         emit changed();
         return false;
     }

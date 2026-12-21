@@ -1,19 +1,19 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include "session_test_helpers.hpp"
 #include <filesystem>
 #include <iostream>
 #include <source_location>
 #include <sys/wait.h>
-using namespace spentit;
-using namespace spentit::app;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::app;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-deletion-password";
 const Currency cad("CAD");
 const std::string source="!Type:Bank\nD01/01/2026\nT-10.00\nPSynthetic\n^\n";
-struct Directory {fs::path path;Directory(){auto p=(fs::temp_directory_path()/"spentit-delete-XXXXXX").string();auto* value=mkdtemp(p.data());if(!value)throw std::runtime_error("Temporary directory failed");path=value;}~Directory(){std::error_code e;fs::remove_all(path,e);}};
+struct Directory {fs::path path;Directory(){auto p=(fs::temp_directory_path()/"ispentit-delete-XXXXXX").string();auto* value=mkdtemp(p.data());if(!value)throw std::runtime_error("Temporary directory failed");path=value;}~Directory(){std::error_code e;fs::remove_all(path,e);}};
 void check(bool ok,const std::source_location& loc=std::source_location::current()){if(!ok)throw std::runtime_error("Deletion assertion at "+std::to_string(loc.line()));}
 template<class F>void rejects(F f){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}check(rejected);}
 ImportStore create(const fs::path& path){auto s=ImportStore::create(path,password,"Main",cad,"2026-01-01");s.create_account(2,"Spare",cad,"2026-01-01");return s;}
@@ -165,7 +165,7 @@ void behavior(){
  {Directory dir;auto s=create(dir.path/"doc");s.correct_opening("one","2026-01-01",Money(1,cad));s.correct_opening("zero","2026-01-02",Money(0,cad));check(s.preview_account_deletion());s.delete_account("delete",s.action_token());s.verify();}
  // Saved reports and disabled rules are current references, not history.
  {Directory dir;auto s=create(dir.path/"doc");category(s,"Used");auto reports=s.report_catalog();reports.definitions.push_back({"report","Report","none",{1},{"Used"},{{"ytd",{},{}}}});s.save_reports(reports);rejects([&]{removal(s);});rejects([&]{s.preview_account_deletion();});}
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
  {Directory dir;auto s=create(dir.path/"doc");category(s,"Used");RuleDefinitionImage rule;rule.identity="rule";rule.label="Rule";rule.enabled=false;rule.expression="Synthetic";rule.actions.category="Used";OperationContext ctx;
   s.save_rules("rules",{{rule}},s.rule_image().revision,ctx);rejects([&]{removal(s);});s.save_rules("remove-rule",{},s.rule_image().revision,ctx);check(!removal(s).clears_history);delete_category(s,false);s.verify();test_session::close_reopen(s,dir.path/"doc",password);s.verify();}
 #endif

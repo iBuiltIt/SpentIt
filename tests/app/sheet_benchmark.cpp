@@ -1,4 +1,4 @@
-#include <spentit/sheet_session.hpp>
+#include <ispentit/sheet_session.hpp>
 #include <chrono>
 #include <iostream>
 #include <cstdlib>
@@ -6,7 +6,7 @@
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/resource.h>
 #endif
-using namespace spentit::sheet;
+using namespace ispentit::sheet;
 using Clock = std::chrono::steady_clock;
 static double ms(Clock::time_point start) { return std::chrono::duration<double,std::milli>(Clock::now()-start).count(); }
 int main(int argc,char** argv) {

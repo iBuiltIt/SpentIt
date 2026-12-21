@@ -11,14 +11,14 @@ AppleClang's bundled compiler lacks libFuzzer. The optional pinned [compiler-rt 
 ```sh
 curl -L --fail https://github.com/llvm/llvm-project/releases/download/llvmorg-17.0.6/compiler-rt-17.0.6.src.tar.xz -o /tmp/compiler-rt-17.0.6.src.tar.xz
 python3 tools/build-libfuzzer.py /tmp/compiler-rt-17.0.6.src.tar.xz
-cmake -S . -B build/qif-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSPENTIT_SANITIZERS=ON -DSPENTIT_QIF_FUZZER=ON -DSPENTIT_FUZZER_RUNTIME="$PWD/build/libfuzzer-runtime/libFuzzer.a"
-cmake --build build/qif-fuzz --target spentit_qif_fuzzer -j 2
+cmake -S . -B build/qif-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DISPENTIT_SANITIZERS=ON -DISPENTIT_QIF_FUZZER=ON -DISPENTIT_FUZZER_RUNTIME="$PWD/build/libfuzzer-runtime/libFuzzer.a"
+cmake --build build/qif-fuzz --target ispentit_qif_fuzzer -j 2
 python3 tools/prepare-qif-fuzz-corpus.py build/qif-fuzz/boundary-corpus
 mkdir -p build/qif-fuzz/artifacts
-build/qif-fuzz/tests/engine/spentit_qif_fuzzer build/qif-fuzz/boundary-corpus -dict=tests/fixtures/qif/fuzz.dict -seed=20261028 -max_total_time=300 -max_len=1048576 -len_control=0 -timeout=10 -rss_limit_mb=2048 -artifact_prefix=build/qif-fuzz/artifacts/
+build/qif-fuzz/tests/engine/ispentit_qif_fuzzer build/qif-fuzz/boundary-corpus -dict=tests/fixtures/qif/fuzz.dict -seed=20261028 -max_total_time=300 -max_len=1048576 -len_control=0 -timeout=10 -rss_limit_mb=2048 -artifact_prefix=build/qif-fuzz/artifacts/
 ```
 
-A bundled compiler runtime can instead omit `SPENTIT_FUZZER_RUNTIME`. Engine and harness use coverage instrumentation and ASan/UBSan. The standalone runtime uses ASan (matching libc++ container annotations), without coverage or UBSan instrumentation. No sanitizer option suppresses checks in the parser. A time-bounded campaign is not proof of absence of defects; retain and minimize any genuine parser failure, add a deterministic regression, then rerun.
+A bundled compiler runtime can instead omit `ISPENTIT_FUZZER_RUNTIME`. Engine and harness use coverage instrumentation and ASan/UBSan. The standalone runtime uses ASan (matching libc++ container annotations), without coverage or UBSan instrumentation. No sanitizer option suppresses checks in the parser. A time-bounded campaign is not proof of absence of defects; retain and minimize any genuine parser failure, add a deterministic regression, then rerun.
 
 ## Recovery and native verification
 

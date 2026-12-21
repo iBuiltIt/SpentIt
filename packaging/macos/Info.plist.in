@@ -43,17 +43,18 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>SpentIt file</string>
+			<string>iSpentIt file</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.stefanwessels.spentit.file</string>
+				<string>com.stefanwessels.ispentit.file</string>
 			</array>
 			<key>CFBundleTypeExtensions</key>
 			<array>
+				<string>ispentit</string>
 				<string>spentit</string>
 			</array>
 		</dict>
@@ -116,7 +117,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.stefanwessels.spentit.import.qbo</string>
+				<string>com.stefanwessels.ispentit.import.qbo</string>
 			</array>
 			<key>CFBundleTypeExtensions</key>
 			<array>
@@ -132,7 +133,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.stefanwessels.spentit.import.aso</string>
+				<string>com.stefanwessels.ispentit.import.aso</string>
 			</array>
 			<key>CFBundleTypeExtensions</key>
 			<array>
@@ -144,9 +145,9 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.stefanwessels.spentit.file</string>
+			<string>com.stefanwessels.ispentit.file</string>
 			<key>UTTypeDescription</key>
-			<string>SpentIt file</string>
+			<string>iSpentIt file</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -155,6 +156,7 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
+					<string>ispentit</string>
 					<string>spentit</string>
 				</array>
 			</dict>
@@ -215,7 +217,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.stefanwessels.spentit.import.qbo</string>
+			<string>com.stefanwessels.ispentit.import.qbo</string>
 			<key>UTTypeDescription</key>
 			<string>QBO statement</string>
 			<key>UTTypeConformsTo</key>
@@ -232,7 +234,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.stefanwessels.spentit.import.aso</string>
+			<string>com.stefanwessels.ispentit.import.aso</string>
 			<key>UTTypeDescription</key>
 			<string>ASO statement</string>
 			<key>UTTypeConformsTo</key>

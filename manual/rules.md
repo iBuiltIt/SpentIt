@@ -8,7 +8,7 @@ keywords: rules, repeated, categorization, pattern, regular expression, preview,
 # Use rules for repeated categorization
 
 If you usually give Market purchases the same category, a rule can do
-that work for you. You tell SpentIt what to recognize and which category
+that work for you. You tell iSpentIt what to recognize and which category
 to use. Start with one familiar payee and check the matches before applying it.
 
 Rules fill **Uncategorized** parts of transactions. They don’t replace
@@ -98,7 +98,7 @@ To undo a rule you just applied, press **Command+Z** on a Mac, or
 newest saved action. This reverses the whole pass across the chosen accounts
 and keeps the saved rule. Use **Redo** to put that pass back, or undo newer
 actions first to reach an earlier application. Turning the rule off, or
-deleting it, leaves the categories it already assigned. If the rule has no category, SpentIt
+deleting it, leaves the categories it already assigned. If the rule has no category, iSpentIt
 says **Choose an existing category.** Choose one, then try again.
 
 ## What a rule reads
@@ -154,7 +154,7 @@ remove it now, or **Keep rule**. The removal is saved immediately.
 Check **Removed rules (N)** to see rules you have deleted. **Copy into new
 rule** starts a new draft from one of them.
 
-If you leave Rules with unfinished changes, SpentIt asks what to do.
+If you leave Rules with unfinished changes, iSpentIt asks what to do.
 
 ![Save changes before leaving Rules, with Save all changes, Discard all changes and Cancel.](images/rules-leave.png)
 *Cancel keeps you in Rules with your unfinished edits.*
@@ -164,7 +164,7 @@ leaving. It does not apply those rules to transactions. **Discard all
 changes** drops the unfinished edits. **Cancel**, and Escape, keep you in
 Rules. If Save finds a problem, correct the rule it shows and try again.
 
-**File → SpentIt Export…** can copy saved rules to another SpentIt file.
+**File → iSpentIt Export…** can copy saved rules to another iSpentIt file.
 See [Copy transactions or saved definitions](backup-recovery.md#copy-transactions-or-saved-definitions).
 Importing those rules does not apply them.
 
@@ -178,7 +178,7 @@ payee. Transfers are not ordinary rule targets.
 
 If there are too many matches, try Whole field or a more specific pattern.
 A pattern error needs correcting; it is not the same as no matches.
-Choose a valid category if SpentIt asks for one, then preview again.
+Choose a valid category if iSpentIt asks for one, then preview again.
 
 ## Optional: a regular-expression cheat-sheet
 

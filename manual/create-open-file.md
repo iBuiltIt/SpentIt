@@ -7,7 +7,7 @@ keywords: start, setup, new file, open, dataset, password, unlock, location, ove
 
 # Create or open your file
 
-Start by giving your accounts a home. One SpentIt file can hold your
+Start by giving your accounts a home. One iSpentIt file can hold your
 bank accounts, credit cards, and cash together.
 
 Already have a file? Skip to [Open your file](#open-your-file).
@@ -20,9 +20,9 @@ choose **File → Close file** first.
 ### Choose a name and place {#choose-a-name-and-place}
 
 Use **Browse new location…** to choose a folder and name your file.
-Something like `Household.spentit` will be easy to recognize later.
+Something like `Household.ispentit` will be easy to recognize later.
 
-If that name is already taken, SpentIt asks whether to **Overwrite**.
+If that name is already taken, iSpentIt asks whether to **Overwrite**.
 This replaces the existing file and its contents. Choose **Cancel**
 and use another name if you want to keep it.
 
@@ -75,24 +75,24 @@ The **transaction list** on the right belongs to the selected account.
 [Back and Forward keys](keyboard-mouse.md#find-and-move-around).
 
 Some actions take a little time. A spinning arc icon at the top right
-shows when SpentIt is busy. The status line at the bottom tells you
+shows when iSpentIt is busy. The status line at the bottom tells you
 what it’s doing. Wait for the action to finish before trying it again.
 
 ## Open your file
 
-On the welcome screen, choose **Browse…**, select your `.spentit` file,
-and confirm your choice. SpentIt starts opening it right away.
+On the welcome screen, choose **Browse…**, select your `.ispentit` or `.spentit` file,
+and confirm your choice. iSpentIt starts opening it right away.
 
 If the file you want is already shown on the welcome screen, choose
-**Open file**. Whenever SpentIt asks for a password, type it and press
+**Open file**. Whenever iSpentIt asks for a password, type it and press
 **Return** or choose **Open file**. A file without a password may open
-automatically when you next start SpentIt.
+automatically when you next start iSpentIt.
 
-You can also double-click a `.spentit` file in Finder on a Mac or in
-your file manager on Windows or Linux. SpentIt starts and opens that
+You can also double-click a `.ispentit` file in Finder on a Mac or in
+your file manager on Windows or Linux. iSpentIt starts and opens that
 file. If it asks for a password, the welcome screen shows the selected
 file while you enter it. The file you opened last time stays closed.
-If SpentIt already has a file open, its window comes forward and you
+If iSpentIt already has a file open, its window comes forward and you
 can keep working in that file.
 
 ![Welcome screen with the Household file selected, a password field, and the Open file button.](images/create-file-unlock.png)
@@ -105,14 +105,14 @@ can keep working in that file.
   the message alone does not prove the password is wrong.
 - **File missing or unavailable:** use **Browse…** to find it. If it’s
   on an external drive, make sure the drive is connected.
-- **File already open elsewhere:** close it in the other SpentIt
+- **File already open elsewhere:** close it in the other iSpentIt
   window before trying again.
 
 ## Close or switch files
 
 Choose **File → Close file** to return to the welcome screen. From
 there, open another file or create a new one. If an unfinished edit
-needs a decision, SpentIt asks before leaving.
+needs a decision, iSpentIt asks before leaving.
 
 A successful close clears Undo and Redo. See
 [what you can still undo after reopening](add-correct-transactions.md#when-undo-is-no-longer-offered)

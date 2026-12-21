@@ -18,19 +18,19 @@ Most controls appear after you open a file.
   the welcome screen. [Close or switch files](create-open-file.md#close-or-switch-files).
 - **Check which file is open:** choose **Settings** in the left sidebar
   and read the path under **Current file settings**.
-- **Keep a copy of your file:** quit SpentIt after a successful close, then
-  copy the file while SpentIt is not running.
+- **Keep a copy of your file:** quit iSpentIt after a successful close, then
+  copy the file while iSpentIt is not running.
   [Keep a copy of the file](backup-recovery.md#keep-a-copy).
 - **Copy transactions to a QIF file:** choose **File → QIF Export…**.
 - **Copy or bring in saved rules, reports and categories:** choose
-  **File → SpentIt Export…** or **File → SpentIt Import…**.
+  **File → iSpentIt Export…** or **File → iSpentIt Import…**.
   [Copy transactions or saved definitions](backup-recovery.md#copy-transactions-or-saved-definitions).
-- **See the version:** on a Mac, choose **About SpentIt** in the application
-  menu. On Windows and Linux, choose **Help → About SpentIt**.
+- **See the version:** on a Mac, choose **About iSpentIt** in the application
+  menu. On Windows and Linux, choose **Help → About iSpentIt**.
   [If you still need help](backup-recovery.md#if-you-still-need-help).
 - **Open Settings:** choose **Settings** in the left sidebar, or press
   **Command+,** on a Mac or **Ctrl+,** on Windows and Linux. On a Mac
-  it is in the SpentIt menu. On Windows and Linux it is in the File menu.
+  it is in the iSpentIt menu. On Windows and Linux it is in the File menu.
 - **Change the date or amount format, check for updates, or remember the window position:**
   open **Settings**.
   [Settings choices](backup-recovery.md#adjust-how-you-read-and-enter-amounts).
@@ -55,7 +55,7 @@ Most controls appear after you open a file.
 ## Transactions and categories
 
 - **Bring in a bank export:** choose **Import…** in the sidebar, open
-  the statement with SpentIt, or drop it on the window. Drop it on an
+  the statement with iSpentIt, or drop it on the window. Drop it on an
   account or its ledger to import through that account.
   [Bring in transactions](import-transactions.md#choose-an-export).
 - **Find a purchase:** select its account, enter a search above the

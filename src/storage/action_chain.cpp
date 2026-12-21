@@ -1,11 +1,11 @@
 #include "action_chain.hpp"
-#include "spentit/import_store.hpp"
+#include "ispentit/import_store.hpp"
 
 #include <sqlite3.h>
 #include <limits>
 #include <stdexcept>
 
-namespace spentit::storage {
+namespace ispentit::storage {
 namespace {
 [[noreturn]] void reject(const char* message, int code = SQLITE_CONSTRAINT) { throw ImportError(code, message); }
 void check(int code) {
@@ -279,4 +279,4 @@ OR (h.parent!='' AND NOT EXISTS(SELECT 1 FROM action_headers p WHERE p.id=h.pare
  LIMIT 1)SQL");
     if (receipts.row()) reject("Undo completion receipt is inconsistent");
 }
-} // namespace spentit::storage
+} // namespace ispentit::storage

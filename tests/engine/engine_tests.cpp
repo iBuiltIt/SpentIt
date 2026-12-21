@@ -1,11 +1,11 @@
-#include <spentit/transaction.hpp>
-#include <spentit/split_editor.hpp>
+#include <ispentit/transaction.hpp>
+#include <ispentit/split_editor.hpp>
 #include <algorithm>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
 
-using namespace spentit;
+using namespace ispentit;
 namespace {
 const Currency cad("CAD", 2);
 const Currency usd("USD", 2);

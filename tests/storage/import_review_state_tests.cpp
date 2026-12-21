@@ -1,10 +1,10 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <filesystem>
 #include <iostream>
 #include <source_location>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace {
 const Currency cad("CAD");
 void check(bool condition,const std::source_location at=std::source_location::current()) {
@@ -13,7 +13,7 @@ void check(bool condition,const std::source_location at=std::source_location::cu
 template<class F> void rejects(F work){bool rejected=false;try{work();}catch(const std::exception&){rejected=true;}check(rejected);}
 struct Directory {
     std::filesystem::path path;
-    Directory(){auto pattern=(std::filesystem::temp_directory_path()/"spentit-review-XXXXXX").string();const auto p=mkdtemp(pattern.data());if(!p)throw std::runtime_error("Temporary directory failed");path=std::filesystem::canonical(p);}
+    Directory(){auto pattern=(std::filesystem::temp_directory_path()/"ispentit-review-XXXXXX").string();const auto p=mkdtemp(pattern.data());if(!p)throw std::runtime_error("Temporary directory failed");path=std::filesystem::canonical(p);}
     ~Directory(){std::error_code error;std::filesystem::remove_all(path,error);}
 };
 void run() {

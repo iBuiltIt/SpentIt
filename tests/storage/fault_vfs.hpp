@@ -68,7 +68,7 @@ inline int open(sqlite3_vfs*,const char* name,sqlite3_file* f,int flags,int* out
 inline void install() {
     base = sqlite3_vfs_find(nullptr);
     wrapper = *base;
-    wrapper.zName = "spentit-test-faults";
+    wrapper.zName = "ispentit-test-faults";
     wrapper.szOsFile = static_cast<int>(sizeof(File)) + base->szOsFile;
     wrapper.xOpen = open;
     if (sqlite3_vfs_register(&wrapper,1) != SQLITE_OK) std::abort();
@@ -84,7 +84,7 @@ inline void disarm() {
 }
 
 inline std::vector<int> sweep_positions(int count) {
-    const char* mode = std::getenv("SPENTIT_EXHAUSTIVE");
+    const char* mode = std::getenv("ISPENTIT_EXHAUSTIVE");
     std::span<const Event> events;
     if (trace_count <= std::ssize(trace)) events = std::span(trace).first(static_cast<std::size_t>(trace_count));
     auto selected = select_positions(count, events, mode && std::string_view(mode) == "1");

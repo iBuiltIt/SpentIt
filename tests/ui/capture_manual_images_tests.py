@@ -86,7 +86,7 @@ class CaptureManualImageTests(unittest.TestCase):
     def test_newer_interface_source_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            binary = root / "spentit_help_ui_tests"
+            binary = root / "ispentit_help_ui_tests"
             binary.write_bytes(b"binary")
             ui = root / "src" / "ui"
             ui.mkdir(parents=True)

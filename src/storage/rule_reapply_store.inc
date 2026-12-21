@@ -1,4 +1,4 @@
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
 std::string ImportStore::rule_reapply_group(std::string_view) const { return {}; }
 app::RuleReapplyPreview ImportStore::preview_rule_reapply(bool,std::string_view,const app::OperationContext&) const { fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset"); }
 app::RuleReapplyReceipt ImportStore::apply_rule_reapply(std::string_view,const app::RuleReapplyRequest&,const app::OperationContext&) { fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset"); }
@@ -14,7 +14,7 @@ constexpr const char* reapply_limit="Too many records in one rule preview";
 constexpr const char* reapply_membership="Invalid rule reapply Undo membership";
 constexpr const char* head_where=
     "FROM entry_heads h JOIN entry_values e ON e.batch=h.batch AND e.ordinal=h.ordinal AND e.revision=h.revision "
-    "JOIN batches b ON b.id=h.batch WHERE e.active=1 AND b.account_id=spentit_account() AND b.state=1 AND substr(h.batch,1,10)<>'~transfer-'";
+    "JOIN batches b ON b.id=h.batch WHERE e.active=1 AND b.account_id=ispentit_account() AND b.state=1 AND substr(h.batch,1,10)<>'~transfer-'";
 bool reapply_schema(sqlite3*){return true;}
 std::string protection_stamp(const std::vector<app::TransferView>& links,std::int64_t account){
     std::set<std::pair<imports::Occurrence,std::string>> keys;

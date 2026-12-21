@@ -144,7 +144,7 @@ of its linked split amount, and its payee and memo changes. A split memo takes
 precedence over the transaction memo for its generated entry. Review reevaluates
 matches after the save.
 
-SpentIt asks before saving an edit that would break a link. A removed transfer
+iSpentIt asks before saving an edit that would break a link. A removed transfer
 split, a zero amount, or a changed destination can break its link. A changed
 amount can also break a link to an independent or accepted posting. Corrections
 that affect a bank match require the same decision. The confirmation explains

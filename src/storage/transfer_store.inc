@@ -534,7 +534,7 @@ app::TransferReceipt ImportStore::apply_transfer(std::string_view operation,cons
     Statement event(impl_->db,"INSERT INTO transfer_events VALUES(?,?,?,?,?)");event.text(1,operation);event.integer(2,account.identity);event.blob(3,encoded);event.integer(4,did_commit?1:0);event.integer(5,change.units());event.done();
     store_transfer(impl_->db,*found,sequence,create);
     append_financial(impl_->db,operation,app::ChangeKind::transfer,{"",0},-1,0,before,change,after,"",request.expected_sequence,catalog_sequence(impl_->db));
-    if(did_commit)exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=spentit_account()");
+    if(did_commit)exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=ispentit_account()");
     std::vector<std::string> action_children{std::string(operation)};
     if(request.action==app::TransferAction::propose_match && request.evidence){
         const auto& side=found->link.origin.endpoint.account==account.identity?found->link.origin:found->link.destination;

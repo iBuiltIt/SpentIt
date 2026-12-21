@@ -1,5 +1,5 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <filesystem>
 #include <fstream>
@@ -11,8 +11,8 @@
 #include <sqlite3.h>
 #include <sys/wait.h>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-account-password";
@@ -41,7 +41,7 @@ void commit_manual_link(ImportStore& store){
     store.select_account(1);if(transfers::protected_draft(store.transfers().at(0).link,1))store.apply_transfer("clear-origin",transfer_command(store,app::TransferAction::clear_local));store.apply_transfer("commit-origin",transfer_command(store,app::TransferAction::commit_local));
 }
 void formatting(){
-    Directory dir("spentit-amount-format-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-amount-format-XXXXXX");const auto path=dir.path/"doc";
     {
         auto store=ImportStore::create(path,password,"Euro",Currency("EUR"),date);
         check(store.amount_format()==AmountFormat{true,"dot-comma"});
@@ -67,7 +67,7 @@ void behavior(){
     // An untouched zero opening is usable without an acknowledgement, including
     // both sides of a transfer. Corrections remain historied before/after Commit.
     {
-        Directory fresh("spentit-opening-default-XXXXXX");const auto path=fresh.path/"doc";
+        Directory fresh("ispentit-opening-default-XXXXXX");const auto path=fresh.path/"doc";
         {
             auto store=create(path);
             store.correct_opening("first-edit",date,Money(2500,cad));
@@ -102,7 +102,7 @@ void behavior(){
         reopened.select_account(2);check(reopened.committed_balance()==Money(-1000,cad));
         reopened.select_account(4);check(reopened.committed_balance()==Money(100,cad));
     }
-    Directory dir("spentit-lifecycle-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-lifecycle-XXXXXX");const auto path=dir.path/"doc";
     {
         auto store=create(path);check(query(path,"PRAGMA application_id")=="1397770577");check(query(path,"PRAGMA user_version")==(store.rules_supported()?"2":"69"));
         store.create_account(2,"Savings",cad,date);publish(store);const auto balance=store.committed_balance();const auto revision=store.account().revision;const auto evidence=store.evidence("checking");
@@ -162,7 +162,7 @@ void behavior(){
         store.verify();
     }
     {
-        Directory opening_dir("spentit-lifecycle-opening-XXXXXX");auto store=create(opening_dir.path/"doc");store.create_account(2,"Other",cad,date);publish(store);check(store.committed_balance()==Money(9000,cad) && store.account().frozen);
+        Directory opening_dir("ispentit-lifecycle-opening-XXXXXX");auto store=create(opening_dir.path/"doc");store.create_account(2,"Other",cad,date);publish(store);check(store.committed_balance()==Money(9000,cad) && store.account().frozen);
         rejects([&]{store.correct_opening("late","2026-01-02",Money(4000,cad));},"The opening date must be on or before the earliest accepted transaction.");
         check(store.committed_balance()==Money(9000,cad));
         const auto corrected=store.correct_opening("opening","2026-01-01",Money(4000,cad));
@@ -181,7 +181,7 @@ void behavior(){
         auto restored=ImportStore::open(opening_dir.path/"backup",password);check(restored.account().opening==Money(4000,cad) && restored.committed_balance()==Money(3000,cad));restored.verify();
     }
     {
-        Directory money_dir("spentit-lifecycle-money-XXXXXX");const auto money_path=money_dir.path/"doc";
+        Directory money_dir("ispentit-lifecycle-money-XXXXXX");const auto money_path=money_dir.path/"doc";
         auto store=create(money_path);publish(store, "checking", Money(2000,cad));check(store.committed_balance()==Money(1000,cad));
         const auto equal=store.reassign_currency("equal",gbp);
         check(equal.currency==gbp && store.account().currency==gbp && store.account().opening==Money(2000,gbp) && store.committed_balance()==Money(1000,gbp));
@@ -200,21 +200,21 @@ void behavior(){
         check(query(money_dir.path/"backup","SELECT currency||':'||original_units FROM source_occurrences WHERE batch='checking' AND ordinal=0")==cad.definition_id()+":-1000");
     }
     {
-        Directory scale_dir("spentit-lifecycle-scale-XXXXXX");auto store=create(scale_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("whole","D1/1/2026\nT20.00\nPWhole\n^\n",qif::DateOrder::dmy);store.commit("whole",0,"whole-commit");
+        Directory scale_dir("ispentit-lifecycle-scale-XXXXXX");auto store=create(scale_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("whole","D1/1/2026\nT20.00\nPWhole\n^\n",qif::DateOrder::dmy);store.commit("whole",0,"whole-commit");
         store.reassign_currency("yen",jpy);check(store.account().currency==jpy && store.committed_balance()==Money(20,jpy) && store.committed_entry({"whole",0}).current.draft.transaction.original_imported_amount()==Money(2000,cad));store.verify();
     }
     {
-        Directory fraction_dir("spentit-lifecycle-fraction-XXXXXX");auto store=create(fraction_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("fraction","D1/1/2026\nT20.01\nPFraction\n^\n",qif::DateOrder::dmy);store.commit("fraction",0,"fraction-commit");
+        Directory fraction_dir("ispentit-lifecycle-fraction-XXXXXX");auto store=create(fraction_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("fraction","D1/1/2026\nT20.01\nPFraction\n^\n",qif::DateOrder::dmy);store.commit("fraction",0,"fraction-commit");
         rejects([&]{store.reassign_currency("yen",jpy);},"Rescale would drop a non-zero fractional digit");
         check(store.account().currency==cad && store.committed_balance()==Money(2001,cad) && !store.account_command_outcome("yen"));store.verify();
     }
     {
-        Directory overflow_dir("spentit-lifecycle-overflow-XXXXXX");auto store=create(overflow_dir.path/"doc");store.opening(0,date,Money(922337203685477581,cad));
+        Directory overflow_dir("ispentit-lifecycle-overflow-XXXXXX");auto store=create(overflow_dir.path/"doc");store.opening(0,date,Money(922337203685477581,cad));
         rejects([&]{store.reassign_currency("overflow",bhd);},"overflow");
         check(store.account().currency==cad && store.account().opening==Money(922337203685477581,cad) && !store.account_command_outcome("overflow"));store.verify();
     }
     {
-        Directory draft_dir("spentit-lifecycle-draft-XXXXXX");auto store=create(draft_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("draft",bytes,qif::DateOrder::dmy);
+        Directory draft_dir("ispentit-lifecycle-draft-XXXXXX");auto store=create(draft_dir.path/"doc");store.opening(0,date,Money(0,cad));store.ingest("draft",bytes,qif::DateOrder::dmy);
         store.reassign_currency("draft-currency",gbp);
         const auto row=store.row({"draft",0});check(row.draft && row.draft->transaction.effective_total()==Money(-1000,gbp) && row.draft->transaction.original_imported_amount()==Money(-1000,cad) && row.source.original_amount==Money(-1000,cad));
         const std::string statement="OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nSECURITY:NONE\nENCODING:USASCII\nCHARSET:1252\nCOMPRESSION:NONE\nOLDFILEUID:NONE\nNEWFILEUID:NONE\n\n<OFX>\n<BANKMSGSRSV1><STMTTRNRS><TRNUID>1<STATUS><CODE>0<SEVERITY>INFO</STATUS><STMTRS><CURDEF>CAD\n<BANKACCTFROM><BANKID>999<ACCTID>1001<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260101120000<TRNAMT>-1.00<FITID>SYNTHETIC-1<NAME>Coffee</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1>\n</OFX>\n";
@@ -222,7 +222,7 @@ void behavior(){
         store.verify();
     }
     {
-        Directory link_dir("spentit-lifecycle-link-XXXXXX");auto store=create(link_dir.path/"doc");commit_manual_link(store);check(store.committed_balance()==Money(18000,cad));store.select_account(2);check(store.committed_balance()==Money(2000,cad));store.select_account(1);
+        Directory link_dir("ispentit-lifecycle-link-XXXXXX");auto store=create(link_dir.path/"doc");commit_manual_link(store);check(store.committed_balance()==Money(18000,cad));store.select_account(2);check(store.committed_balance()==Money(2000,cad));store.select_account(1);
         store.reassign_currency("link-currency",gbp);const auto link=store.transfers().at(0).link;
         check(link.preserved_amounts && link.origin.amount==Money(-2000,gbp) && link.destination.amount==Money(2000,cad) && link.origin.state==transfers::State::committed && link.destination.state==transfers::State::committed);
         check(store.committed_balance()==Money(18000,gbp));store.select_account(2);check(store.account().currency==cad && store.committed_balance()==Money(2000,cad));
@@ -258,10 +258,10 @@ auto lifecycle_snapshot(ImportStore& store) {
 }
 template<class Prepare,class Run,class Done>
 void boundary(const char* name,Prepare prepare,Run run,Done done){
-    Directory seed("spentit-lifecycle-seed-XXXXXX");
+    Directory seed("ispentit-lifecycle-seed-XXXXXX");
     const auto fixture=seed.path/"doc";
     prepare(fixture);
-    Directory baseline("spentit-lifecycle-count-XXXXXX");
+    Directory baseline("ispentit-lifecycle-count-XXXXXX");
     fs::copy_file(fixture,baseline.path/"doc");
     auto store=ImportStore::open(baseline.path/"doc",password);
     const auto before=lifecycle_snapshot(store);
@@ -273,7 +273,7 @@ void boundary(const char* name,Prepare prepare,Run run,Done done){
     const auto after=lifecycle_snapshot(store);
     check(before!=after);
     for(const int position:{1,(writes+1)/2,writes}){
-        Directory dir("spentit-lifecycle-io-XXXXXX");
+        Directory dir("ispentit-lifecycle-io-XXXXXX");
         const auto path=dir.path/"doc";fs::copy_file(fixture,path);
         {
             auto trial=ImportStore::open(path,password);
@@ -291,7 +291,7 @@ void boundary(const char* name,Prepare prepare,Run run,Done done){
         check(done(recovered));recovered.verify();
     }
     for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){
-        Directory dir("spentit-lifecycle-observer-XXXXXX");const auto path=dir.path/"doc";fs::copy_file(fixture,path);const auto child=fork();check(child>=0);
+        Directory dir("ispentit-lifecycle-observer-XXXXXX");const auto path=dir.path/"doc";fs::copy_file(fixture,path);const auto child=fork();check(child>=0);
         if(child==0){auto store=ImportStore::open(path,password);store.observer([&](ImportPhase at){if(at==phase)_exit(72);});run(store);_exit(0);}
         int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);
         auto recovered=ImportStore::open(path,password);

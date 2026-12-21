@@ -1,4 +1,4 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <algorithm>
 #include <filesystem>
 #include <initializer_list>
@@ -8,9 +8,9 @@
 #include "session_test_helpers.hpp"
 #include <sys/wait.h>
 
-using namespace spentit;
-using namespace spentit::app;
-using spentit::storage::ImportStore;
+using namespace ispentit;
+using namespace ispentit::app;
+using ispentit::storage::ImportStore;
 namespace {
 void check(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 std::string source(std::string_view payee){return "!Type:Bank\nD01/01/2026\nT-10.00\nP"+std::string(payee)+"\n^\n";}
@@ -23,18 +23,18 @@ void edit(ImportStore& store,std::string_view operation,const imports::Occurrenc
 }
 bool cycle_redo=false;
 void undo(ImportStore& store,std::string_view operation,std::string_view expected) {
-    if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<"Undo "<<expected<<"\n";
+    if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<"Undo "<<expected<<"\n";
     const auto head=store.action_head();check(head && head->id==expected,"Unexpected Undo head");
     store.undo_action(operation,store.preview_undo(head->id,store.action_token()));store.verify();
     if(cycle_redo && head->kind!=ActionKind::import){
         const auto redo=store.redo_history();check(!redo.empty(),"Undo prepares Redo");
         UndoPreview preview;preview.token=store.action_token();preview.action=redo.front();
         const auto id="redo-"+std::to_string(preview.token.epoch);
-        if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<"Redo "<<expected<<" as "<<id<<"\n";
-        store.redo_action(id,preview);if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<"Verify redo\n";store.verify();
+        if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<"Redo "<<expected<<" as "<<id<<"\n";
+        store.redo_action(id,preview);if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<"Verify redo\n";store.verify();
         check(store.action_head() && store.action_head()->id==id,"Redo creates a new action");
         store.redo_action(id,preview);store.verify();
-        if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<"Undo replay\n";
+        if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<"Undo replay\n";
         store.undo_action("undo-"+id,store.preview_undo(id,store.action_token()));store.verify();
     }
 }
@@ -1418,10 +1418,10 @@ void corrupt_lineage(const std::filesystem::path& directory) {
 
 }
 int main(int argc,char** argv){
-    auto path=(std::filesystem::temp_directory_path()/"spentit-action-repository-XXXXXX").string();
+    auto path=(std::filesystem::temp_directory_path()/"ispentit-action-repository-XXXXXX").string();
     if(!mkdtemp(path.data()))return 2;
     struct Cleanup{std::string path;~Cleanup(){std::filesystem::remove_all(path);}} cleanup{path};
-    cycle_redo=std::getenv("SPENTIT_TEST_REDO") || (argc>1 && std::string_view(argv[1])=="redo");
+    cycle_redo=std::getenv("ISPENTIT_TEST_REDO") || (argc>1 && std::string_view(argv[1])=="redo");
     try {
         if(argc>1 && std::string_view(argv[1])=="import_transfer_undo"){
             import_transfer_undo_cases(path);return 0;

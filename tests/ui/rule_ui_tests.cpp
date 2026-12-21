@@ -1,6 +1,6 @@
 #include "import_model.hpp"
-#include <spentit/money.hpp>
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/money.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <sqlite3.h>
 #include <QTest>
 #include <QSignalSpy>
@@ -24,7 +24,7 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <sqlite3.h>
-using namespace spentit;
+using namespace ispentit;
 class RuleUiTests : public QObject {
     Q_OBJECT
     QTemporaryDir settings;
@@ -36,7 +36,7 @@ class RuleUiTests : public QObject {
         QQuickWindow* window=nullptr;
         Session():model(storage::document_gateway()){
             engine.rootContext()->setContextProperty("workflow",&model);
-            engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+            engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
             if(!engine.rootObjects().isEmpty()){root=engine.rootObjects().first();window=qobject_cast<QQuickWindow*>(root);}
         }
         QString path(const QString& name="document") const {return dir.filePath(name);}
@@ -127,8 +127,8 @@ class RuleUiTests : public QObject {
         QCOMPARE(sqlite3_close(db),SQLITE_OK);
     }
 private slots:
-    void initTestCase(){if(qEnvironmentVariableIsSet("SPENTIT_TEST_DIAGNOSTICS"))QVERIFY(spentit::diagnostics::Collector::instance().enable());QCoreApplication::setOrganizationName("SpentItTests");QCoreApplication::setApplicationName("RuleUi");QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,settings.path());}
-    void init(){QSettings().clear();qunsetenv("SPENTIT_RULE_CANCEL_WINDOW");qunsetenv("SPENTIT_RULE_REFRESH_FAIL");}
+    void initTestCase(){if(qEnvironmentVariableIsSet("ISPENTIT_TEST_DIAGNOSTICS"))QVERIFY(ispentit::diagnostics::Collector::instance().enable());QCoreApplication::setOrganizationName("iSpentItTests");QCoreApplication::setApplicationName("RuleUi");QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,settings.path());}
+    void init(){QSettings().clear();qunsetenv("ISPENTIT_RULE_CANCEL_WINDOW");qunsetenv("ISPENTIT_RULE_REFRESH_FAIL");}
     void ledgerContextCreatesRuleWithoutOpeningEditor_data(){
         QTest::addColumn<bool>("dark");QTest::newRow("light")<<false;QTest::newRow("dark")<<true;
     }
@@ -184,7 +184,7 @@ private slots:
         QVERIFY(!linkItem->property("enabled").toBool());
         auto* linkContent=linkItem->property("contentItem").value<QObject*>();QVERIFY(linkContent);
         QCOMPARE(linkContent->property("color"),theme->property("disabled"));
-        if(qEnvironmentVariableIsSet("SPENTIT_LEDGER_MENU_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_LEDGER_MENU_SCREENSHOT")+(dark?"-dark.png":"-light.png")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_LEDGER_MENU_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LEDGER_MENU_SCREENSHOT")+(dark?"-dark.png":"-light.png")));}
         QVERIFY(QMetaObject::invokeMethod(object(s.root,"ledgerContext"),"close"));
         run(s.model,"select",{{"row",s.model.occurrenceIndex(batch,0)}});
         QVERIFY(openContext(0));wait(s.model);
@@ -304,7 +304,7 @@ private slots:
             auto* content=item->property("contentItem").value<QObject*>();QVERIFY(content);
             QCOMPARE(content->property("color"),theme->property("disabled"));
         }
-        if(qEnvironmentVariableIsSet("SPENTIT_LEDGER_MENU_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_LEDGER_MENU_SCREENSHOT")+(dark?"-report-dark.png":"-report-light.png")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_LEDGER_MENU_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LEDGER_MENU_SCREENSHOT")+(dark?"-report-dark.png":"-report-light.png")));}
         auto* action=object(s.root,"createRuleContext");QVERIFY(action);QVERIFY(action->property("visible").toBool());QVERIFY(action->property("enabled").toBool());
         if(dark) {
             QVERIFY(QMetaObject::invokeMethod(object(s.root,"ledgerContext"),"close"));
@@ -456,7 +456,7 @@ private slots:
         QTest::qWait(100);
         QVERIFY(divider->mapToScene(QPointF()).y()>save->mapToScene(QPointF(0,save->height())).y());
         QVERIFY(divider->mapToScene(QPointF()).y()<apply->mapToScene(QPointF()).y());
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_VALIDATION_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_VALIDATION_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_VALIDATION_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_VALIDATION_SCREENSHOT")));
         QVERIFY(QMetaObject::invokeMethod(object(s.root,"ruleCategory"),"selectIndex",Q_ARG(QVariant,QVariant(0))));
         QVERIFY(s.root->property("ruleValidationError").toString().isEmpty());
         QVERIFY(click(s.root,"saveRules"));wait(s.model);
@@ -498,7 +498,7 @@ private slots:
         QTest::keyClick(s.window,Qt::Key_Escape);
         QTRY_VERIFY(!object(s.root,"deleteRuleDialog")->property("visible").toBool());
         QVERIFY(click(s.root,"deleteRule_0"));
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_DELETE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_DELETE_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_DELETE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_DELETE_SCREENSHOT")));}
         QVERIFY(click(s.root,"confirmDeleteRule"));wait(s.model);
         QCOMPARE(object(s.root,"ruleLabel")->property("text").toString(),"Unfinished draft");
         QVERIFY(object(s.root,"ruleEditor")->property("visible").toBool());
@@ -520,14 +520,14 @@ private slots:
         QVERIFY(click(s.root,"rulesNavigation"));wait(s.model);
         for(const auto* name:{"ruleSearch","showRemovedRules","ruleTransactionScope","previewThisRule","applyRules"})QVERIFY2(!object(s.root,name)->property("visible").toBool(),name);
         QVERIFY(object(s.root,"rulesEmpty")->property("visible").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_EMPTY_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_EMPTY_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_EMPTY_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_EMPTY_SCREENSHOT")));}
         transactionRule(s.root,"Shop","^Shop$","Shop result");QVERIFY(click(s.root,"saveRules"));wait(s.model);
         QVERIFY(!object(s.root,"saveRules")->property("visible").toBool());
         QVERIFY(click(s.root,"newRule"));QVERIFY(edit(s.root,"ruleLabel","Unfinished"));
         QVERIFY(!object(s.root,"newRule")->property("visible").toBool());
         QVERIFY(click(s.root,"openRule_0"));QVERIFY(edit(s.root,"rulePayeeTemplate","Changed shop"));
         QVERIFY(click(s.root,"previewThisRule"));wait(s.model);QVERIFY(s.root->property("currentRulePreview").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_PREVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_PREVIEW_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_PREVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_PREVIEW_SCREENSHOT")));}
         auto accounts=s.model.state().value("accounts").toList();int firstIndex=-1,secondIndex=-1;
         for(int i=0;i<accounts.size();++i){if(accounts[i].toMap().value("id").toString()==first)firstIndex=i;else secondIndex=i;}
         QVERIFY(firstIndex>=0 && secondIndex>=0);
@@ -564,7 +564,7 @@ private slots:
         QVERIFY(click(s.root,"copyRemoved_"+removed));
         QVERIFY(!object(s.root,"copyRemoved_"+removed)->property("visible").toBool());
         QCOMPARE(object(s.root,"ruleLabel")->property("text").toString(),"Shop");
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_EDIT_SCREENSHOT")){s.window->resize(720,560);QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_EDIT_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_EDIT_SCREENSHOT")){s.window->resize(720,560);QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_EDIT_SCREENSHOT")));}
     }
     void currentFormatShowsRulesAndOldFormatIsRejected(){
         Session current;createDocument(current,"Current rules");
@@ -648,7 +648,7 @@ private slots:
         run(s.model,"open",{{"path",s.path()}});
         QTRY_VERIFY(object(s.root,"importCategories")->property("visible").toBool());
         QVERIFY(!s.model.state().value("startupImportCleanup").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_CATEGORY_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_CATEGORY_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_CATEGORY_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_CATEGORY_SCREENSHOT")));
         QVERIFY(click(s.root,"uncategorizedImport"));wait(s.model);
         QTRY_VERIFY(!object(s.root,"importCategories")->property("visible").toBool());
         QVERIFY(s.model.state().value("importCategoryDecisions").toList().empty());
@@ -686,7 +686,7 @@ private slots:
         auto* key=object(s.root,"rulePatternKey");QVERIFY(key);QVERIFY(key->property("text").toString().contains("\\Q…\\E literal text"));
         QTRY_VERIFY(key->property("lineCount").toInt()>=1 && key->property("lineCount").toInt()<=2);
         s.window->resize(900,850);QTRY_COMPARE(key->property("lineCount").toInt(),2);
-        if(qEnvironmentVariableIsSet("SPENTIT_PATTERN_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_PATTERN_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_PATTERN_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_PATTERN_SCREENSHOT")));}
     }
     void newRuleInLongListIsVisible(){
         Session s;createDocument(s,"Long rule list");
@@ -704,11 +704,11 @@ private slots:
         auto* apply=qobject_cast<QQuickItem*>(object(s.root,"applyRules"));QVERIFY(apply);
         QVERIFY(row->mapToScene(QPointF(0,0)).y()>=0);
         QVERIFY(name->mapToScene(QPointF(0,0)).y()>row->mapToScene(QPointF(0,0)).y());
-        if(qEnvironmentVariableIsSet("SPENTIT_LONG_RULE_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_LONG_RULE_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_LONG_RULE_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LONG_RULE_SCREENSHOT")));
         QVERIFY2(apply->mapToScene(QPointF(0,0)).y()+apply->height()<s.window->height(),qPrintable(QString("row=%1 name=%2 apply=%3 height=%4").arg(row->mapToScene(QPointF(0,0)).y()).arg(name->mapToScene(QPointF(0,0)).y()).arg(apply->mapToScene(QPointF(0,0)).y()).arg(s.window->height())));
         QVERIFY(!object(s.root,"newRule")->property("enabled").toBool());
         QVERIFY(!object(s.root,"allRules"));QVERIFY(!object(s.root,"previewRules"));
-        if(qEnvironmentVariableIsSet("SPENTIT_LONG_RULE_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_LONG_RULE_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_LONG_RULE_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LONG_RULE_SCREENSHOT")));
     }
     void ruleCapacityInEditor() {
         Session s;createDocument(s,"Rule capacity");
@@ -810,7 +810,7 @@ private slots:
         QTRY_VERIFY(dialog->isVisible());
         QCOMPARE(object(s.root,"rulesGuardSave")->property("text").toString(),QString("Save all changes"));
         QCOMPARE(object(s.root,"rulesGuardDiscard")->property("text").toString(),QString("Discard all changes"));
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_SCREENSHOT"))QVERIFY(dialog->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_SCREENSHOT"))QVERIFY(dialog->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_SCREENSHOT")));
         QVERIFY(click(s.root,"rulesGuardStay"));
         QCOMPARE(s.root->property("ruleIndex").toInt(),1);
         QVERIFY(click(s.root,"accountNavigation"));QVERIFY(click(s.root,"rulesGuardDiscard"));wait(s.model);
@@ -881,10 +881,10 @@ private slots:
         QVERIFY(!field->property("allowUncategorized").toBool());
     }
     void quitAfterDiscardedRule(){
-        if(!qEnvironmentVariableIsSet("SPENTIT_QUIT_RULE_CHILD")){
+        if(!qEnvironmentVariableIsSet("ISPENTIT_QUIT_RULE_CHILD")){
             QProcess child;
             auto environment=QProcessEnvironment::systemEnvironment();
-            environment.insert("SPENTIT_QUIT_RULE_CHILD","1");
+            environment.insert("ISPENTIT_QUIT_RULE_CHILD","1");
             child.setProcessEnvironment(environment);
             child.start(QCoreApplication::applicationFilePath(),{"quitAfterDiscardedRule"});
             QVERIFY(child.waitForStarted());
@@ -1132,7 +1132,7 @@ private slots:
         QVERIFY(click(s.root,"editTransactionRule"));
         QVERIFY(object(s.root,"matchedRuleDialog")->property("visible").toBool());
         QVERIFY(QMetaObject::invokeMethod(object(s.root,"matchedRuleDialog"),"close"));
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_TARGET_CAPTURE")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_TARGET_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_TARGET_CAPTURE")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_TARGET_CAPTURE")));}
         // Only split 2 has no split-scope rule: Create opens its memo directly.
         QVERIFY(click(s.root,"transactionRuleAction"));wait(s.model);
         QCOMPARE(object(s.root,"ruleExpression")->property("text").toString(),"^CARD-123$");
@@ -1188,7 +1188,7 @@ private slots:
         QCOMPARE(s.root->property("ruleCategoryId").toString(),category);
         QCOMPARE(object(s.root,"ruleLabel")->property("text").toString(),"Synthetic Shop");
         QVERIFY(!object(s.root,"previewRules"));
-        if(qEnvironmentVariableIsSet("SPENTIT_RULE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_RULE_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_SCREENSHOT")));}
         QVERIFY(edit(s.root,"rulePayeeTemplate","Shop"));
         QVERIFY(click(s.root,"previewThisRule"));wait(s.model);
         auto result=s.model.state().value("rulePreview").toMap();
@@ -1336,7 +1336,7 @@ private slots:
         QCOMPARE(object(s.root,"applyRules")->property("text").toString(),"Save and apply rule");
         QVERIFY(click(s.root,"saveRules"));wait(s.model);QVERIFY(click(s.root,"rulesNavigation"));wait(s.model);QVERIFY(QMetaObject::invokeMethod(s.root,"previewRules"));wait(s.model);
         QVERIFY(object(s.root,"applyRules")->property("enabled").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_MATCH_COMPACT_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_MATCH_COMPACT_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_MATCH_COMPACT_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_MATCH_COMPACT_SCREENSHOT")));}
         QVERIFY(setChecked(s.root,"ruleEnabled_2",false));QVERIFY(QMetaObject::invokeMethod(s.root,"previewRules"));wait(s.model);
         QCOMPARE(summary(s.model),"0 transactions match. 0 already categorized. 0 handled by earlier rules. 0 eligible; 0 will change.");QVERIFY(!object(s.root,"ruleMatches")->property("visible").toBool());
     }
@@ -1357,7 +1357,7 @@ private slots:
         auto* last=object(s.root,"ruleMatchPayee_99999");QVERIFY(last);
         QCOMPARE(last->property("text").toString(),"Synthetic match 99999");QCOMPARE(last->property("lineCount").toInt(),1);
         qInfo()<<"100000 match rows rendered and scrolled in"<<timer.elapsed()<<"ms; visible items"<<content->childItems().size();
-        if(qEnvironmentVariableIsSet("SPENTIT_MATCH_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("SPENTIT_MATCH_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_MATCH_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_MATCH_SCREENSHOT")));
     }
     void previewMatchScrollbarDrags(){
         Session s;createDocument(s,"Preview scrollbar");
@@ -1462,7 +1462,7 @@ private slots:
         transactionRule(s.root,"Kept","^Tfl","Kept");QVERIFY(click(s.root,"saveRules"));wait(s.model);
         const auto qif=s.path("wise.qif");writeQif(qif,wise());run(s.model,"import",{{"path",qif},{"profile","DMY"}});
         const auto pending=s.model.state().value("pending").toMap();
-        qputenv("SPENTIT_RULE_CANCEL_WINDOW","1");
+        qputenv("ISPENTIT_RULE_CANCEL_WINDOW","1");
         s.model.command("rules_preview",{{"unsaved",false},{"replaceManual",false},{"batch",pending.value("id")},{"batchRevision",pending.value("revision").toString()}});
         QVERIFY(s.model.canCancel());s.model.requestCancel();
         wait(s.model,false);
@@ -1480,20 +1480,20 @@ private slots:
         if(page(s.root)!="rules"){QVERIFY(click(s.root,"rulesNavigation"));wait(s.model);}
         QVERIFY(QMetaObject::invokeMethod(s.root,"previewRules"));wait(s.model);
         QTRY_VERIFY(object(s.root,"applyRules")->property("enabled").toBool());
-        qputenv("SPENTIT_RULE_REFRESH_FAIL","1");
+        qputenv("ISPENTIT_RULE_REFRESH_FAIL","1");
         QVERIFY(click(s.root,"applyRules"));wait(s.model,false);
         const auto id=s.model.state().value("ruleReceipt").toMap().value("operation").toString();
         const auto error=s.model.error();
         QVERIFY(!id.isEmpty());
         if(s.model.diagnosticsEnabled()) {
-            const auto observation=spentit::diagnostics::Collector::instance().snapshot();
-            QCOMPARE(observation.latest.persistence,spentit::diagnostics::Persistence::confirmed_saved);
-            QCOMPARE(observation.latest.presentation,spentit::diagnostics::Presentation::failed);
+            const auto observation=ispentit::diagnostics::Collector::instance().snapshot();
+            QCOMPARE(observation.latest.persistence,ispentit::diagnostics::Persistence::confirmed_saved);
+            QCOMPARE(observation.latest.presentation,ispentit::diagnostics::Presentation::failed);
         }
         QVERIFY(error.contains("were saved"));QVERIFY(!error.contains(id));QVERIFY(error.contains("before making more changes"));
         QVERIFY(!error.contains("rollback",Qt::CaseInsensitive));
         QVERIFY(!s.model.state().value("active").toBool());
-        qunsetenv("SPENTIT_RULE_REFRESH_FAIL");
+        qunsetenv("ISPENTIT_RULE_REFRESH_FAIL");
         run(s.model,"open",{{"path",s.path()}});
         run(s.model,"inspect",{{"batch",batch},{"ordinal",0}});
         QCOMPARE(draftOf(s.model).value("payee").toString(),"Echoed");
@@ -1570,5 +1570,5 @@ private slots:
         QVERIFY(sameEdge(item("ruleMemoTemplate"),item("ruleLabel")));
     }
 };
-int main(int argc,char** argv){QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();RuleUiTests tests;return QTest::qExec(&tests,argc,argv);}
+int main(int argc,char** argv){QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();RuleUiTests tests;return QTest::qExec(&tests,argc,argv);}
 #include "rule_ui_tests.moc"

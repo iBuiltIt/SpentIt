@@ -1,5 +1,5 @@
 #include "diagnostic_transport.hpp"
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <QCoreApplication>
 #include <QLocalSocket>
 #include <QFileInfo>
@@ -33,7 +33,7 @@ static QByteArray request(const QString& endpoint,QByteArray payload){
 }
 int main(int argc,char** argv){
     QCoreApplication app(argc,argv);
-    auto& c=spentit::diagnostics::Collector::instance();
+    auto& c=ispentit::diagnostics::Collector::instance();
     check(c.enable());
     QString endpoint;
     if(app.arguments().contains("--child")){

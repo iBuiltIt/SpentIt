@@ -1,4 +1,4 @@
-#include <spentit/prototype_store.hpp>
+#include <ispentit/prototype_store.hpp>
 #include <sqlite3.h>
 #include <algorithm>
 #include <climits>
@@ -10,7 +10,7 @@
 #endif
 #include <limits>
 
-namespace spentit::storage {
+namespace ispentit::storage {
 namespace {
 [[noreturn]] void fail(int code, const char* message = "Encrypted storage operation failed") {
     throw StorageError(code, message); // Never expose SQL, keys, paths or record values.
@@ -326,4 +326,4 @@ void PrototypeStore::backup_to(const std::filesystem::path& destination, std::st
 #endif
     sync_directory(destination);
 }
-} // namespace spentit::storage
+} // namespace ispentit::storage

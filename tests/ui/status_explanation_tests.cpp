@@ -2,7 +2,7 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QTest>
-using namespace spentit;
+using namespace ispentit;
 
 class StatusExplanationTests : public QObject {
     Q_OBJECT
@@ -12,7 +12,7 @@ private slots:
 };
 
 void StatusExplanationTests::everyDraftSentenceHasItsExplanation() {
-    QFile file(QStringLiteral(SPENTIT_STATUS_EXPLANATIONS));
+    QFile file(QStringLiteral(ISPENTIT_STATUS_EXPLANATIONS));
     QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.errorString()));
     const auto text = QString::fromUtf8(file.readAll());
     const auto parts = text.split(QStringLiteral("\n## "));

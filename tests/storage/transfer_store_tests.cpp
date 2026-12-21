@@ -1,18 +1,18 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <source_location>
 #include <sys/wait.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 const Currency cad("CAD");constexpr auto password="synthetic-transfer-password";
-struct Directory{fs::path path;Directory(){auto s=(fs::temp_directory_path()/"spentit-transfers-XXXXXX").string();auto p=mkdtemp(s.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
-void check(bool value,const std::source_location at=std::source_location::current()){if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<"check "<<at.line()<<"\n";if(!value)throw std::runtime_error("Transfer store assertion at line "+std::to_string(at.line()));}
+struct Directory{fs::path path;Directory(){auto s=(fs::temp_directory_path()/"ispentit-transfers-XXXXXX").string();auto p=mkdtemp(s.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
+void check(bool value,const std::source_location at=std::source_location::current()){if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<"check "<<at.line()<<"\n";if(!value)throw std::runtime_error("Transfer store assertion at line "+std::to_string(at.line()));}
 template<class F>void rejected(F fn){bool failed=false;try{fn();}catch(const std::exception&){failed=true;}check(failed);}
 template<class F>void message_has(const char* text,F fn,const std::source_location at=std::source_location::current()){try{fn();check(false);}catch(const std::exception& error){if(std::string(error.what()).find(text)==std::string::npos)throw std::runtime_error("Expected "+std::string(text)+" at line "+std::to_string(at.line())+", got "+error.what());}}
 transfers::AllocationFact allocation_fact(std::int64_t account,std::string batch,std::string allocation,Money amount,std::string date,transfers::State state,bool imported,bool generated=false){return {{account,{std::move(batch),0},std::move(allocation)},amount,std::move(date),state,imported,generated,false};}

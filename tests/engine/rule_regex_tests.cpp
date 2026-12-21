@@ -1,6 +1,6 @@
-#include <spentit/rule_regex.hpp>
+#include <ispentit/rule_regex.hpp>
 #include <iostream>
-using namespace spentit::rules;
+using namespace ispentit::rules;
 void require(bool ok,const char* message) {if(!ok)throw std::runtime_error(message);}
 template<class F> void fails(RegexFailure kind,F f) {try {f();}catch(const RegexError& e){require(e.kind()==kind,"wrong failure kind");return;}throw std::runtime_error("expected rejection");}
 int main() {try {

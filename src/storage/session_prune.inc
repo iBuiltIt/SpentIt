@@ -1,4 +1,4 @@
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
 namespace {
 void prune_rule_saves(sqlite3* db) {
     // A single baseline includes deleted identities to prevent resurrection.
@@ -31,7 +31,7 @@ void ImportStore::prune_session(const app::OperationContext* context) {
     const bool changed=[&]{Statement pending(impl_->db,"SELECT 1 FROM draft_fields WHERE baseline=0 UNION ALL SELECT 1 FROM entry_fields WHERE baseline=0 UNION ALL SELECT 1 FROM ledger_operations WHERE sequence>(SELECT financial_cut FROM document_session) LIMIT 1");
     return pending.row();}();
     if(!changed){
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         Statement saves(impl_->db,"SELECT 1 FROM command_completions WHERE domain='rule-save' AND expired=0 LIMIT 1");if(saves.row())prune_rule_saves(impl_->db);
 #endif
         exec(impl_->db,"UPDATE command_completions SET expired=1 WHERE expired=0");return;
@@ -144,7 +144,7 @@ DELETE FROM session_operations;
 INSERT OR IGNORE INTO session_operations SELECT l.id FROM ledger_operations l WHERE (l.kind IN(0,5) AND l.id NOT IN(SELECT id FROM expired_acceptance_operations)) OR EXISTS(SELECT 1 FROM transfer_events e WHERE e.operation=l.id) OR EXISTS(SELECT 1 FROM transfer_versions v WHERE v.sequence=l.sequence);
 INSERT OR IGNORE INTO session_operations SELECT m.child FROM review_members m JOIN review_link_history h ON h.answer=m.answer WHERE m.committed=1;
 )SQL");
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     // Group commands retain only their request digest after close. Child IDs
     // remain reserved as compact identities so they cannot be reused directly.
     {Statement children(impl_->db,"SELECT entry_operation FROM bulk_members UNION SELECT entry_operation FROM rule_reapplication_members");
@@ -154,7 +154,7 @@ INSERT OR IGNORE INTO session_operations SELECT m.child FROM review_members m JO
     {Statement removed(impl_->db,"SELECT id FROM ledger_operations WHERE id NOT IN(SELECT id FROM session_operations) AND id NOT IN(SELECT id FROM command_completions)");
      while(removed.row())session_snapshot::completed(impl_->db,removed.bytes(0),"member",session_snapshot::digest(removed.bytes(0)));}
     for(const auto* table:{"entry_rule_allocations","entry_rule_fields","entry_allocation_meta","entry_fields","entry_allocations","entry_revisions","draft_rule_allocations","draft_rule_fields","draft_allocation_meta","draft_fields","allocations","review_stamps","versions"}){
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
         if(std::string_view(table).find("rule_")!=std::string_view::npos)continue;
 #endif
         if(context)context->checkpoint();
@@ -162,7 +162,7 @@ INSERT OR IGNORE INTO session_operations SELECT m.child FROM review_members m JO
         const auto sql="DELETE FROM "+std::string(table)+" WHERE NOT EXISTS(SELECT 1 FROM session_keep k WHERE k.kind="+(entry?"1":"0")+" AND k.batch="+table+".batch AND k.ordinal="+table+".ordinal AND k.revision="+table+".revision)";
         exec(impl_->db,sql.c_str());
     }
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     prune_rule_saves(impl_->db);
 #endif
     exec(impl_->db,R"SQL(

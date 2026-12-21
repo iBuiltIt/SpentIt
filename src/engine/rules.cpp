@@ -1,8 +1,8 @@
-#include <spentit/qif.hpp>
-#include <spentit/rules.hpp>
+#include <ispentit/qif.hpp>
+#include <ispentit/rules.hpp>
 #include <algorithm>
 
-namespace spentit::rules {
+namespace ispentit::rules {
 namespace {
 [[noreturn]] void invalid(const char* message) { throw RegexError(RegexFailure::invalid_input,message); }
 struct Compiled { Rule rule; Pattern pattern; };
@@ -135,4 +135,4 @@ std::vector<Result> RuleSet::evaluate(const std::vector<Record>& records,const s
     }
     return result;
 }
-} // namespace spentit::rules
+} // namespace ispentit::rules

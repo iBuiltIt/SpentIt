@@ -15,7 +15,7 @@ Window {
     property var modalOwner: null
     readonly property bool readingActive: active || imageWindow.active
     signal helpClosed()
-    title: "SpentIt Help"
+    title: "iSpentIt Help"
     width: 880
     height: 680
     minimumWidth: 480

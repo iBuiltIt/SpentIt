@@ -1,7 +1,7 @@
-#include <spentit/category.hpp>
-#include <spentit/qif.hpp>
+#include <ispentit/category.hpp>
+#include <ispentit/qif.hpp>
 #include <stdexcept>
-namespace spentit {
+namespace ispentit {
 namespace {
 void validate_segment(std::string_view name) {
     if(name.empty() || name.size()>256 || !qif::valid_utf8(name) || name.front()==' ' || name.back()==' ' || name.find_first_of("[]|:")!=name.npos)

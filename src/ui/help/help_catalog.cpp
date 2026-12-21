@@ -57,7 +57,7 @@ bool HelpCatalog::load(const QString& manifestPath) {
             emit catalogChanged();
             return false;
         }
-        images_.insert(id, Image{image.value(QStringLiteral("alt")).toString(), QStringLiteral("qrc:/spentit/help/images/%1").arg(id)});
+        images_.insert(id, Image{image.value(QStringLiteral("alt")).toString(), QStringLiteral("qrc:/ispentit/help/images/%1").arg(id)});
     }
     const auto topicValues = root.value(QStringLiteral("topics")).toArray();
     for (const auto& value : topicValues) {
@@ -417,7 +417,7 @@ void HelpCatalog::relaxReading(QObject* documentObject, qreal availableWidth) {
                 if (!fragment.charFormat().isImageFormat()) continue;
                 auto format = fragment.charFormat().toImageFormat();
                 const auto source = format.name();
-                const QString prefix = QStringLiteral("qrc:/spentit/help/images/");
+                const QString prefix = QStringLiteral("qrc:/ispentit/help/images/");
                 if (!source.startsWith(prefix) || !images_.contains(source.mid(prefix.size()))) continue;
                 QImageReader reader(source.mid(3));
                 const auto natural = reader.size();

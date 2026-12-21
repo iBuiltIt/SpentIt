@@ -1,10 +1,10 @@
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <algorithm>
 #include <chrono>
 #include <exception>
 #include <iterator>
 #include <sstream>
-namespace spentit::diagnostics {
+namespace ispentit::diagnostics {
     Id now() noexcept {
         return static_cast<Id>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
     }
@@ -49,7 +49,7 @@ namespace spentit::diagnostics {
         return c;
     }
     bool Collector::enable(bool v) noexcept {
-#ifdef SPENTIT_DIAGNOSTICS
+#ifdef ISPENTIT_DIAGNOSTICS
         try {
             std::lock_guard lock(mutex_);
             if(v && !state_.session)state_.session=now();

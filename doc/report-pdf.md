@@ -17,7 +17,7 @@ dialog explains that text is small and suggests Readable pages. Preview and PDF
 use the same measured page plan and drawing routine. Preview images stay in
 memory; no temporary plaintext preview is written.
 
-The initial filename is the report name with `.pdf`, beside the open SpentIt
+The initial filename is the report name with `.pdf`, beside the open iSpentIt
 file. Filename characters forbidden on Windows are replaced, reserved device
 names are prefixed, and the filename stem is bounded. If the folder is missing
 or unwritable, the suggestion uses Qt's platform Documents location. Browse

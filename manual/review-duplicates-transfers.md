@@ -62,7 +62,7 @@ splits stay; Merge does not combine everyone’s edited fields.
 ![Choose the transaction to keep dialog offering the Market groceries and Market entries for the same 42.18 purchase.](images/review-keep.png)
 *Choose the Market entry with the details you want to keep.*
 
-With one accepted entry, SpentIt normally keeps that entry without
+With one accepted entry, iSpentIt normally keeps that entry without
 asking. A manually entered transaction takes priority when matching
 it to an import: the manual entry stays and gains its imported original.
 Without automatic Merge enabled, you still choose whether to merge the pair.
@@ -86,7 +86,7 @@ its rows instead, as described above.
 
 **Apply decisions** at the top saves your selected merges along with
 any transfer decisions you’ve checked. For a larger group, it includes
-the two checked rows if SpentIt already knows which one to keep. Use
+the two checked rows if iSpentIt already knows which one to keep. Use
 the group’s own button if you still need to choose.
 
 Two rows left afterwards come back as an ordinary pair, with **Include
@@ -148,10 +148,10 @@ to visit the related posting, then use **Back** to return.
 ![Credit card ledger after linking the payment, showing Chequing as the payment category with a navigation arrow and a zero balance.](images/review-linked.png)
 *In this example, the card holds just the Market purchase and refund. Linking the 36.18 payment clears that debt.*
 
-### If SpentIt created the other side {#if-spentit-created-the-other-side}
+### If iSpentIt created the other side {#if-ispentit-created-the-other-side}
 
 An imported transfer can name another account before that account’s
-bank posting arrives. SpentIt creates the corresponding entry there.
+bank posting arrives. iSpentIt creates the corresponding entry there.
 Review may ask you to find its bank match. When you
 [enter a transfer yourself](add-correct-transactions.md#record-money-moved-between-your-accounts),
 you can choose the other account before saving. Both entries appear
@@ -165,7 +165,7 @@ is removed.
 When the card shows only the transfer, **Accept without bank match**
 starts unchecked. Check it to mark that transfer. To check all waiting
 transfers in an account, use **Unmatched transfers in** to pick the
-account that holds the entries SpentIt created, then choose **Select
+account that holds the entries iSpentIt created, then choose **Select
 all**. Use **Deselect all** to uncheck that account’s waiting transfers.
 
 ![Review showing Savings selected under Unmatched transfers in, Deselect all, and the header count of one merge and two without a bank match.](images/review-waiting.png)
@@ -182,7 +182,7 @@ or report transaction list.
 
 For an account where you don’t import bank transactions, open
 **Settings → Accounts that don’t need bank matches**. Choose the account
-that holds the entries SpentIt creates and select **Add account**. Use
+that holds the entries iSpentIt creates and select **Add account**. Use
 **Remove** beside an account to bring its waiting transfers back to Review.
 [Accept transactions](accept-transactions.md#when-review-still-has-questions)
 handles waiting transfers in listed accounts. Possible bank matches still
@@ -220,7 +220,7 @@ then choose **Link** to save. **Cancel** leaves the question open.
 ![Link the matching amount dialog offering to link 36.18 and categorise the 1.00 difference, with Link and Cancel buttons.](images/review-difference.png)
 *Choose a suitable fee category if the statement confirms a fee. Uncategorized leaves it to categorize later.*
 
-SpentIt splits the larger amount: 36.18 becomes the transfer and 1.00
+iSpentIt splits the larger amount: 36.18 becomes the transfer and 1.00
 gets your chosen category. The two imported transaction totals stay unchanged.
 Check the statement before treating a difference as a fee.
 
@@ -246,7 +246,7 @@ to the other account, select the other entry, and choose **Link to other
 account…** or press the same keys again.
 The same steps work when the accounts use different currencies. One
 amount should be money going out and the other money coming in.
-SpentIt keeps the amount from each account. For a payment with several
+iSpentIt keeps the amount from each account. For a payment with several
 splits, use **Split to link** when Review offers it. If the two bank
 amounts differ because of a fee, see [When the amounts differ](#when-the-amounts-differ).
 
@@ -271,7 +271,7 @@ matches…**.
 ### Change a saved Not this transfer decision
 
 Open the account ledger that shows both the bank transaction and the extra
-entry SpentIt made for the payment. Select one row, then **Command-click**
+entry iSpentIt made for the payment. Select one row, then **Command-click**
 on a Mac or **Ctrl-click** on Windows and Linux to select the other.
 Right-click the selection and choose **Merge**.
 
@@ -279,7 +279,7 @@ Right-click the selection and choose **Merge**.
 *Check both bank transactions before choosing Merge.*
 
 If these are the two sides of the same payment, choose **Merge**.
-SpentIt links the two bank transactions shown and removes the extra
+iSpentIt links the two bank transactions shown and removes the extra
 entries it created for this payment. One **Undo** brings those entries back
 and restores your **Not this transfer** decision. An extra entry you
 already accepted without a bank match can’t be merged this way.
@@ -308,9 +308,9 @@ message tells you what you can do.
   **Choose categories…** opens the import’s category choices.
   **Resume import** continues an interrupted import when available.
 
-## Let SpentIt handle straightforward matches
+## Let iSpentIt handle straightforward matches
 
-SpentIt checks for straightforward matches after an import finishes
+iSpentIt checks for straightforward matches after an import finishes
 its category choices and rules. Both settings start checked. In
 **Settings**, above **Hidden transfer matches…**, you can turn off either
 one for later imports:
@@ -318,19 +318,19 @@ one for later imports:
 - **Automatically merge one-to-one duplicate suggestions**
 - **Automatically link one-to-one transfer suggestions**
 
-SpentIt remembers these choices for this file’s location. A copy opened
+iSpentIt remembers these choices for this file’s location. A copy opened
 from another location starts with both checked.
 
-SpentIt looks for clear same-day pairs involving the new import
+iSpentIt looks for clear same-day pairs involving the new import
 first. Then it checks the remaining pairs. A duplicate can be a day apart if each entry has
-only the other as a match, their amounts agree, and SpentIt can
+only the other as a match, their amounts agree, and iSpentIt can
 tell which entry to keep. Transfers can be up to seven calendar days
 apart. One pair of equal and opposite splits in the same currency can
 link while other splits stay as they are. When more than one pair of
 splits fits, or the amounts differ, choose what to do in Review.
 
 While this runs you’ll see **Checking duplicate and transfer
-suggestions**, followed by counts as SpentIt merges or links them.
+suggestions**, followed by counts as iSpentIt merges or links them.
 
 Check the import summary for how many pairs were merged or linked, then
 look over the marked transactions. An indigo edge means **Merged**.
@@ -340,7 +340,7 @@ can appear on accepted entries and stay when you reopen the file.
 ![Accepted Market purchase marked Merged after an automatic duplicate merge.](images/review-automatic.png)
 *The accepted purchase stays, with a mark to help you check the automatic result.*
 
-If you’ve already accepted a transfer, SpentIt can automatically merge
+If you’ve already accepted a transfer, iSpentIt can automatically merge
 a duplicate bank posting into the transfer’s entry in that account.
 The new posting must have no link of its own. Each posting must be
 the other’s only match, and both original payees must be present and
@@ -370,7 +370,7 @@ If Merge or Link was your latest saved action, choose **Edit → Undo**.
 A batch of decisions is one step. Matches made during an import are undone
 [with that import](import-transactions.md#undo-a-mistaken-import). For
 example, undoing the Credit card import removes its bank deposit and brings
-back the earlier Credit card entry SpentIt made for the Chequing withdrawal.
+back the earlier Credit card entry iSpentIt made for the Chequing withdrawal.
 If a later transfer change blocks Undo, undo that change first if you can.
 For an earlier answer, see [Undo a saved change](add-correct-transactions.md#undo-a-saved-change).
 

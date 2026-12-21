@@ -1,10 +1,10 @@
 #include <algorithm>
-#include <spentit/rule_preview.hpp>
-#include <spentit/rule_commands.hpp>
+#include <ispentit/rule_preview.hpp>
+#include <ispentit/rule_commands.hpp>
 #include <map>
 #include <set>
 
-namespace spentit::app {
+namespace ispentit::app {
 namespace {
 [[noreturn]] void invalid(const char* message) {throw std::invalid_argument(message);}
 rules::Ownership owner(FieldOwnership value) {

@@ -15,25 +15,25 @@ such as one month.
 
 Download your transactions in QIF, OFX, QFX, QBO, or ASO format.
 These files include the account type (such as bank, cash, or credit
-card). SpentIt can import bank, cash, and credit-card accounts from
-QIF files. From the other formats SpentIt can import bank and
+card). iSpentIt can import bank, cash, and credit-card accounts from
+QIF files. From the other formats iSpentIt can import bank and
 credit-card accounts. PDF, CSV, and investment exports are not supported.
 
 Choose **Import…** in the sidebar, then select the downloaded file.
 If you know which account it belongs to, you can instead right-click
 that account and choose **Import…**.
 
-On a Mac, you can also double-click a statement set to open with SpentIt,
-choose **Open With → SpentIt**, or drop it on SpentIt in the Dock. Those routes work like the
+On a Mac, you can also double-click a statement set to open with iSpentIt,
+choose **Open With → iSpentIt**, or drop it on iSpentIt in the Dock. Those routes work like the
 sidebar’s **Import…**. Drop a statement on an account in the sidebar
 or on its open ledger to import through that account. A drop on a
 report or another page works like the sidebar’s **Import…**.
 
-Open or drop one statement at a time. If no SpentIt file is open, the
+Open or drop one statement at a time. If no iSpentIt file is open, the
 statement waits until you open one. If the destination is archived,
-SpentIt asks you to reactivate it. Files in other formats are refused.
+iSpentIt asks you to reactivate it. Files in other formats are refused.
 
-SpentIt uses a recognized account when it can. If the file does not
+iSpentIt uses a recognized account when it can. If the file does not
 identify an account, the sidebar route asks you to choose a destination.
 Select it and choose **OK**. Importing from an account’s right-click
 menu supplies that account as destination for an unnamed file.
@@ -54,7 +54,7 @@ An unfamiliar account name, a different account from the one you
 chose, or a file containing several accounts opens **Choose accounts
 for this import**.
 
-For each listed account, choose its existing SpentIt account or
+For each listed account, choose its existing iSpentIt account or
 **Create a new account**. Scroll to check them all. You cannot combine
 different source accounts into one destination in this dialog.
 
@@ -63,7 +63,7 @@ For a new account, check:
 - **Currency:** the currency of its transactions. Importing does not
   convert money, and a statement’s currency must match its destination.
 - **Opening date:** the suggestion is the day before the earliest
-  transaction SpentIt could read in that account, so the opening comes
+  transaction iSpentIt could read in that account, so the opening comes
   before that day’s purchases. You can change the date. An account with
   no readable dates may show 1900-01-01.
 - **Opening balance:** leave **0.00**, or choose **Use reported balance
@@ -92,7 +92,7 @@ for you to review. To remove them, see [Undo a mistaken import](#undo-a-mistaken
 
 A category describes what a transaction was for: Groceries, for
 example. If the export uses categories your file does not yet have,
-SpentIt asks which to create.
+iSpentIt asks which to create.
 
 ![Missing imported categories dialog with Groceries selected and Apply Selected and Use Uncategorized buttons.](images/import-categories.png)
 *Keep Groceries checked to create it and use it for these purchases and refunds.*
@@ -122,7 +122,7 @@ missing destination. Choose it to open the transaction.
 
 If the money did move between your accounts, create or reactivate
 the destination, then choose it in the category field for the transfer.
-Choose an active account in the same currency. SpentIt records the other
+Choose an active account in the same currency. iSpentIt records the other
 side there.
 
 If the export called something a transfer by mistake, choose an ordinary
@@ -142,7 +142,7 @@ The bottom status line reports how many records were **added**,
 **already present**, or **failed**. Select each affected account and
 check its transactions and balance. A category choice may replace
 the completion message with “Imported categories applied.” The summary
-also reports any pairs resolved by [automatic Merge or Link](review-duplicates-transfers.md#let-spentit-handle-straightforward-matches). Check their marks in the ledger
+also reports any pairs resolved by [automatic Merge or Link](review-duplicates-transfers.md#let-ispentit-handle-straightforward-matches). Check their marks in the ledger
 and any questions left in Review.
 
 ![Credit card ledger with the 42.18 Market purchase, the 6.00 refund, and an opening dated the day before the purchase. The balance is -36.18.](images/import-results.png)
@@ -150,7 +150,7 @@ and any questions left in Review.
 
 To compare running balances, click **Date** until the ledger runs in
 the same direction as your statement. Each balance stays beside its
-transaction when you reverse the list. SpentIt uses the saved statement
+transaction when you reverse the list. iSpentIt uses the saved statement
 order for earlier imports too. For a statement that covers just one
 day, sort oldest first. If other entries share a statement date, check
 those entries as well when comparing balances.
@@ -172,7 +172,7 @@ export. If its currency differs from the account, choose the correct
 account; changing a currency label does not convert the money.
 
 If an OFX, QFX, QBO or ASO statement repeats a field with conflicting
-values, SpentIt says **Statement contains conflicting fields; no import
+values, iSpentIt says **Statement contains conflicting fields; no import
 was saved. Obtain a corrected export and try again.** If the statement’s
 balance cannot be read, it says **The statement balance could not be
 read; no import was saved. Obtain a corrected export and try again.**
@@ -180,15 +180,15 @@ Get a corrected export. A statement that simply has no balance can
 still be imported. A new account then starts at zero unless a reported
 opening is offered.
 
-After an interrupted import, SpentIt may report that the incomplete
+After an interrupted import, iSpentIt may report that the incomplete
 import was removed and can be imported again.
 
-If a message says SpentIt could not confirm whether the import was
+If a message says iSpentIt could not confirm whether the import was
 saved, reopen the file and check the transactions before trying again.
 
 ## Import another period
 
-Use **Import…** again for the next export. SpentIt recognizes transactions
+Use **Import…** again for the next export. iSpentIt recognizes transactions
 that are already in the same account.
 A repeat that still matches the original date, amount, payee and bank ID is
 recognized even if you have since changed its category, memo, payee or amount.
@@ -203,7 +203,7 @@ Possible duplicates appear in **Review** and are highlighted in rose in
 the account’s ledger. Two purchases with the same date and amount are not
 necessarily duplicates; they are left for you to review.
 If a download has a purchase one day earlier or later than it appeared
-before, SpentIt still flags it if the payee and amount match a
+before, iSpentIt still flags it if the payee and amount match a
 transaction already in the account.
 
 ## Undo a mistaken import {#undo-a-mistaken-import}
@@ -212,7 +212,7 @@ For an import into the wrong account, undo it first, then import the
 file into the correct account.
 
 If that import is the newest saved action in the file, press
-**Command+Z** on a Mac, or **Ctrl+Z** on Windows and Linux. SpentIt
+**Command+Z** on a Mac, or **Ctrl+Z** on Windows and Linux. iSpentIt
 asks before it undoes. Undo works across the whole file, so you can
 use it from any account.
 
@@ -228,11 +228,11 @@ import may remain. Accounts, categories and opening balances created
 for the import stay, including a new account’s chosen opening.
 
 Suppose you imported the Chequing withdrawal for your card payment first.
-SpentIt created a matching entry in Credit card. When you imported the
-Credit card statement, SpentIt linked the bank deposit to the Chequing
+iSpentIt created a matching entry in Credit card. When you imported the
+Credit card statement, iSpentIt linked the bank deposit to the Chequing
 withdrawal and removed the extra entry. After a successful close and reopen,
 choose **Review → Undo import…** and pick the Credit card import. Undo
-removes the bank deposit, brings back the earlier entry SpentIt created in
+removes the bank deposit, brings back the earlier entry iSpentIt created in
 Credit card, and keeps the Chequing withdrawal.
 
 ![Undo this import confirmation showing one new transaction to remove and Chequing and Credit card as affected accounts.](images/import-undo.png)
@@ -259,7 +259,7 @@ It also waits until Undo is empty.
 Use it only when you intend that wider removal. There is no Undo for
 the removal itself.
 
-To copy transactions out of SpentIt, or to copy rules, reports and
+To copy transactions out of iSpentIt, or to copy rules, reports and
 categories without the transactions, see
 [Copy transactions or saved definitions](backup-recovery.md#copy-transactions-or-saved-definitions).
 

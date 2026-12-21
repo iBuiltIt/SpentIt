@@ -1,17 +1,23 @@
 # Project status
 
-SpentIt 1.0.6 uses rules database version 2. Authenticated version-1 files
-upgrade transactionally. The rules-off build still writes version 69. SpentIt
+iSpentIt 1.0.7 uses rules database version 2. Authenticated version-1 files
+upgrade transactionally. The rules-off build still writes version 69. iSpentIt
 JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
 [contract index](README.md) and [build and test guide](building.md).
 
+## iSpentIt 1.0.7 — in preparation
+
+**A [manual installation](updates.md#installing-107) is required on all three platforms.**
+The renamed app opens existing `.spentit` files. New files use `.ispentit`.
+Settings and saved credentials do not carry over.
+
 ## GitHub release 1.0.6 — 2026-12-20 UTC
 
-[SpentIt 1.0.6](https://github.com/iBuiltIt/SpentIt/releases/tag/v1.0.6)
+[SpentIt 1.0.6](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.6)
 was published as the latest stable GitHub release from tag `v1.0.6` at
-commit [`820776b`](https://github.com/iBuiltIt/SpentIt/commit/820776b4f5b73aa92f8bfdaa1b233c0bf61ac997).
-See [Releasing SpentIt](releasing.md) for the next release.
+commit [`820776b`](https://github.com/iBuiltIt/iSpentIt/commit/820776b4f5b73aa92f8bfdaa1b233c0bf61ac997).
+See [Releasing iSpentIt](releasing.md) for the next release.
 
 **Mac users on 1.0.4 or 1.0.5 need one manual update.** Quit SpentIt,
 open the Mac disk image, drag SpentIt to Applications and choose Replace.
@@ -20,10 +26,10 @@ looked in the wrong directory for `spctl` and could report a rejection
 before macOS checked the app. Version 1.0.6 fixes [future updates](updates.md).
 Windows and Linux users can update as usual.
 
-- [Mac Apple Silicon DMG](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-macos-arm64.dmg)
-- [Windows x64 installer](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-windows-x64-setup.exe)
-- [Linux x86-64 installer](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SpentIt-1.0.6-linux-x64-setup.run)
-- [SHA256SUMS](https://github.com/iBuiltIt/SpentIt/releases/download/v1.0.6/SHA256SUMS)
+- [Mac Apple Silicon DMG](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.6/SpentIt-1.0.6-macos-arm64.dmg)
+- [Windows x64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.6/SpentIt-1.0.6-windows-x64-setup.exe)
+- [Linux x86-64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.6/SpentIt-1.0.6-linux-x64-setup.run)
+- [SHA256SUMS](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.6/SHA256SUMS)
 
 All three installer sizes and SHA-256 hashes matched the original builds.
 All four public downloads matched the staged files byte for byte. Apple

@@ -7,7 +7,7 @@ Current-value matching is deferred. See the [rules contract](rules.md).
 
 ## Matching and derived fields
 
-The optional `SpentIt::rules` target uses [PCRE2 10.49](../third_party/pcre2/README.md) through a narrow adapter. Matching searches immutable original fields, using UTF-8, Unicode properties and case-insensitive defaults. Explicit pattern flags can request case-sensitive matching; anchors select whole-field matching. Invalid UTF-8/NUL input is rejected without normalization. Backslash-C is forbidden to preserve valid capture boundaries. JIT is not used.
+The optional `iSpentIt::rules` target uses [PCRE2 10.49](../third_party/pcre2/README.md) through a narrow adapter. Matching searches immutable original fields, using UTF-8, Unicode properties and case-insensitive defaults. Explicit pattern flags can request case-sensitive matching; anchors select whole-field matching. Invalid UTF-8/NUL input is rejected without normalization. Backslash-C is forbidden to preserve valid capture boundaries. JIT is not used.
 
 Templates contain literal text, `$$` for a dollar sign, and `${0}` through `${32}` for numeric captures. Zero means the complete match. References to nonexistent captures or malformed syntax fail. A valid optional capture that did not participate expands to empty text. Output is bounded before publication.
 
@@ -41,12 +41,12 @@ The current engineering limits are explicit rejection boundaries, not truncation
 
 All selected inputs are validated before producing a result. Cancellation checks run during validation and matching. Invalid patterns, invalid input, exhausted resources, cancellation, invalid templates and dependency/internal failures are distinguished from a valid non-match. No partial result is returned when the chosen scope fails.
 
-The rules page prints these published limits. Printing them is not a measurement of representative-workload responsiveness. The installed PCRE2 library is not instrumented by SpentIt's sanitizer flag. Packaging and other-platform verification remain open.
+The rules page prints these published limits. Printing them is not a measurement of representative-workload responsiveness. The installed PCRE2 library is not instrumented by iSpentIt's sanitizer flag. Packaging and other-platform verification remain open.
 
 ## Verification
 
 Use the [engine rule tests](../tests/engine) and the configured `rulestore.*`
 and `import.rules_ui` CTest targets for affected behavior. Check financial
 preservation, cancellation, bounds, manual fields and source-association
-reordering. The installed PCRE2 library is outside SpentIt's sanitizer
+reordering. The installed PCRE2 library is outside iSpentIt's sanitizer
 instrumentation.

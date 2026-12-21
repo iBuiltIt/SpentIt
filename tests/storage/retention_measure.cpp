@@ -1,12 +1,12 @@
 // Synthetic retention investigation; uses public commands only. No storage changes.
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <sqlite3.h>
 #include <filesystem>
 #include <chrono>
 #include <iostream>
 #include <fstream>
 #include <algorithm>
-using namespace spentit;
+using namespace ispentit;
 using storage::ImportStore;
 namespace fs=std::filesystem;
 constexpr auto password="synthetic-storage-comparison";
@@ -33,7 +33,7 @@ void measure(const fs::path& path,const std::string& phase){
 }
 void inspect(ImportStore& s,const std::string& phase){try{auto ms=timed([&]{s.verify();});std::cout<<"VERIFY,"<<phase<<",pass,"<<ms<<std::endl;}catch(const std::exception& e){std::cout<<"VERIFY,"<<phase<<",FAIL,"<<e.what()<<std::endl;}}
 int main(int argc,char** argv){try{
- require(argc==6);const fs::path root=argv[1];const std::string mode=argv[2];const int rows=std::stoi(argv[3]),rules=std::stoi(argv[4]),cycles=std::stoi(argv[5]);const bool balance_mode=mode.starts_with("balance"),fixed_mode=mode.starts_with("fixed");fs::create_directories(root);const auto path=root/(mode+"-"+std::to_string(rules)+".spentit");require(!fs::exists(path));
+ require(argc==6);const fs::path root=argv[1];const std::string mode=argv[2];const int rows=std::stoi(argv[3]),rules=std::stoi(argv[4]),cycles=std::stoi(argv[5]);const bool balance_mode=mode.starts_with("balance"),fixed_mode=mode.starts_with("fixed");fs::create_directories(root);const auto path=root/(mode+"-"+std::to_string(rules)+".ispentit");require(!fs::exists(path));
  {
  auto s=ImportStore::create(path,password,"Synthetic",cad,"2026-01-01");
  if(balance_mode || fixed_mode){

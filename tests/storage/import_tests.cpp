@@ -1,7 +1,7 @@
 #include "session_test_helpers.hpp"
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <cstdlib>
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <filesystem>
 #include <fstream>
@@ -11,8 +11,8 @@
 #include <source_location>
 #include <spawn.h>
 extern char** environ;
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-import-password";
@@ -22,7 +22,7 @@ fs::path test_binary;
 const std::string source="!Type:Bank\nD10/08/2026\nT-29.31\nPPRIVATE-SYNTHETIC-IMPORT-9ba74\nEfee\n$-0.14\nEtransport\n$-29.17\n^\nD11/08/2026\nT50\nPIncome\n^\n";
 struct Directory {
     fs::path path;
-    Directory(){ std::string s=(fs::temp_directory_path()/"spentit-import-XXXXXX").string(); auto* p=mkdtemp(s.data()); if(!p) throw std::runtime_error("Temporary directory failed"); path=fs::canonical(p); }
+    Directory(){ std::string s=(fs::temp_directory_path()/"ispentit-import-XXXXXX").string(); auto* p=mkdtemp(s.data()); if(!p) throw std::runtime_error("Temporary directory failed"); path=fs::canonical(p); }
     ~Directory(){std::error_code e; fs::remove_all(path,e);}
 };
 void check(bool b,const std::source_location& at=std::source_location::current()){if(!b) throw std::runtime_error("Import assertion failed at line "+std::to_string(at.line()));}
@@ -524,7 +524,7 @@ void opening_policy(){
     fails([&]{s.opening(0,"2026-08-01",Money(0,cad));}); // Frozen values use historied correction.
 }
 void local_locks(){
-    Directory d;const auto path=d.path/"local.spentit";
+    Directory d;const auto path=d.path/"local.ispentit";
     {
         auto s=create(path);
         check(!fs::exists(path.string()+".lock"));
@@ -532,20 +532,20 @@ void local_locks(){
         fails([&]{ImportStore::open(path,password);});
         fails([&]{ImportStore::create(path,password,"Replace",cad,"2026-11-04",true);});
         check(bytes(path)==original);
-        const auto renamed=d.path/"renamed.spentit";
+        const auto renamed=d.path/"renamed.ispentit";
         fs::rename(path,renamed);
         fails([&]{ImportStore::open(renamed,password);});
         fails([&]{ImportStore::create(renamed,password,"Replace",cad,"2026-11-04",true);});
         check(bytes(renamed)==original);fs::rename(renamed,path);
-        s.backup_to(d.path/"backup.spentit",password);
-        check(!fs::exists(d.path/"backup.spentit.partial.lock"));
-        check(!fs::exists(d.path/"backup.spentit.partial"));
-        auto independent=ImportStore::open(d.path/"backup.spentit",password);
+        s.backup_to(d.path/"backup.ispentit",password);
+        check(!fs::exists(d.path/"backup.ispentit.partial.lock"));
+        check(!fs::exists(d.path/"backup.ispentit.partial"));
+        auto independent=ImportStore::open(d.path/"backup.ispentit",password);
         independent.verify(); // A backup is a distinct file, not a global app lock.
     }
     fails([&]{ImportStore::open(path,"incorrect password");});
     {auto s=ImportStore::open(path,password);s.verify();}
-    {auto s=ImportStore::open(d.path/"backup.spentit",password);s.verify();}
+    {auto s=ImportStore::open(d.path/"backup.ispentit",password);s.verify();}
     for(const auto& entry:fs::directory_iterator(d.path))check(entry.path().extension()!=".lock");
 }
 void validation(){
@@ -567,7 +567,7 @@ pid_t replacement_child(const fs::path& path,int position) {
     pid_t child=0;check(posix_spawn(&child,binary.c_str(),nullptr,nullptr,arguments,environ)==0);return child;
 }
 void replacement(){
-    Directory d;const auto path=d.path/"replace.spentit";prepare(path);const auto original=bytes(path);
+    Directory d;const auto path=d.path/"replace.ispentit";prepare(path);const auto original=bytes(path);
     auto replace=[&]{return ImportStore::create(path,password,"Replacement",cad,"2026-10-28",true,{"DD/MM/YYYY",true});};
     fails([&]{create(path);});check(bytes(path)==original);
     {auto held=ImportStore::open(path,password);fails([&]{replace();});check(bytes(path)==original);}
@@ -611,7 +611,7 @@ void benchmark(std::size_t n){
         <<std::chrono::duration_cast<std::chrono::milliseconds>(committed-staged).count()<<'/'<<std::chrono::duration_cast<std::chrono::milliseconds>(queried-committed).count()<<'\n';
 }
 }
-int main(int argc,char** argv){if(std::getenv("SPENTIT_TEST_DIAGNOSTICS"))spentit::diagnostics::Collector::instance().enable();try{test_binary=fs::absolute(argv[0]);
+int main(int argc,char** argv){if(std::getenv("ISPENTIT_TEST_DIAGNOSTICS"))ispentit::diagnostics::Collector::instance().enable();try{test_binary=fs::absolute(argv[0]);
     if(argc==4 && std::string_view(argv[1])=="replacement_child"){fault_vfs::install();const int position=std::stoi(argv[3]);if(position>0)fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);{auto store=ImportStore::create(argv[2],password,"Replacement",cad,"2026-10-28",true,{"DD/MM/YYYY",true});}_exit(72);}
 
     const std::string mode=argc>1?argv[1]:"";

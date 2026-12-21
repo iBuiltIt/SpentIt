@@ -54,7 +54,7 @@ The change is saved. Use the new password the next time you open this file.
 
 If you meant to change it, enter a different password in both new-password fields.
 
-**“The password was changed, but SpentIt could not confirm the file. Close it and open it with the new password before continuing.”**
+**“The password was changed, but iSpentIt could not confirm the file. Close it and open it with the new password before continuing.”**
 
 Close the file and open it with the new password. Check that it opens before
 you change anything else.
@@ -78,13 +78,13 @@ Wait until that save finishes, then try the password change again.
 
 **“File is already open or unavailable.”**
 
-Close the file in its other SpentIt window. If it is still unavailable,
+Close the file in its other iSpentIt window. If it is still unavailable,
 check the drive and access to the location. Do not delete lock files.
 [Opening checks](backup-recovery.md#the-file-will-not-open).
 
-**“This dataset format is not supported by this version of SpentIt; the file has not been changed”**
+**“This dataset format is not supported by this version of iSpentIt; the file has not been changed”**
 
-Keep the original and use the version of SpentIt that last opened it.
+Keep the original and use the version of iSpentIt that last opened it.
 [Unsupported files](backup-recovery.md#the-file-will-not-open).
 
 ## Importing transactions
@@ -160,8 +160,8 @@ Do not repeat the edit just to refresh the screen. Rules can show a similar
 message naming the saved rules or rule changes.
 [Check a saved change](backup-recovery.md#a-change-failed-or-its-result-is-unclear).
 
-**“SpentIt could not confirm whether the import was saved.”** /
-**“SpentIt could not confirm whether your change was saved.”**
+**“iSpentIt could not confirm whether the import was saved.”** /
+**“iSpentIt could not confirm whether your change was saved.”**
 
 It may already have completed. Reopen the file and check the affected
 transactions before trying again.

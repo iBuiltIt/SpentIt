@@ -1,6 +1,6 @@
 #include "import_model.hpp"
-#include <spentit/storage_document_gateway.hpp>
-#include <spentit/import_view.hpp>
+#include <ispentit/storage_document_gateway.hpp>
+#include <ispentit/import_view.hpp>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
@@ -35,7 +35,7 @@
 #if defined(_WIN32)
 #pragma comment(lib, "psapi.lib")
 #endif
-using namespace spentit;
+using namespace ispentit;
 using Clock=std::chrono::steady_clock;
 static double elapsed(Clock::time_point t) {return std::chrono::duration<double,std::milli>(Clock::now()-t).count();}
 static void require(bool ok,const char* message) {if(!ok) throw std::runtime_error(message);}
@@ -66,8 +66,8 @@ static double residentMiB() {
 }
 int main(int argc,char** argv) {
     const auto startup=Clock::now();
-    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();
-    if(qEnvironmentVariableIsSet("SPENTIT_BENCHMARK_DIAGNOSTICS"))require(diagnostics::Collector::instance().enable(),"Diagnostics unsupported");
+    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();
+    if(qEnvironmentVariableIsSet("ISPENTIT_BENCHMARK_DIAGNOSTICS"))require(diagnostics::Collector::instance().enable(),"Diagnostics unsupported");
     try {
         const int count=argc>1?std::stoi(argv[1]):100000;
         const bool edits=argc==3 && std::string_view(argv[2])=="--edits";
@@ -77,15 +77,15 @@ int main(int argc,char** argv) {
         require(argc<=3 && (argc<3 || interactionsOnly || groups || duplicates || edits),"Optional mode is --interactions, --groups, --duplicates or --edits");
         require(count>0 && count<=200000 && (groups?count%6==0:count%10==0),"Use a multiple of 10 (six for groups) up to 200000");
         QTemporaryDir dir;require(dir.isValid(),"Temporary directory failed");
-        QCoreApplication::setOrganizationName("SpentItBenchmark");QCoreApplication::setApplicationName("DurableUi");
+        QCoreApplication::setOrganizationName("iSpentItBenchmark");QCoreApplication::setApplicationName("DurableUi");
         QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,dir.path());QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,dir.path());
         ImportModel model(storage::document_gateway());
         QString previousPhase;
-        if(qEnvironmentVariableIsSet("SPENTIT_BENCHMARK_PHASES"))
+        if(qEnvironmentVariableIsSet("ISPENTIT_BENCHMARK_PHASES"))
             QObject::connect(&model,&ImportModel::changed,&app,[&]{
                 if(model.phase()!=previousPhase){previousPhase=model.phase();if(!previousPhase.isEmpty())std::cout<<"progress_ms="<<elapsed(startup)<<" phase="<<previousPhase.toStdString()<<std::endl;}
             });
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         require(!engine.rootObjects().isEmpty(),"QML load failed");
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());require(window,"No window");
         auto* ledger=window->findChild<QQuickItem*>("durableLedger");require(ledger,"No ledger");
@@ -134,7 +134,7 @@ int main(int argc,char** argv) {
             std::cout<<"phase="<<phase<<" ms="<<duration<<" interaction_ready_ms="<<interactionReadyMs<<" ui_gap_ms="<<maxGap<<" ticks="<<ticks<<" rss_mib="<<residentMiB()<<" peak_mib="<<peakMiB();
             std::cout<<std::endl;
         };
-        const auto path=dir.path()+"/synthetic.spentit";
+        const auto path=dir.path()+"/synthetic.ispentit";
         command("create","create",{{"path",path},{"protected",true},{"password","synthetic-benchmark-password"},{"confirmation","synthetic-benchmark-password"},{"name","Synthetic benchmark"},{"currency","CAD"},{"defaultCategories",edits}});
         command("pin_merge","automatic_review_settings",{{"kind","merge"},{"enabled",false}});
         command("pin_link","automatic_review_settings",{{"kind","link"},{"enabled",false}});

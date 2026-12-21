@@ -23,7 +23,7 @@ its `bin` directory on `PATH` for app and test runs. The examples use
 
 ## PCRE2 10.49
 
-Windows configure requires `SPENTIT_PCRE2_ROOT`. It reads `pcre2.h` and rejects
+Windows configure requires `ISPENTIT_PCRE2_ROOT`. It reads `pcre2.h` and rejects
 anything other than `PCRE2_MAJOR` 10 and `PCRE2_MINOR` 49, including a
 prerelease. It links `pcre2-8.lib` or `pcre2-8-static.lib` and defines
 `PCRE2_STATIC`. Unix builds still use pkg-config `libpcre2-8=10.49`.
@@ -34,20 +34,20 @@ The archive is the same 10.49 release as the Linux guide. SHA-256
 library with the 14.44 toolset:
 
 ```bat
-set DEPS=%USERPROFILE%\.local\spentit-deps
-cmake -S "%TEMP%\spentit-deps\pcre2-10.49" -B "%TEMP%\spentit-deps\pcre2-10.49\build" -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+set DEPS=%USERPROFILE%\.local\ispentit-deps
+cmake -S "%TEMP%\ispentit-deps\pcre2-10.49" -B "%TEMP%\ispentit-deps\pcre2-10.49\build" -G Ninja -DCMAKE_BUILD_TYPE=Release ^
   -DCMAKE_INSTALL_PREFIX="%DEPS%\pcre2-10.49" ^
   -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON ^
   -DPCRE2_BUILD_PCRE2_8=ON -DPCRE2_BUILD_PCRE2_16=OFF -DPCRE2_BUILD_PCRE2_32=OFF ^
   -DPCRE2_SUPPORT_UNICODE=ON -DPCRE2_BUILD_TESTS=OFF -DPCRE2_BUILD_PCRE2GREP=OFF ^
   -DPCRE2_SUPPORT_LIBBZ2=OFF -DPCRE2_SUPPORT_LIBZ=OFF ^
   -DPCRE2_SUPPORT_LIBREADLINE=OFF -DPCRE2_SUPPORT_LIBEDIT=OFF
-cmake --build "%TEMP%\spentit-deps\pcre2-10.49\build"
-cmake --install "%TEMP%\spentit-deps\pcre2-10.49\build"
+cmake --build "%TEMP%\ispentit-deps\pcre2-10.49\build"
+cmake --install "%TEMP%\ispentit-deps\pcre2-10.49\build"
 ```
 
 The installed library is `%DEPS%\pcre2-10.49\lib\pcre2-8-static.lib`, 572048
-bytes. The SpentIt cache records that path as `PCRE2_LIBRARY`.
+bytes. The iSpentIt cache records that path as `PCRE2_LIBRARY`.
 
 ## SQLCipher 4.19.0
 
@@ -68,25 +68,25 @@ without its files, including `configure`, has to be removed too. The helper
 still needs the archive.
 
 ```sh
-REPO="/mnt/c/path/to/SpentIt"
+REPO="/mnt/c/path/to/iSpentIt"
 curl --fail --location \
   https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz \
-  -o /tmp/spentit-sqlcipher-4.19.0.tar.gz
+  -o /tmp/ispentit-sqlcipher-4.19.0.tar.gz
 rm -rf "$REPO/build/dependencies/sqlcipher-4.19.0" "$REPO/build/dependencies/sqlcipher-build"
-python3 "$REPO/tools/prepare_sqlcipher.py" /tmp/spentit-sqlcipher-4.19.0.tar.gz
+python3 "$REPO/tools/prepare_sqlcipher.py" /tmp/ispentit-sqlcipher-4.19.0.tar.gz
 ```
 
 PowerShell can download the archive and delete the old directory, but it cannot
 run the helper to completion. `prepare_sqlcipher.py` executes the Unix
 `configure` script and `make sqlite3.c`. From the Developer PowerShell, start
-that same Ubuntu step with `wsl.exe`. Change the `/mnt/c/path/to/SpentIt` path
+that same Ubuntu step with `wsl.exe`. Change the `/mnt/c/path/to/iSpentIt` path
 to the checkout.
 
 ```powershell
-wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/c/path/to/SpentIt && curl --fail --location https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz -o /tmp/spentit-sqlcipher-4.19.0.tar.gz && rm -rf build/dependencies/sqlcipher-4.19.0 build/dependencies/sqlcipher-build && python3 tools/prepare_sqlcipher.py /tmp/spentit-sqlcipher-4.19.0.tar.gz'
+wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/c/path/to/iSpentIt && curl --fail --location https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz -o /tmp/ispentit-sqlcipher-4.19.0.tar.gz && rm -rf build/dependencies/sqlcipher-4.19.0 build/dependencies/sqlcipher-build && python3 tools/prepare_sqlcipher.py /tmp/ispentit-sqlcipher-4.19.0.tar.gz'
 ```
 
-MSVC then compiles those sources. The `spentit_sqlcipher` target uses `/W0`.
+MSVC then compiles those sources. The `ispentit_sqlcipher` target uses `/W0`.
 `sqlite3.c` is not edited. The `fullfsync` pragma remains in the SQLCipher
 setup and is still read back as `1`.
 
@@ -101,10 +101,10 @@ real extra module and is required by the Qt Quick CMake package. aqtinstall
 ```bat
 set PY=C:\path\to\python.exe
 "%PY%" -m pip install --user aqtinstall
-"%PY%" -m aqt install-qt --outputdir "%USERPROFILE%\.local\spentit-deps\qt" windows desktop 6.8.3 win64_msvc2022_64 -m qtshadertools
+"%PY%" -m aqt install-qt --outputdir "%USERPROFILE%\.local\ispentit-deps\qt" windows desktop 6.8.3 win64_msvc2022_64 -m qtshadertools
 ```
 
-The CMake package is `%USERPROFILE%\.local\spentit-deps\qt\6.8.3\msvc2022_64`.
+The CMake package is `%USERPROFILE%\.local\ispentit-deps\qt\6.8.3\msvc2022_64`.
 `qmake.exe` is in that prefix's `bin`. This is the Qt 6.8 open-source Windows
 desktop build for MSVC 2022, 64-bit. The macOS verification used Qt 6.12.0.
 This Windows build stays on 6.8.3.
@@ -114,69 +114,69 @@ Qt 6.8 can log a missing fonts-directory warning at startup.
 ## Configure, build, and launch
 
 Use a build directory that a WSL configure has not already written. This host
-used `build\import-ui-rules-release`. `SPENTIT_APPLICATION_OUTPUT_DIRECTORY`
-places the executable at `build\SpentIt.exe`. A WSL configure of the same
-checkout used `build/wsl-import-ui-rules-release` and writes `build/SpentIt`.
+used `build\import-ui-rules-release`. `ISPENTIT_APPLICATION_OUTPUT_DIRECTORY`
+places the executable at `build\iSpentIt.exe`. A WSL configure of the same
+checkout used `build/wsl-import-ui-rules-release` and writes `build/iSpentIt`.
 Those two outputs can sit side by side. One `-B` directory must not be
 configured by both generators.
 
 ```bat
-set REPO=C:\path\to\SpentIt
-set DEPS=%USERPROFILE%\.local\spentit-deps
+set REPO=C:\path\to\iSpentIt
+set DEPS=%USERPROFILE%\.local\ispentit-deps
 cd /d "%REPO%"
 
 cmake -S "%REPO%" -B "%REPO%\build\import-ui-rules-release" -G Ninja -DCMAKE_BUILD_TYPE=Release ^
   -DCMAKE_PREFIX_PATH="%DEPS%\qt\6.8.3\msvc2022_64" ^
   -DOPENSSL_ROOT_DIR="C:\path\to\vcpkg\installed\x64-windows" ^
-  -DSPENTIT_PCRE2_ROOT="%DEPS%\pcre2-10.49" ^
-  -DSPENTIT_STORAGE_PROTOTYPE=ON ^
-  -DSPENTIT_IMPORT_WORKFLOW=ON ^
-  -DSPENTIT_IMPORT_UI=ON ^
-  -DSPENTIT_RULES=ON ^
-  -DSPENTIT_SQLCIPHER_SOURCE="%REPO%\build\dependencies\sqlcipher-build" ^
-  -DSPENTIT_APPLICATION_OUTPUT_DIRECTORY="%REPO%\build"
+  -DISPENTIT_PCRE2_ROOT="%DEPS%\pcre2-10.49" ^
+  -DISPENTIT_STORAGE_PROTOTYPE=ON ^
+  -DISPENTIT_IMPORT_WORKFLOW=ON ^
+  -DISPENTIT_IMPORT_UI=ON ^
+  -DISPENTIT_RULES=ON ^
+  -DISPENTIT_SQLCIPHER_SOURCE="%REPO%\build\dependencies\sqlcipher-build" ^
+  -DISPENTIT_APPLICATION_OUTPUT_DIRECTORY="%REPO%\build"
 
-cmake --build "%REPO%\build\import-ui-rules-release" --target spentit_import_experiment
+cmake --build "%REPO%\build\import-ui-rules-release" --target ispentit_import_experiment
 ```
 
 The same configure and build from the Developer PowerShell, which creates
 `build\import-ui-rules-release` when that directory is absent:
 
 ```powershell
-$repo = 'C:\path\to\SpentIt'
-$deps = Join-Path $env:USERPROFILE '.local\spentit-deps'
+$repo = 'C:\path\to\iSpentIt'
+$deps = Join-Path $env:USERPROFILE '.local\ispentit-deps'
 
 cmake -S $repo -B "$repo\build\import-ui-rules-release" -G Ninja -DCMAKE_BUILD_TYPE=Release `
   -DCMAKE_PREFIX_PATH="$deps\qt\6.8.3\msvc2022_64" `
   -DOPENSSL_ROOT_DIR='C:\path\to\vcpkg\installed\x64-windows' `
-  -DSPENTIT_PCRE2_ROOT="$deps\pcre2-10.49" `
-  -DSPENTIT_STORAGE_PROTOTYPE=ON `
-  -DSPENTIT_IMPORT_WORKFLOW=ON `
-  -DSPENTIT_IMPORT_UI=ON `
-  -DSPENTIT_RULES=ON `
-  -DSPENTIT_SQLCIPHER_SOURCE="$repo\build\dependencies\sqlcipher-build" `
-  -DSPENTIT_APPLICATION_OUTPUT_DIRECTORY="$repo\build"
+  -DISPENTIT_PCRE2_ROOT="$deps\pcre2-10.49" `
+  -DISPENTIT_STORAGE_PROTOTYPE=ON `
+  -DISPENTIT_IMPORT_WORKFLOW=ON `
+  -DISPENTIT_IMPORT_UI=ON `
+  -DISPENTIT_RULES=ON `
+  -DISPENTIT_SQLCIPHER_SOURCE="$repo\build\dependencies\sqlcipher-build" `
+  -DISPENTIT_APPLICATION_OUTPUT_DIRECTORY="$repo\build"
 
-cmake --build "$repo\build\import-ui-rules-release" --target spentit_import_experiment
+cmake --build "$repo\build\import-ui-rules-release" --target ispentit_import_experiment
 ```
 
 Launch from the same prompt. Qt and OpenSSL both have to be on `PATH`. Qt loads
 plugins relative to `Qt6Core.dll` in the Qt `bin` directory.
 
 ```bat
-set PATH=%USERPROFILE%\.local\spentit-deps\qt\6.8.3\msvc2022_64\bin;C:\path\to\vcpkg\installed\x64-windows\bin;%PATH%
-build\SpentIt.exe
+set PATH=%USERPROFILE%\.local\ispentit-deps\qt\6.8.3\msvc2022_64\bin;C:\path\to\vcpkg\installed\x64-windows\bin;%PATH%
+build\iSpentIt.exe
 ```
 
 From the Developer PowerShell, in the same window that just built:
 
 ```powershell
 $env:PATH = "$deps\qt\6.8.3\msvc2022_64\bin;C:\path\to\vcpkg\installed\x64-windows\bin;" + $env:PATH
-& "$repo\build\SpentIt.exe"
+& "$repo\build\iSpentIt.exe"
 ```
 
 `$repo` and `$deps` are the variables from the PowerShell configure above. The
-`PATH` change lasts for that window. Running `build\SpentIt.exe` without those
+`PATH` change lasts for that window. Running `build\iSpentIt.exe` without those
 two `bin` directories on `PATH` fails to load the Qt DLLs. `windeployqt` was
 not run, so the DLLs are not copied next to the executable.
 

@@ -8,7 +8,7 @@ does not relax the grammar. It suppresses values and paths.
 From the repository root after a Release build:
 
 ```sh
-./build/import-ui-rules-release/src/engine/spentit_qif_diagnose CAD dmy
+./build/import-ui-rules-release/src/engine/ispentit_qif_diagnose CAD dmy
 ```
 
 Choose the currency code and `dmy` or `mdy`. ISO dates do not use that order.

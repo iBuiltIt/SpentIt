@@ -14,7 +14,7 @@ ApplicationWindow {
     transientParent: mainWindow
     modality: Qt.ApplicationModal
     flags: Qt.Dialog
-    title: page === 0 ? "About SpentIt" : page === 1 ? "License and terms" : "Third-party software"
+    title: page === 0 ? "About iSpentIt" : page === 1 ? "License and terms" : "Third-party software"
     width: page === 0 ? 500 : 780
     height: page === 0 ? minimumHeight : 640
     minimumWidth: 440
@@ -70,12 +70,12 @@ ApplicationWindow {
             spacing: 10
             Image {
                 Layout.alignment: Qt.AlignHCenter
-                source: "qrc:/spentit/images/SpentIt_" + (Qt.styleHints.colorScheme === Qt.ColorScheme.Dark ? "dark" : "light") + "_256.png"
+                source: "qrc:/ispentit/images/iSpentIt_" + (Qt.styleHints.colorScheme === Qt.ColorScheme.Dark ? "dark" : "light") + "_256.png"
                 sourceSize: Qt.size(256, 256)
                 Layout.preferredWidth: 80; Layout.preferredHeight: 80
                 Accessible.ignored: true
             }
-            Label { text: "SpentIt"; font.pixelSize: 28; font.bold: true; Layout.alignment: Qt.AlignHCenter }
+            Label { text: "iSpentIt™"; font.pixelSize: 28; font.bold: true; Layout.alignment: Qt.AlignHCenter }
             Label { text: "Where did my money go?"; Layout.alignment: Qt.AlignHCenter }
             Label {
                 objectName: "aboutVersion"

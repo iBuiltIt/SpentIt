@@ -242,7 +242,7 @@ def build(manual: Path, output: Path, context_sources: list[Path] | None = None)
             caption_follows(original, match.end(), source)
             image_id = take_image(source, match.group(1), match.group(2))
             stored.append(
-                f"[![{match.group(1).strip()}](qrc:/spentit/help/images/{image_id})]"
+                f"[![{match.group(1).strip()}](qrc:/ispentit/help/images/{image_id})]"
                 f"(help-image:{image_id})"
             )
             return f"\x00IMG{len(stored) - 1}\x00"
@@ -287,7 +287,7 @@ def build(manual: Path, output: Path, context_sources: list[Path] | None = None)
     sample = all(topic["id"].startswith("sample-") for topic in rendered)
     manifest = {
         "sample": sample,
-        "banner": "This is sample content for checking Help. It is not the SpentIt manual." if sample else "",
+        "banner": "This is sample content for checking Help. It is not the iSpentIt manual." if sample else "",
         "topics": [
             {
                 "id": topic["id"],
@@ -309,7 +309,7 @@ def build(manual: Path, output: Path, context_sources: list[Path] | None = None)
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Prepare the SpentIt Help bundle")
+    parser = argparse.ArgumentParser(description="Prepare the iSpentIt Help bundle")
     parser.add_argument("--manual", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--context-source", action="append", default=[], type=Path)

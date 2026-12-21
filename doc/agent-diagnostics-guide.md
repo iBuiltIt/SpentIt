@@ -1,4 +1,4 @@
-# Agent guide: using SpentIt diagnostics hooks for profiling
+# Agent guide: using iSpentIt diagnostics hooks for profiling
 
 Last updated: 2026-10-30
 
@@ -9,7 +9,7 @@ limits, and verification evidence.
 
 ## Standing owner authorization and attachment discipline — 2026-10-30
 
-When the owner asks an agent to use hooks to observe or investigate SpentIt, the owner authorizes the necessary launch, process discovery, connection and read-only inspection within that requested scope. **The owner explicitly requests and pre-authorizes native macOS PID-targeted APIs as an alternative when the computer-use tool cannot attach, its behavior is unclear, or app-name resolution risks launching another instance.** This includes Core Graphics window discovery/capture and Accessibility inspection against the verified SpentIt process. Do not ask the owner to repeat a special “Go” sentence or re-authorize this method. The authorization is recorded here so a new agent does not depend on chat history.
+When the owner asks an agent to use hooks to observe or investigate iSpentIt, the owner authorizes the necessary launch, process discovery, connection and read-only inspection within that requested scope. **The owner explicitly requests and pre-authorizes native macOS PID-targeted APIs as an alternative when the computer-use tool cannot attach, its behavior is unclear, or app-name resolution risks launching another instance.** This includes Core Graphics window discovery/capture and Accessibility inspection against the verified iSpentIt process. Do not ask the owner to repeat a special “Go” sentence or re-authorize this method. The authorization is recorded here so a new agent does not depend on chat history.
 
 This authorization covers the inspection method, not unrelated data or financial actions. A request to inspect an owner-selected pair includes reading that pair's retained source facts; a generic timing/profile request does not authorize browsing private records. Preserve unsaved work and selections. Do not modify transactions, merge records, commit, discard, import, restart an active working instance, or implement matching changes without authorization for those actions. Keep private paths, identifiers, screenshots and financial contents out of repository documentation and fixtures.
 
@@ -23,9 +23,9 @@ The owner accepted the existing build switch as sufficient for now (2026-10-29):
 
 | Build setting | Runtime behavior |
 |---|---|
-| `SPENTIT_DIAGNOSTICS=OFF` (default for a fresh configuration) | IPC server and reader CLI are excluded; collector enablement is refused. `--diagnostics` exits 2. Inert observation calls and disabled collector code remain. This is not a binary stripped of every diagnostics instruction. |
-| `SPENTIT_DIAGNOSTICS=ON`, ordinary launch | Hooks are available but collection, listener and UI sampling are disabled. |
-| `SPENTIT_DIAGNOSTICS=ON`, `--diagnostics` launch | Local observation is enabled for this process only; the window indicates enablement. |
+| `ISPENTIT_DIAGNOSTICS=OFF` (default for a fresh configuration) | IPC server and reader CLI are excluded; collector enablement is refused. `--diagnostics` exits 2. Inert observation calls and disabled collector code remain. This is not a binary stripped of every diagnostics instruction. |
+| `ISPENTIT_DIAGNOSTICS=ON`, ordinary launch | Hooks are available but collection, listener and UI sampling are disabled. |
+| `ISPENTIT_DIAGNOSTICS=ON`, `--diagnostics` launch | Local observation is enabled for this process only; the window indicates enablement. |
 
 Both builds use the same financial logic and document format. Switching editions requires no dataset conversion. CMake caches the option: omitting it later does not reset an existing ON tree. Explicitly set OFF to disable it. Separate build directories and output directories avoid overwriting one edition with the other; a stale CLI left in an old build directory is not proof that an OFF executable has an endpoint. Fully stripping inert code, named distribution presets and future action/reporting interfaces are not implemented or authorized by this documentation update.
 
@@ -35,17 +35,17 @@ Both builds use the same financial logic and document format. Switching editions
 2. First check whether the intended hooks instance is already running. Attach to it when available. Only when a launch is needed, use the existing configured rules-on Release tree and enable/rebuild before measuring:
 
    ```sh
-   cmake -S . -B build/import-ui-rules-release -DSPENTIT_DIAGNOSTICS=ON
+   cmake -S . -B build/import-ui-rules-release -DISPENTIT_DIAGNOSTICS=ON
    cmake --build build/import-ui-rules-release -j 2
-   ./build/SpentIt --diagnostics
+   ./build/iSpentIt --diagnostics
    ```
 
-   These commands assume the established dependency configuration and `build/SpentIt` output location. For a fresh checkout, first follow [the application build instructions](building.md#application) and [the README launch instructions](../README.md). The diagnostics option alone does not enable the UI/storage/rules targets. Do not rebuild during timed comparisons.
+   These commands assume the established dependency configuration and `build/iSpentIt` output location. For a fresh checkout, first follow [the application build instructions](building.md#application) and [the README launch instructions](../README.md). The diagnostics option alone does not enable the UI/storage/rules targets. Do not rebuild during timed comparisons.
 3. Read the exact `Diagnostics endpoint: ...` line from that application's stderr. Retain the **PID, exact executable path, managed terminal/process handle, endpoint and returned diagnostics session together** in the working session. Keep its terminal/process available. Each launch has a new endpoint; do not guess its name or choose another instance's socket. If attaching to an existing enabled app, obtain that instance's startup endpoint. Do not relaunch merely to discover it without accounting for the owner's current work.
 4. In another terminal/tool invocation, set these shell variables, replacing the placeholder with the observed path:
 
    ```sh
-   diag_reader="$PWD/build/import-ui-rules-release/src/ui/spentit-diagnostics"
+   diag_reader="$PWD/build/import-ui-rules-release/src/ui/ispentit-diagnostics"
    diag_endpoint='PASTE_EXACT_ENDPOINT_FROM_STARTUP'
    "$diag_reader" "$diag_endpoint" status
    ```
@@ -56,7 +56,7 @@ The endpoint is same-user local IPC, not TCP. Native app/window/socket access ma
 
 ## Inspect the existing macOS window without launching another app
 
-**Do not call an app-name resolver such as `getApp("SpentIt")` to attach to the standalone `./build/SpentIt --diagnostics` process.** That operation can launch the installed `.app` instead. A running-app inventory may omit the standalone executable, and an exact executable path may be rejected by a tool that expects an application bundle. Neither result means the original process has exited. Do not retry by name, create a second instance, switch datasets or ask the owner to repeat their selection.
+**Do not call an app-name resolver such as `getApp("iSpentIt")` to attach to the standalone `./build/iSpentIt --diagnostics` process.** That operation can launch the installed `.app` instead. A running-app inventory may omit the standalone executable, and an exact executable path may be rejected by a tool that expects an application bundle. Neither result means the original process has exited. Do not retry by name, create a second instance, switch datasets or ask the owner to repeat their selection.
 
 Before asking the owner to select transactions and say Ready:
 
@@ -111,7 +111,7 @@ Schema 1 serializes these enums as integers:
 
 For example, failed execution with confirmed saved capture is not a rolled-back import. `saved_stages` preserves capture at bit 0, preparation at bit 1, and other confirmed save at bit 2. Saved work with failed refresh retains both facts. Follow `recovery` guidance and normal application recovery instead of repeating the write. A low-level transaction span ending does not acknowledge a durable command.
 
-`ui.surface`, modal/pending/control masks and focus roles describe the screen without text. Decode them using the [semantic UI contract](application-diagnostics.md#semantic-ui-and-readiness) and [enum definitions](../src/diagnostics/include/spentit/diagnostics.hpp). An idle decision dialog can be interaction-ready; readiness does not mean the ledger is available. Check surface, modal stack and pending mask. Unknown or unsupported values do not mean zero work. Native presentation is only a matching-generation/revision Qt frame proxy; hidden/offscreen windows and native file choosers cannot supply it. No physical display or GPU/input latency claim follows.
+`ui.surface`, modal/pending/control masks and focus roles describe the screen without text. Decode them using the [semantic UI contract](application-diagnostics.md#semantic-ui-and-readiness) and [enum definitions](../src/diagnostics/include/ispentit/diagnostics.hpp). An idle decision dialog can be interaction-ready; readiness does not mean the ledger is available. Check surface, modal stack and pending mask. Unknown or unsupported values do not mean zero work. Native presentation is only a matching-generation/revision Qt frame proxy; hidden/offscreen windows and native file choosers cannot supply it. No physical display or GPU/input latency claim follows.
 
 ## Attribute elapsed time
 
@@ -134,19 +134,19 @@ These use isolated synthetic fixtures and independent financial assertions. They
 
 ```sh
 # Small grouped check; requires the diagnostics-enabled benchmark build.
-SPENTIT_BENCHMARK_DIAGNOSTICS=1 QT_QPA_PLATFORM=offscreen \
-  build/import-ui-rules-release/src/ui/spentit_import_benchmark 120 --groups
+ISPENTIT_BENCHMARK_DIAGNOSTICS=1 QT_QPA_PLATFORM=offscreen \
+  build/import-ui-rules-release/src/ui/ispentit_import_benchmark 120 --groups
 
 # Serial three off/on pairs for each 18,972-grouped and 19,000-ordinary workload.
 # Creates an explicit temporary destination outside the source tree.
-diag_output=$(mktemp -d /tmp/spentit-profile.XXXXXX)
+diag_output=$(mktemp -d /tmp/ispentit-profile.XXXXXX)
 python3 tests/diagnostics/compare_workloads.py \
-  build/import-ui-rules-release/src/ui/spentit_import_benchmark "$diag_output"
+  build/import-ui-rules-release/src/ui/ispentit_import_benchmark "$diag_output"
 ```
 
 The comparison runner records binary SHA-256, phase times, exit codes and synthetic logs. Runtime-disabled/enabled comparisons use the same ON-build executable; they do not compare two compiled editions. Run serially with no builds/tests/other benchmarks competing. Report median and range, sample count, workload, backend, build fingerprint, failures, and warm/cold conditions. Offscreen logical readiness is not native rendering. Current pending-reopen comparisons exceeded the provisional 5% observer budget amid substantial noise; do not assume zero overhead or that the budget is met. See [coverage limits](application-diagnostics.md#known-coverage-limits).
 
-For a native readiness plumbing check only, run `python3 tests/diagnostics/native_smoke.py ./build/SpentIt`. This launches an isolated smoke instance and reads JSON; it is not a workload performance test. Fault, transport, and sanitizer checks are described in [application diagnostics](application-diagnostics.md#workloads-and-verification).
+For a native readiness plumbing check only, run `python3 tests/diagnostics/native_smoke.py ./build/iSpentIt`. This launches an isolated smoke instance and reads JSON; it is not a workload performance test. Fault, transport, and sanitizer checks are described in [application diagnostics](application-diagnostics.md#workloads-and-verification).
 
 ## Hand back useful evidence
 

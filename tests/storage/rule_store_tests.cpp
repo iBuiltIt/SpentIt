@@ -1,6 +1,6 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
-#include <spentit/diagnostics.hpp>
+#include <ispentit/import_store.hpp>
+#include <ispentit/diagnostics.hpp>
 #include "fault_vfs.hpp"
 #include <array>
 #include <chrono>
@@ -14,8 +14,8 @@
 #include <unistd.h>
 #include <utility>
 #include <vector>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-rule-password";
@@ -51,7 +51,7 @@ void bind(ImportStore& s,imports::DraftRow& d,std::size_t position,std::string i
 app::ChangeReceipt correct(ImportStore& s,std::string_view op,const imports::Occurrence& id,const imports::DraftRow& d){app::ChangeRequest r{app::ChangeKind::correct,id,d,{}};auto p=s.preview_committed_change(r);return s.apply_committed_change_with_catalog(op,p.request,p.expected,p.preview_sequence,p.catalog_revision);}
 bool same_fields(const imports::DraftRow& a,const imports::DraftRow& b){if(a.date!=b.date||a.payee!=b.payee||a.memo!=b.memo||a.payee_owner!=b.payee_owner||a.memo_owner!=b.memo_owner||a.payee_rule!=b.payee_rule||a.memo_rule!=b.memo_rule||a.transaction.effective_total()!=b.transaction.effective_total())return false;const auto& aa=a.transaction.allocations();const auto& bb=b.transaction.allocations();if(aa.size()!=bb.size())return false;for(std::size_t i=0;i<aa.size();++i)if(aa[i].category!=bb[i].category||aa[i].memo!=bb[i].memo||aa[i].amount!=bb[i].amount||aa[i].category_binding!=bb[i].category_binding||aa[i].identity!=bb[i].identity||aa[i].source_ordinal!=bb[i].source_ordinal||aa[i].category_owner!=bb[i].category_owner||aa[i].memo_owner!=bb[i].memo_owner||aa[i].category_rule!=bb[i].category_rule||aa[i].memo_rule!=bb[i].memo_rule)return false;return true;}
 void definitions(){
-    fault_vfs::install();Directory dir("spentit-rulestore-def-XXXXXX");const auto path=dir.path/"doc";
+    fault_vfs::install();Directory dir("ispentit-rulestore-def-XXXXXX");const auto path=dir.path/"doc";
     {auto s=create(path);check(s.rules_supported()&&s.categories_supported()&&s.rule_image().revision==0&&s.rule_image().ordered.empty());
     apply_category(s,"fees-create",make("fees","Fees"));apply_category(s,"parking-create",make("parking","Parking"));
     const auto payee=rule_of("payee-rule",std::string("N\xc3\xa4he"),rules::Scope::transaction,rules::InputField::payee,marker,{"Ruled Payee",{},"rule-default",false});
@@ -74,7 +74,7 @@ void definitions(){
 }
 
 void application(){
-    Directory dir("spentit-rule-gate-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-rule-gate-XXXXXX");const auto path=dir.path/"doc";
     {
         auto s=create(path);apply_category(s,"fees-create",make("fees","Fees"));
         auto first=rule_of("first","First",rules::Scope::transaction,rules::InputField::payee,"^Synthetic Park",{{},{},"fees",false});
@@ -107,7 +107,7 @@ void application(){
 }
 
 void overlapping_import_redo(){
-    Directory dir("spentit-rule-overlap-XXXXXX");
+    Directory dir("ispentit-rule-overlap-XXXXXX");
     const auto path=dir.path/"doc";
     const std::string first="!Type:Bank\nD01/08/2026\nT-1.00\nPAlready imported\n^\n";
     const std::string second=first+"D02/08/2026\nT-3.00\nPNew purchase\n^\n";
@@ -175,11 +175,11 @@ void overlapping_import_redo(){
 
 void schema(){
     fault_vfs::install();
-    Directory dir("spentit-rulestore-schema-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-rulestore-schema-XXXXXX");const auto path=dir.path/"doc";
     {auto s=create(path);s.verify();}
     check(query(path,"PRAGMA user_version")=="2");
     auto alter=[&](const char* sql){sqlite3* db=nullptr;check(sqlite3_open(path.c_str(),&db)==SQLITE_OK);check(sqlite3_key(db,password,static_cast<int>(std::string_view(password).size()))==SQLITE_OK);check(sqlite3_exec(db,sql,nullptr,nullptr,nullptr)==SQLITE_OK);check(sqlite3_close(db)==SQLITE_OK);};
-    alter("PRAGMA user_version=3");const auto rejected=bytes(path);rejects_text([&]{ImportStore::open(path,password);},"This dataset format is not supported by this version of SpentIt; the file has not been changed");check(bytes(path)==rejected&&!fs::exists(fs::path(path.string()+"-journal")));check(query(path,"PRAGMA user_version")=="3");
+    alter("PRAGMA user_version=3");const auto rejected=bytes(path);rejects_text([&]{ImportStore::open(path,password);},"This dataset format is not supported by this version of iSpentIt; the file has not been changed");check(bytes(path)==rejected&&!fs::exists(fs::path(path.string()+"-journal")));check(query(path,"PRAGMA user_version")=="3");
     // Exercise the upgrade on the version-1 table layout. The migration
     // replaces the four triggers before making its first document write.
     alter("DROP VIEW restored_import_drafts; DROP TABLE restored_import_rows; PRAGMA user_version=1");
@@ -202,7 +202,7 @@ void schema(){
 
 void validation(){
     fault_vfs::install();
-    {Directory dir("spentit-restore-text-XXXXXX");const auto path=dir.path/"doc";
+    {Directory dir("ispentit-restore-text-XXXXXX");const auto path=dir.path/"doc";
     {auto s=create(path);const imports::Occurrence id{"restore",0};s.ingest(id.batch,split_source,qif::DateOrder::dmy);
     auto original=*s.row(id).draft;auto manual=original;manual.payee="Typed";manual.payee_owner=FieldOwnership::manual;
     auto allocations=manual.transaction.allocations();allocations[0].memo="Typed split";allocations[0].memo_owner=FieldOwnership::manual;
@@ -222,17 +222,17 @@ void validation(){
     check(s.row(id).draft->transaction.allocations()[0].memo_owner==FieldOwnership::source);s.verify();}
     auto reopened=ImportStore::open(path,password);reopened.verify();}
 
-    {Directory dir("spentit-rulestore-pattern-XXXXXX");auto s=create(dir.path/"doc");rejects_before_begin([&]{save_rules(s,"bad-pattern",{rule_of("bad","Bad",rules::Scope::transaction,rules::InputField::payee,"(",{"X",{},"rule-default",false})},0);},"");rejects_kind([&]{save_rules(s,"bad-pattern",{rule_of("bad","Bad",rules::Scope::transaction,rules::InputField::payee,"(",{"X",{},"rule-default",false})},0);},rules::RegexFailure::invalid_pattern,"Pattern");
+    {Directory dir("ispentit-rulestore-pattern-XXXXXX");auto s=create(dir.path/"doc");rejects_before_begin([&]{save_rules(s,"bad-pattern",{rule_of("bad","Bad",rules::Scope::transaction,rules::InputField::payee,"(",{"X",{},"rule-default",false})},0);},"");rejects_kind([&]{save_rules(s,"bad-pattern",{rule_of("bad","Bad",rules::Scope::transaction,rules::InputField::payee,"(",{"X",{},"rule-default",false})},0);},rules::RegexFailure::invalid_pattern,"Pattern");
     rejects_kind([&]{save_rules(s,"bad-template",{rule_of("bad","Bad",rules::Scope::transaction,rules::InputField::payee,"fee",{"${99}",{},"rule-default",false})},0);},rules::RegexFailure::invalid_template,"capture reference");
     auto empty=save_rules(s,"empty-expression",{rule_of("empty","Empty",rules::Scope::transaction,rules::InputField::payee,"",{"X",{},"rule-default",false})},0);check(empty.ruleset_after==1&&s.rule_image().ordered[0].expression.empty());}
-    {Directory dir("spentit-rulestore-category-XXXXXX");auto s=create(dir.path/"doc");apply_category(s,"group",make("group","Group"));apply_category(s,"fees",make("fees","Fees"));apply_category(s,"archive",change(app::CategoryAction::archive,"fees"));
+    {Directory dir("ispentit-rulestore-category-XXXXXX");auto s=create(dir.path/"doc");apply_category(s,"group",make("group","Group"));apply_category(s,"fees",make("fees","Fees"));apply_category(s,"archive",change(app::CategoryAction::archive,"fees"));
     check(save_rules(s,"disabled",{rule_of("disabled","Disabled",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false},false)},0).ruleset_after==1);
     rejects_kind([&]{save_rules(s,"enabled-archived",{rule_of("enabled","Enabled",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false})},1);},rules::RegexFailure::invalid_input,"Enabled rule targets an unavailable category");
     check(save_rules(s,"group-rule",{rule_of("grouped","Grouped",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"group",false},false)},1).ruleset_after==2);}
-    {Directory dir("spentit-rulestore-later-XXXXXX");auto s=create(dir.path/"doc");apply_category(s,"fees",make("fees","Fees"));save_rules(s,"enabled",{rule_of("enabled","Enabled",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false})},0);apply_category(s,"archive",change(app::CategoryAction::archive,"fees"));check(s.rule_image().ordered[0].enabled);const imports::Occurrence row{"pending",0};s.ingest(row.batch,split_source,qif::DateOrder::dmy);rejects_kind([&]{preview(s,row.batch,0);},rules::RegexFailure::invalid_input,"Enabled rule targets an unavailable category");check(s.rule_image().ordered[0].enabled);}
-    {Directory dir("spentit-rulestore-scope-XXXXXX");auto s=create(dir.path/"doc");
+    {Directory dir("ispentit-rulestore-later-XXXXXX");auto s=create(dir.path/"doc");apply_category(s,"fees",make("fees","Fees"));save_rules(s,"enabled",{rule_of("enabled","Enabled",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false})},0);apply_category(s,"archive",change(app::CategoryAction::archive,"fees"));check(s.rule_image().ordered[0].enabled);const imports::Occurrence row{"pending",0};s.ingest(row.batch,split_source,qif::DateOrder::dmy);rejects_kind([&]{preview(s,row.batch,0);},rules::RegexFailure::invalid_input,"Enabled rule targets an unavailable category");check(s.rule_image().ordered[0].enabled);}
+    {Directory dir("ispentit-rulestore-scope-XXXXXX");auto s=create(dir.path/"doc");
     std::string bulk;bulk.reserve(4097*32);for(int i=0;i<4097;++i)bulk+="D10/08/2026\nT-1.00\nPItem\n^\n";s.ingest("bulk",bulk,qif::DateOrder::dmy);check(preview(s,"bulk",0).evaluated==4097);}
-    {Directory dir("spentit-rulestore-ordinal-XXXXXX");const auto path=dir.path/"doc";const imports::Occurrence row{"pending",0};
+    {Directory dir("ispentit-rulestore-ordinal-XXXXXX");const auto path=dir.path/"doc";const imports::Occurrence row{"pending",0};
     {auto s=create(path);apply_category(s,"fees",make("fees","Fees"));const auto split=rule_of("split-rule","Split rule",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false});save_rules(s,"save-split",{split},0);s.ingest(row.batch,split_source,qif::DateOrder::dmy);auto forged=*s.row(row).draft;auto allocations=forged.transaction.allocations();allocations[0].source_ordinal=1;forged.transaction=forged.transaction.corrected(forged.transaction.effective_total(),allocations);rejects_text([&]{s.save(row,0,forged);},"Source association");
     auto invented=*s.row(row).draft;allocations=invented.transaction.allocations();allocations[0].category_owner=FieldOwnership::rule;allocations[0].category_rule.reset();invented.transaction=invented.transaction.corrected(invented.transaction.effective_total(),std::move(allocations));rejects_text([&]{s.save(row,0,invented);},"Ordinary save cannot introduce rule ownership");
     auto applied=apply_rules(s,"apply-split",request_from(preview(s,row.batch,0)));check(applied.changed>=1);auto carried=*s.row(row).draft;check(carried.transaction.allocations()[0].category_rule==RuleMark{"split-rule",0});s.save(row,1,carried);}
@@ -240,7 +240,7 @@ void validation(){
 }
 
 void capacity(){
-    Directory dir("spentit-rulestore-capacity-XXXXXX");
+    Directory dir("ispentit-rulestore-capacity-XXXXXX");
     const auto path=dir.path/"document";
     const imports::Occurrence row{"pending",0};
     std::vector<app::RuleDefinitionImage> definitions;
@@ -284,7 +284,7 @@ void capacity(){
 }
 
 void backup(){
-    Directory dir("spentit-rulestore-backup-XXXXXX");const auto path=dir.path/"doc";app::RuleImage image;std::optional<imports::DraftRow> ruled;
+    Directory dir("ispentit-rulestore-backup-XXXXXX");const auto path=dir.path/"doc";app::RuleImage image;std::optional<imports::DraftRow> ruled;
     {auto s=create(path);apply_category(s,"fees",make("fees","Fees"));save_rules(s,"save-rules",{rule_of("payee-rule","Payee rule",rules::Scope::transaction,rules::InputField::payee,marker,{"Ruled Payee",{},"rule-default",false}),rule_of("split-rule","Split rule",rules::Scope::split,rules::InputField::memo,"fee",{{},{},"fees",false})},0);s.ingest("pending",split_source,qif::DateOrder::dmy);apply_rules(s,"apply-rules",request_from(preview(s,"pending",0)));image=s.rule_image();ruled=*s.row({"pending",0}).draft;s.certify({});}
     fs::copy_file(path,dir.path/"backup");
     {auto s=ImportStore::open(path,password);s.undo_import("undo-pending","pending",s.ledger_edit_generation());check(s.rule_image().revision==image.revision&&s.rule_image().ordered.size()==image.ordered.size());}
@@ -297,14 +297,14 @@ void save_recovered(const fs::path& path,bool strict){auto s=ImportStore::open(p
 void apply_setup(const fs::path& path){auto s=create(path);save_rules(s,"save-payee",fault_save_request().ordered,0);s.ingest("pending",plain_source+plain_source,qif::DateOrder::dmy);}
 app::RuleApplyRequest fault_apply_request(){return {"pending",0,1,1,false};}
 void apply_recovered(const fs::path& path,bool strict){auto s=ImportStore::open(path,password);s.verify();auto outcome=s.rule_apply_outcome("fault");if(strict)check(!outcome);if(!outcome){check(batch_revision(s,"pending")==0);auto draft=*s.row({"pending",0}).draft;check(draft.payee==marker&&draft.payee_owner==FieldOwnership::source);check(s.row({"pending",1}).draft->payee==marker);}app::OperationContext context;auto saved=s.apply_pending_rules("fault",fault_apply_request(),context);check(saved.changed==2&&saved.batch_after==1&&saved.operation=="fault");auto again=s.apply_pending_rules("fault",fault_apply_request(),context);check(again.batch_after==saved.batch_after&&again.changed==saved.changed);check(s.row({"pending",0}).draft->payee=="Ruled Payee" && s.row({"pending",1}).draft->payee=="Ruled Payee");s.verify();}
-void sweep(bool apply,bool crash){int positions=0;{Directory dir("spentit-rulestore-probe-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("spentit-rulestore-fault-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);_exit(0);}int status=0;check(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==71);}
+void sweep(bool apply,bool crash){int positions=0;{Directory dir("ispentit-rulestore-probe-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
+    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("ispentit-rulestore-fault-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);_exit(0);}int status=0;check(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==71);}
     else{auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);app::OperationContext context;try{if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}if(apply)apply_recovered(dir.path/"doc",!crash);else save_recovered(dir.path/"doc",!crash);no_leaks(dir.path);}
-    if(crash)for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("spentit-rulestore-observer-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(dir.path/"doc",password);s.observer([&](ImportPhase current){if(current==phase)_exit(72);});app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);_exit(0);}int status=0;check(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==72);{auto s=ImportStore::open(dir.path/"doc",password);const auto present=apply?s.rule_apply_outcome("fault").has_value():s.rule_save_outcome("fault").has_value();check(present==(phase==ImportPhase::after_commit));if(phase==ImportPhase::after_commit){app::OperationContext context;if(apply){auto retry=s.apply_pending_rules("fault",fault_apply_request(),context);check(retry.batch_after==s.rule_apply_outcome("fault")->batch_after);}else{auto retry=s.save_rules("fault",fault_save_request(),0,context);check(retry.ruleset_after==s.rule_save_outcome("fault")->ruleset_after);}}}if(apply)apply_recovered(dir.path/"doc",false);else save_recovered(dir.path/"doc",false);}
+    if(crash)for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("ispentit-rulestore-observer-XXXXXX");if(apply)apply_setup(dir.path/"doc");else create(dir.path/"doc");const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(dir.path/"doc",password);s.observer([&](ImportPhase current){if(current==phase)_exit(72);});app::OperationContext context;if(apply)s.apply_pending_rules("fault",fault_apply_request(),context);else s.save_rules("fault",fault_save_request(),0,context);_exit(0);}int status=0;check(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==72);{auto s=ImportStore::open(dir.path/"doc",password);const auto present=apply?s.rule_apply_outcome("fault").has_value():s.rule_save_outcome("fault").has_value();check(present==(phase==ImportPhase::after_commit));if(phase==ImportPhase::after_commit){app::OperationContext context;if(apply){auto retry=s.apply_pending_rules("fault",fault_apply_request(),context);check(retry.batch_after==s.rule_apply_outcome("fault")->batch_after);}else{auto retry=s.save_rules("fault",fault_save_request(),0,context);check(retry.ruleset_after==s.rule_save_outcome("fault")->ruleset_after);}}}if(apply)apply_recovered(dir.path/"doc",false);else save_recovered(dir.path/"doc",false);}
     std::cout<<"rulestore "<<(apply?"apply":"save")<<(crash?" crashes":" io")<<": "<<positions<<" fault positions\n";
 }
 void match_preview(){
-    Directory dir("spentit-matches-XXXXXX");auto s=create(dir.path/"doc");
+    Directory dir("ispentit-matches-XXXXXX");auto s=create(dir.path/"doc");
     apply_category(s,"fees",make("fees","Fees"));
     auto prior=rule_of("prior","Prior",rules::Scope::transaction,rules::InputField::payee,"^Synthetic",{"Prior name","Prior memo","rule-default",false});
     save_rules(s,"prior-rules",{prior},0);
@@ -337,7 +337,7 @@ void match_preview(){
     check(same_fields(after,*s.row({"batch",2}).draft));s.verify();
 }
 void large_preview(std::size_t count,bool accepted=false){
-    Directory dir("spentit-large-preview-XXXXXX");auto s=create(dir.path/"doc");
+    Directory dir("ispentit-large-preview-XXXXXX");auto s=create(dir.path/"doc");
     auto ride=rule_of("ride","Ride",rules::Scope::transaction,rules::InputField::payee,"^Synthetic ride",{"Ride",{},"rule-default",false});
     save_rules(s,"rules",{ride},0);std::cerr<<"Large rules saved\n";
     std::string source;source.reserve(count*65);
@@ -379,7 +379,7 @@ void small_account_pass(){
     const bool measured=collector.enable();
     const auto calls=[&](diagnostics::Code code){return collector.snapshot().metrics[static_cast<unsigned>(code)].calls;};
     for(const bool link:{false,true}) {
-        Directory dir("spentit-rule-small-pass-XXXXXX");auto s=create(dir.path/"doc");
+        Directory dir("ispentit-rule-small-pass-XXXXXX");auto s=create(dir.path/"doc");
         s.create_account(2,"Other",cad,"2026-08-01");
         s.select_account(2);s.opening(0,"2026-08-01",Money(0,cad));s.select_account(1);
         const std::string file="!Account\nNSynthetic account\nTBank\n^\n!Type:Bank\n"
@@ -451,7 +451,7 @@ void cache_consistency(){
     small_account_pass();
     enum class Save { definition, no_match, match, new_only };
     for(const auto mode:{Save::definition,Save::no_match,Save::match,Save::new_only})for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
-        Directory dir("spentit-rule-cache-XXXXXX");auto s=create(dir.path/"doc");
+        Directory dir("ispentit-rule-cache-XXXXXX");auto s=create(dir.path/"doc");
         s.ingest("old","D01/08/2026\nT-1\nPRide old\n^\nD02/08/2026\nT-2\nPUnchanged\n^\n",qif::DateOrder::dmy);s.accept_all("accept");
         s.ingest("new","D03/08/2026\nT-3\nPRide new\n^\nD04/08/2026\nT-4\nPRide next\n^\n",qif::DateOrder::dmy);
         const auto balance=s.balance();
@@ -494,7 +494,7 @@ void cache_consistency(){
 }
 
 void account_apply(){
-    fault_vfs::install();Directory dir("spentit-account-rules-XXXXXX");const auto path=dir.path/"doc";
+    fault_vfs::install();Directory dir("ispentit-account-rules-XXXXXX");const auto path=dir.path/"doc";
     auto s=create(path);
     s.ingest("old","D01/08/2026\nT-1.00\nPRide old\n^\n",qif::DateOrder::dmy);s.commit("old",0,"commit-old");
     s.ingest("new","D02/08/2026\nT-2.00\nPRide new\n^\nD03/08/2026\nT-3.00\nPShop\n^\n",qif::DateOrder::dmy);
@@ -541,7 +541,7 @@ app::AccountRuleRequest account_fault_setup(const fs::path& path){
 #include "rule_retention_cases.inc"
 
 void session_rules(){
-    Directory dir("spentit-session-rules-XXXXXX");const auto path=dir.path/"account";const auto request=account_fault_setup(path);
+    Directory dir("ispentit-session-rules-XXXXXX");const auto path=dir.path/"account";const auto request=account_fault_setup(path);
     {auto s=ImportStore::open(path,password);app::OperationContext c;s.apply_account_rules("session-rules",request,c);s.verify();s.certify({});}
     {auto s=ImportStore::open(path,password);check(!s.can_undo_account_rules());check(s.balance().units()==-600);s.verify();app::OperationContext c;bool completed=false;try{s.apply_account_rules("session-rules",request,c);}catch(const app::OperationAlreadyCompleted&){completed=true;}check(completed);auto changed=request;changed.generation++;rejects_text([&]{s.apply_account_rules("session-rules",changed,c);},"different content");s.certify({});}
     const auto pending=dir.path/"pending";apply_setup(pending);
@@ -550,7 +550,7 @@ void session_rules(){
 }
 
 void all_accounts(){
-    Directory dir("spentit-all-account-rules-XXXXXX");const auto path=dir.path/"doc";const Currency usd("USD");
+    Directory dir("ispentit-all-account-rules-XXXXXX");const auto path=dir.path/"doc";const Currency usd("USD");
     {
         auto s=create(path);
         s.create_account(2,"Other",cad,"2026-08-01");s.create_account(3,"Old drawer",cad,"2026-08-01");s.create_account(4,"Dollar",usd,"2026-08-01");
@@ -613,12 +613,12 @@ void account_fault_recover(const fs::path& path,const app::AccountRuleRequest& r
 }
 void account_faults(){
     fault_vfs::install();int positions=0;
-    {Directory dir("spentit-account-probe-XXXXXX");const auto r=account_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);app::OperationContext c;fault_vfs::arm(-1);s.apply_account_rules("fault",r,c);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("spentit-account-fault-XXXXXX");const auto path=dir.path/"doc";const auto r=account_fault_setup(path);
+    {Directory dir("ispentit-account-probe-XXXXXX");const auto r=account_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);app::OperationContext c;fault_vfs::arm(-1);s.apply_account_rules("fault",r,c);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
+    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("ispentit-account-fault-XXXXXX");const auto path=dir.path/"doc";const auto r=account_fault_setup(path);
         {auto s=ImportStore::open(path,password);app::OperationContext c;fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.apply_account_rules("fault",r,c);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}
         account_fault_recover(path,r);no_leaks(dir.path);
     }
-    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("spentit-account-crash-XXXXXX");const auto path=dir.path/"doc";const auto r=account_fault_setup(path);const auto child=fork();check(child>=0);
+    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("ispentit-account-crash-XXXXXX");const auto path=dir.path/"doc";const auto r=account_fault_setup(path);const auto child=fork();check(child>=0);
         if(child==0){auto s=ImportStore::open(path,password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});app::OperationContext c;s.apply_account_rules("fault",r,c);_exit(0);}
         int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);
         {auto s=ImportStore::open(path,password);check(s.review_outcome("fault").has_value()==(phase==ImportPhase::after_commit));}account_fault_recover(path,r);
@@ -633,7 +633,7 @@ void crashes(){fault_vfs::install();sweep(false,true);sweep(true,true);}
 
 }
 void category_gate() {
-    Directory dir("spentit-category-gate-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-category-gate-XXXXXX");const auto path=dir.path/"doc";
     const std::string data="!Type:Bank\nD10/08/2026\nT-12.50\nPSynthetic Cafe\nEFee text\n$-0.25\nEPurchase\n$-12.25\n^\nD11/08/2026\nT-7.00\nPSynthetic Cafe\nLImported Food\n^\nD12/08/2026\nT-2.00\nPOther\nLDiscarded Name\n^\n";
     std::string batch_id;
     {
@@ -663,7 +663,7 @@ void category_gate() {
     {auto s=ImportStore::open(path,password);s.verify();check(s.committed_entry({batch_id,0}).current.draft.transaction.allocations()[0].category=="Fees");}
 }
 void category_multi(){
-    Directory dir("spentit-category-multi-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-category-multi-XXXXXX");const auto path=dir.path/"doc";
     const std::string source="!Type:Cat\nNCatalog only\nE\n^\n!Account\nNSynthetic account\nTBank\n^\n!Type:Bank\nD1/8/2026\nT-1\nPOne\nLShared name\n^\n!Account\nNSecond\nTBank\n^\n!Type:Bank\nD2/8/2026\nT-2\nPTwo\nLshared NAME\n^\nD3/8/2026\nTbroken\nPRepair\nLClear name\n^\n";
     {auto s=create(path);s.create_account(2,"Second",cad,"2026-01-01");app::OperationContext c;s.prepare_import_group("multi",source,qif::DateOrder::dmy,{{0,1,{}},{1,2,{}}},c);app::OperationContext p;s.resume_import_group("multi",p);auto choices=s.missing_import_categories();check(choices.size()==1 && choices[0].names.size()==3);app::OperationContext resolve;s.resolve_import_categories("multi",{"Shared name","Catalog only"},resolve);check(s.row({"multi-account-0",0}).draft->transaction.allocations()[0].category=="Shared name");s.select_account(2);check(s.row({"multi-account-1",0}).draft->transaction.allocations()[0].category=="Shared name");
         auto broken=s.row({"multi-account-1",1});check(!broken.draft && broken.source.repairable);auto aa=broken.source.source_allocations;if(aa.empty()){Allocation a{"Clear name","",Money(-300,cad)};a.identity="source-0";a.source_ordinal=0;a.category_owner=FieldOwnership::source;a.memo_owner=FieldOwnership::source;aa.push_back(a);}else aa[0].amount=Money(-300,cad);
@@ -675,7 +675,7 @@ void category_multi(){
 void category_scale(std::size_t count) {
     check(count>=12 && count<=10000);
     auto& collector=diagnostics::Collector::instance();collector.enable();
-    Directory dir("spentit-category-scale-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-category-scale-XXXXXX");const auto path=dir.path/"doc";
     {
         auto s=create(path);s.create_account(2,"Second",cad,"2026-01-01");
         save_rules(s,"automatic",{rule_of("auto","Automatic",rules::Scope::transaction,rules::InputField::payee,"^Synthetic",{{},{},"rule-default",false})},0);
@@ -739,23 +739,23 @@ void category_fault_recover(const fs::path& path) {
 }
 void category_faults() {
     fault_vfs::install();int positions=0;
-    {Directory dir("spentit-category-probe-XXXXXX");category_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);app::OperationContext c;fault_vfs::arm(-1);s.resolve_import_categories("source",{"Missing category"},c);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
+    {Directory dir("ispentit-category-probe-XXXXXX");category_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);app::OperationContext c;fault_vfs::arm(-1);s.resolve_import_categories("source",{"Missing category"},c);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
     for (const int position : fault_vfs::sweep_positions(positions)) {
-        Directory dir("spentit-category-fault-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);
+        Directory dir("ispentit-category-fault-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);
         {auto s=ImportStore::open(path,password);app::OperationContext c;fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.resolve_import_categories("source",{"Missing category"},c);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}
         category_fault_recover(path);no_leaks(dir.path);
     }
     for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}) {
-        Directory dir("spentit-category-crash-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);const auto child=fork();check(child>=0);
+        Directory dir("ispentit-category-crash-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);const auto child=fork();check(child>=0);
         if(child==0){auto s=ImportStore::open(path,password);s.observer([&](ImportPhase p){if(p==phase)_exit(72);});app::OperationContext c;s.resolve_import_categories("source",{"Missing category"},c);_exit(0);}
         int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);
         {auto s=ImportStore::open(path,password);check(s.missing_import_categories().empty()==(phase==ImportPhase::after_commit));}category_fault_recover(path);
     }
-    {Directory dir("spentit-category-cancel-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);auto s=ImportStore::open(path,password);app::OperationContext c;c.progress=[&](std::string_view phase){if(phase=="Assigning imported categories")c.request();};rejects_text([&]{s.resolve_import_categories("source",{"Missing category"},c);},"cancel");check(s.missing_import_categories().size()==1);s.verify();}
+    {Directory dir("ispentit-category-cancel-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);auto s=ImportStore::open(path,password);app::OperationContext c;c.progress=[&](std::string_view phase){if(phase=="Assigning imported categories")c.request();};rejects_text([&]{s.resolve_import_categories("source",{"Missing category"},c);},"cancel");check(s.missing_import_categories().size()==1);s.verify();}
     // Cancel after a category version was written, then retry on this connection.
     // This exercises cache destruction after rollback, not only clean reopen.
     {
-        Directory dir("spentit-category-retry-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);
+        Directory dir("ispentit-category-retry-XXXXXX");const auto path=dir.path/"doc";category_fault_setup(path);
         auto s=ImportStore::open(path,password);std::size_t assignments=0;
         app::OperationContext cancel;cancel.progress=[&](std::string_view phase){if(phase=="Assigning imported categories" && ++assignments==2)cancel.request();};
         rejects_text([&]{s.resolve_import_categories("source",{"Missing category"},cancel);},"cancel");

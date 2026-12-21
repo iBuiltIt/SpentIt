@@ -22,7 +22,7 @@ func save(_ image: CGImage, _ path: String) {
 }
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().path
 let assets = root + "/assets/images"
-let source = read(assets + "/candidates/SpentIt_light_v2.png")
+let source = read(assets + "/candidates/iSpentIt_light_v2.png")
 precondition(source.width == 1254 && source.height == 1254)
 // This interior crop excludes the generated fringe. Its contents are mapped
 // into an 824 px tile on a 1024 px canvas, with 100 px transparent margins.
@@ -43,6 +43,6 @@ for size in [16, 32, 64, 128, 256, 512, 1024] {
     let output = context(size)
     output.interpolationQuality = .high
     output.draw(master, in: CGRect(x: 0, y: 0, width: size, height: size))
-    save(output.makeImage()!, assets + "/SpentIt_light_\(size).png")
+    save(output.makeImage()!, assets + "/iSpentIt_light_\(size).png")
 }
 print("Generated seven light PNGs with geometric corners and transparent margins.")

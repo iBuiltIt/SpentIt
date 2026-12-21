@@ -1,18 +1,18 @@
 ---
 id: words-used
-title: Words used in SpentIt
+title: Words used in iSpentIt
 order: 16
 keywords: glossary, definitions, terminology, words, meaning, quick reference
 ---
 
-# Words used in SpentIt
+# Words used in iSpentIt
 
 Find a term below, then follow its link for the steps and choices.
 
 ## Account
 
 A place you keep or owe money, such as Chequing, Credit card or Cash.
-Each SpentIt account has its own currency, opening balance and transactions.
+Each iSpentIt account has its own currency, opening balance and transactions.
 [Set up your accounts](accounts.md).
 
 ## Balance and opening balance
@@ -36,16 +36,16 @@ destination instead.
 
 ## File and backup
 
-Your SpentIt **file** holds your accounts and transactions together.
+Your iSpentIt **file** holds your accounts and transactions together.
 A **backup** is a separate copy of the file that you make after a
-successful close while SpentIt is not running.
-**QIF Export** copies transactions as plain text. **SpentIt Export** copies
+successful close while iSpentIt is not running.
+**QIF Export** copies transactions as plain text. **iSpentIt Export** copies
 saved rules, reports and categories, not the transactions.
 [Keep a copy of the file](backup-recovery.md#keep-a-copy).
 
 ## Import and imported original
 
-An **import** brings transactions into SpentIt from a bank export.
+An **import** brings transactions into iSpentIt from a bank export.
 The **imported original** is the transaction as it arrived, available for
 comparison after you correct it. A manually entered transaction starts
 without one; Merge can attach an imported original later.
@@ -66,12 +66,12 @@ separate purchases. A date one day off can be the same purchase or a
 different one. Compare the transactions in Review before you merge.
 
 In the ledger, **Merge** can also link the two bank entries for a payment
-and remove the extra entries SpentIt created.
+and remove the extra entries iSpentIt created.
 [Change a saved Not this transfer decision](review-duplicates-transfers.md#change-a-saved-not-this-transfer-decision).
 
 **Link** connects the two postings of a transfer between accounts.
 Both accounts keep their posting; they are not merged into one entry.
-You can also link two accounts that use different currencies. SpentIt
+You can also link two accounts that use different currencies. iSpentIt
 keeps each amount and does not convert the money.
 [Review duplicates and link transfers](review-duplicates-transfers.md).
 

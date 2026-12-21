@@ -8,7 +8,7 @@ keywords: bank, cash, credit card, account, currency, opening balance, rename, a
 # Set up your accounts
 
 Give each bank account, credit card, or cash pot its own account in
-SpentIt. Our household starts with Chequing and adds Credit card
+iSpentIt. Our household starts with Chequing and adds Credit card
 and Cash. Keeping them separate helps you check each balance against
 what you have—or owe.
 
@@ -32,13 +32,13 @@ all in advance.
 
 Choose a name that differs from your other accounts and categories.
 Names differing only in capital letters count as the same name.
-SpentIt also remembers accounts’ earlier names and confirmed import
+iSpentIt also remembers accounts’ earlier names and confirmed import
 names, so renaming an account does not free its old name for reuse.
 
 ## Set the starting balance {#set-the-starting-balance}
 
 An opening balance is what you had, or owed, before the transactions
-you’re bringing into SpentIt. It is not income or a purchase.
+you’re bringing into iSpentIt. It is not income or a purchase.
 
 Suppose Chequing held **1,000.00** at the start of 2026-01-01, before
 your first recorded transaction. Use that date and amount as its
@@ -81,7 +81,7 @@ have that account open. Hover your mouse over the name to see how many
 transactions have not been accepted.
 
 Use **Back** and **Forward** to return to places you’ve visited. They
-look faded when there’s nowhere to go or while SpentIt is busy. If SpentIt
+look faded when there’s nowhere to go or while iSpentIt is busy. If iSpentIt
 asks about an unfinished edit, choose **Save**, **Discard** or **Stay**. See the
 [Back and Forward keys](keyboard-mouse.md#find-and-move-around).
 
@@ -106,7 +106,7 @@ Choose **Archive** when you no longer use an account. It moves under
 **Archived**, where you can still read it. Right-click it and choose
 **Reactivate** before adding or editing transactions again.
 
-If SpentIt asks you to finish or discard a pending import first,
+If iSpentIt asks you to finish or discard a pending import first,
 review the new transactions and use **Accept transactions** when
 ready. Acceptance covers new transactions across your accounts.
 Discard only if you intend to remove the new transactions.
@@ -117,7 +117,7 @@ Use **Delete…** when an account has no transactions and its opening
 balance is zero. You can delete a formerly used account if it is now
 empty. At least one account must remain. Resolve any import problems,
 current transfers, or saved reports that use the account first. If an
-import could still put transactions back through **Undo import**, SpentIt
+import could still put transactions back through **Undo import**, iSpentIt
 keeps the account. You can use **Archive** to put it aside.
 
 Choose **Delete account** to confirm. If an earlier action needs this
@@ -136,12 +136,12 @@ Use **Reassign currency…**, type the currency code, then choose
 This changes the currency without converting the amounts:
 **CAD 20 becomes GBP 20**. Use it to correct the currency assigned
 to an account, not to exchange money. If the new currency cannot
-represent an existing amount exactly, SpentIt refuses the change.
+represent an existing amount exactly, iSpentIt refuses the change.
 
 When **Undo opening or currency…** appears in the account menu, it
 undoes that correction. A later saved action replaces it.
 
-Account actions may be unavailable while SpentIt is busy. Reactivate
+Account actions may be unavailable while iSpentIt is busy. Reactivate
 an archived account before correcting its opening or currency.
 
 Your accounts are ready. Next, bring in transactions from your bank

@@ -59,7 +59,7 @@ Desktop.ini
 *.pfx
 
 # Local tutorial video planning. Keep these files on the machine that
-# records the videos; they are not part of the SpentIt repository.
+# records the videos; they are not part of the iSpentIt repository.
 /assets/tutorial/
 
 # Runtime documents, bank exports, database sidecars and backups.
@@ -67,6 +67,7 @@ Desktop.ini
 # patterns need explicit review and a narrow exception before tracking.
 /private/
 /local-data/
+*.ispentit
 *.spentit
 *.db
 *.db-*

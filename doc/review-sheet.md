@@ -528,7 +528,7 @@ Review's duplicate questions and transfer questions stay as they are.
 
 ### Merge after Not this transfer
 
-Select the imported bank posting and the extra entry SpentIt created for the
+Select the imported bank posting and the extra entry iSpentIt created for the
 payment in the same account, then choose **Merge**. When the current transfer
 matching rules allow one exact allocation pair and a saved **Not this
 transfer** decision hides it, the confirmation shows both bank postings.
@@ -784,7 +784,7 @@ rules as other pending decisions.
 ## Accounts that don’t need bank matches
 
 In **Settings → Accounts that don’t need bank matches**, add the account
-that holds the entries SpentIt creates for transfers. For listed active
+that holds the entries iSpentIt creates for transfers. For listed active
 accounts, waiting-only cards are omitted from Review and their generated
 entries are accepted without a bank match during **Accept transactions**.
 Existing and future waiting-only entries follow the same rule. Candidate

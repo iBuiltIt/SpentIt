@@ -1,12 +1,12 @@
 // Identical synthetic workload driver for the pre-session and current stores.
 // No VACUUM, padding, checkpoint tricks, or private input data.
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <sqlite3.h>
 #include <filesystem>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
-using namespace spentit;
+using namespace ispentit;
 using storage::ImportStore;
 namespace fs=std::filesystem;
 constexpr auto password="synthetic-storage-comparison";
@@ -28,7 +28,7 @@ void measure(const fs::path& path,std::string_view phase){
 }
 int main(int argc,char** argv){try{
  require(argc==4);fs::path root=argv[1];fs::create_directories(root);const std::string mode=argv[2];const int rows=std::stoi(argv[3]);require(rows>0 && rows<=100000);require(mode=="import" || mode=="edits" || mode=="undo" || mode=="linked" || mode=="accumulated");
- const auto path=root/(mode+".spentit");require(!fs::exists(path));
+ const auto path=root/(mode+".ispentit");require(!fs::exists(path));
  if(mode=="accumulated"){
   {auto s=ImportStore::create(path,password,"Synthetic",cad,"2026-01-01");s.ingest("first",source(rows),qif::DateOrder::dmy);s.accept_all("accept");
    s.apply_category_change("food",{app::CategoryAction::create,"food","Food",{},CategoryKind::leaf},s.category_catalog().revision);

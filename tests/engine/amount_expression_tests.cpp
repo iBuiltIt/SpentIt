@@ -1,9 +1,9 @@
-#include <spentit/money.hpp>
+#include <ispentit/money.hpp>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
 
-using namespace spentit;
+using namespace ispentit;
 namespace {
 void check(bool value) { if (!value) throw std::runtime_error("Expression check failed"); }
 void fails(std::string_view input, ErrorCode expected) {

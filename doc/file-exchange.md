@@ -2,10 +2,10 @@
 
 ## Accepted behavior
 
-File offers QIF Export…, SpentIt Export… and SpentIt Import… while a file is
+File offers QIF Export…, iSpentIt Export… and iSpentIt Import… while a file is
 open. Existing unsaved-edit decisions apply before these commands. There is
 no Backup command. A copy of the file is made after a successful close, while
-SpentIt is not running.
+iSpentIt is not running.
 
 QIF Export lists live and archived accounts with checkboxes and independent inclusive date ranges,
 initially their oldest/newest active ledger dates. All accounts initially checked. It exports the current unfiltered
@@ -17,14 +17,14 @@ stored opening; partial ranges add all current transactions before the start dat
 Unchecked exports have no opening. Export requires at least one selected account and
 ranges are validated before writing; Cancel remains available. Empty accounts use their opening date.
 
-SpentIt Export independently selects Rules, Reports and Categories, all initially checked. Export requires
+iSpentIt Export independently selects Rules, Reports and Categories, all initially checked. Export requires
 at least one group. A versioned UTF-8 JSON exchange format is independent of the
 experimental database schema. It contains saved definitions, not transactions,
 credentials, history, deleted definitions or unsaved editor drafts. Categories retain
 full names and Income flags. Rules retain ordering, enabled state and complete actions;
 reports retain account/category selections, chart choice and moving/fixed periods.
 
-SpentIt Import displays vertically stacked Rules, Reports and Categories sections,
+iSpentIt Import displays vertically stacked Rules, Reports and Categories sections,
 omitting empty sections. Items initially selected; each section has All on/off.
 Selected rules and reports receive fresh identities, even with matching names; rules
 append in source order without applying them. Categories merge by full name using the
@@ -42,9 +42,9 @@ invalidate stale previews; they are not financial Undo actions.
 ## Implementation choices
 
 Exports are intentionally plaintext, stated in the export dialogs. They are a
-reconstruction path, not a copy of the SpentIt file or a new database migration guarantee.
+reconstruction path, not a copy of the iSpentIt file or a new database migration guarantee.
 QIF uses named Bank account sections and exact ungrouped decimal amounts. Its account
-B field carries the optional opening, which SpentIt's existing import mapping can
+B field carries the optional opening, which iSpentIt's existing import mapping can
 use literally. Dates use unambiguous four-digit years. Currency remains per-account;
 QIF import requires the existing explicit currency selection (no conversion).
 Owner follow-up: normalize text only in the QIF output. Replace each consecutive
@@ -59,7 +59,7 @@ export must accept that imported text.
 Export dialogs show progress and errors inside the modal; Export is disabled while
 busy. The destination picker uses Save.
 
-JSON version 1 identifies `SpentIt` and uses distinct definitions and reference lists.
+JSON version 1 identifies `iSpentIt` and uses distinct definitions and reference lists.
 Readers reject unsupported versions, malformed fields and bounded-size violations.
 The file picker is followed by atomic export publication; never overwrite the active
 dataset, its sidecars, symlinks or a database file. Cancel/failure must not truncate
@@ -77,7 +77,8 @@ Record actual platforms and limitations. Manual changes are deferred in
 
 ## JSON version 1 wire format
 
-File suffix: `.spentit.json`. All arrays below are present, including empty arrays.
+New exports use `.ispentit.json`. Import also reads version 1 `.spentit.json`
+files with the original `"format": "SpentIt"` marker. All arrays below are present, including empty arrays.
 Unknown object fields, duplicate JSON keys (including escaped aliases), invalid
 UTF-8/unpaired Unicode surrogates, unsupported versions and nesting beyond 32 levels
 are rejected. Maximum file size is 16 MiB; at most 4,096 rules/categories/category
@@ -88,7 +89,7 @@ The selected rules and the destination's saved rules must fit within its
 
 ```json
 {
-  "format": "SpentIt",
+  "format": "iSpentIt",
   "version": 1,
   "rules": [{
     "name": "Groceries", "enabled": true,

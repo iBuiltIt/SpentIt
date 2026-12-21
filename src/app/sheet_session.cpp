@@ -1,4 +1,4 @@
-#include <spentit/sheet_session.hpp>
+#include <ispentit/sheet_session.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -6,7 +6,7 @@
 #include <limits>
 #include <numeric>
 
-namespace spentit::sheet {
+namespace ispentit::sheet {
 std::string decimal(const Money& money) {
     const auto units = money.units();
     const auto magnitude = units < 0 ? std::uint64_t(-(units + 1)) + 1 : std::uint64_t(units);
@@ -135,4 +135,4 @@ Snapshot save_edit(const Rows& rows, const Edit& edit) {
     row.transaction = editor.transaction(); row.payee = edit.payee; row.note = edit.note;
     return updated;
 }
-} // namespace spentit::sheet
+} // namespace ispentit::sheet

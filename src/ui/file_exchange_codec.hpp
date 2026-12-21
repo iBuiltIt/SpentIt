@@ -1,8 +1,8 @@
 #pragma once
-#include <spentit/file_exchange.hpp>
+#include <ispentit/file_exchange.hpp>
 #include <QJsonObject>
 #include <QVariantMap>
-namespace spentit::ui::exchange {
+namespace ispentit::ui::exchange {
 QByteArray encode(app::ImportRepository&,bool rules,bool reports,bool categories);
 QJsonObject decode(const QByteArray&);
 QVariantMap preview(app::ImportRepository&,const QJsonObject&);

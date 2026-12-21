@@ -1,7 +1,7 @@
 #pragma once
 #include <QString>
 
-namespace spentit {
+namespace ispentit {
 
 // The explanation shown for a status sentence, or empty when that sentence
 // does not get an explanation dialog. The text comes from

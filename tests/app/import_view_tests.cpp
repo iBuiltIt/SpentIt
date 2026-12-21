@@ -1,8 +1,8 @@
-#include <spentit/import_view.hpp>
+#include <ispentit/import_view.hpp>
 #include <iostream>
 #include <limits>
-using namespace spentit;
-using namespace spentit::app;
+using namespace ispentit;
+using namespace ispentit::app;
 void check(bool b){if(!b)throw std::runtime_error("Ledger reconciliation failed");}
 int main(){try{
     const Currency cad("CAD");Account a{"Synthetic",cad,"2026-01-02",Money(10000,cad),false,0,true};

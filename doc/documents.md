@@ -27,7 +27,7 @@ UTF-8 text. This check does not change the file format.
 
 ## Creation and welcome
 
-Creation defaults to the account name SpentIt, CAD, password protection on, and
+Creation defaults to the account name iSpentIt, CAD, password protection on, and
 **Use default categories** checked. With the currency list open, type the start
 of a currency code to jump to the first match. A pause of 600 ms clears the
 typed prefix. Press Enter to choose the highlighted currency or Escape to
@@ -60,10 +60,14 @@ Choosing Open file with an empty password leaves the password box in place and
 says “Enter a password.” File → Close returns to the welcome screen with the
 file closed.
 
-The welcome screen shows SpentIt, “Where did my money go?”, the file prompt,
+The welcome screen shows iSpentIt, “Where did my money go?”, the file prompt,
 and errors. The logo follows system appearance.
 
 ## Open, close, backup, and locks
+
+New files default to `iSpentIt.ispentit`. Existing `.spentit` files open
+in place. The password prefix, public format key and SQL function names
+used by stored triggers are part of the file format and stay unchanged.
 
 Normal open authenticates, checks the format, and uses the encrypted clean
 marker. It does not run a full audit or hash the file. An unclean marker or a
@@ -75,7 +79,7 @@ See [session history](session-history-baseline.md) and
 [open/close checks](fast-startup.md).
 
 The application does not write a backup. After a successful close, and while
-SpentIt is not running, a copy of the file is another file of the same format.
+iSpentIt is not running, a copy of the file is another file of the same format.
 It opens with Browse under its own name and the same password. A copy taken
 while the file is open, or after a crash before a successful close, is not a
 consistent copy. Do not add an in-application backup command.
@@ -88,7 +92,7 @@ application-data directory. See [document locking](document-locking.md).
 The bottom status line is shared by every workspace. A rotating indicator is
 visible during work. It has no extra caption from the indicator itself.
 
-- Graceful quit shows **Closing SpentIt…** after unsaved-edit and acceptance
+- Graceful quit shows **Closing iSpentIt…** after unsaved-edit and acceptance
   choices are resolved. The main window stays visible. The dialog has no
   buttons. Escape and outside clicks do not dismiss it. A check failure offers
   the existing Return and Quit anyway choices. Quit anyway uses the same

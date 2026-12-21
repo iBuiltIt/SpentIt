@@ -1,5 +1,5 @@
 #include "import_model.hpp"
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <QTest>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -13,7 +13,7 @@
 #include "manual_review_preferences.h"
 #include <QFont>
 #include <QJSValue>
-using namespace spentit;
+using namespace ispentit;
 // Inject lost acknowledgement after real storage has durably applied the operation.
 class ChangeFaultGateway final : public app::DocumentGateway, public app::ImportRepository {
     std::unique_ptr<app::DocumentGateway> inner=storage::document_gateway();
@@ -143,13 +143,13 @@ class CommittedUiTests : public QObject {
     }
 private slots:
     void initTestCase() {
-        QCoreApplication::setOrganizationName("SpentItTests");QCoreApplication::setApplicationName("CommittedUi");QSettings::setDefaultFormat(QSettings::IniFormat);
+        QCoreApplication::setOrganizationName("iSpentItTests");QCoreApplication::setApplicationName("CommittedUi");QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,settings.path());
     }
     void init(){QSettings().clear();}
     void linearUndoRedo() {
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(QTest::qWaitForWindowExposed(window));
         QSignalSpy warnings(&engine,&QQmlEngine::warnings);prepare(model,dir.path());
         run(model,"select",{{"row",0}});
@@ -170,7 +170,7 @@ private slots:
     }
     void selectedRenameRestoreAndUndo(){
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(QTest::qWaitForWindowExposed(window));
         QSignalSpy warnings(&engine,&QQmlEngine::warnings);prepare(model,dir.path());
         const auto oldBatch=selected(model).value("batch");
@@ -186,7 +186,7 @@ private slots:
         open("restoreImportedSelection");QVERIFY(root->property("restoringSelection").toBool());QCOMPARE(root->property("selectedEditCount").toInt(),3);
         QVERIFY(click(root,"cancelSelectedEdit"));QCOMPARE(model.rowCount(),3);
         open("restoreImportedSelection");
-        if(qEnvironmentVariableIsSet("SPENTIT_SELECTION_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_SELECTION_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_SELECTION_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_SELECTION_SCREENSHOT")));}
         QVERIFY(click(root,"confirmSelectedEdit"));wait(model);QCOMPARE(model.rowCount(),0);
         QCOMPARE(model.state().value("editUndoLabel").toString(),"Undo Restore imported values…");
         // Native Undo shortcut reverses the entire selection even after it leaves the filter.
@@ -204,7 +204,7 @@ private slots:
     }
     void selectedSetMemo(){
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(QTest::qWaitForWindowExposed(window));
         QSignalSpy warnings(&engine,&QQmlEngine::warnings);
         run(model,"create",{{"path",dir.path()+"/document"},{"protected",false},{"name","Synthetic memos"},{"currency","CAD"}});
@@ -273,7 +273,7 @@ private slots:
     }
     void selectionEditRetainsViewport(){
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(QTest::qWaitForWindowExposed(window));
         run(model,"create",{{"path",dir.path()+"/document"},{"protected",false},{"name","Viewport"},{"currency","CAD"}});
         QFile file(dir.path()+"/rows.qif");QVERIFY(file.open(QIODevice::WriteOnly));QByteArray rows;
@@ -305,7 +305,7 @@ private slots:
     }
     void addThenRemoveEmptySplit() {
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         prepare(model,dir.path());
         run(model,"inspect",{{"batch",selected(model).value("batch")},{"ordinal",1}});
@@ -351,7 +351,7 @@ private slots:
     }
     void correctionGuardsRemovalAndUndo() {
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);QVERIFY(QTest::qWaitForWindowExposed(window));
         prepare(model,dir.path());const auto id=model.rowIdentity(model.selectedRowIndex());
         QVERIFY(model.state().value("committedChangesSupported").toBool());QCOMPARE(model.state().value("committed").toString(),"80.69");
@@ -421,7 +421,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();
 
@@ -479,7 +479,7 @@ private slots:
     }
     void historyOnlyOffersNewestUndo() {
         QTemporaryDir dir;ImportModel model(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);QVERIFY(QTest::qWaitForWindowExposed(window));
         run(model,"create",{{"path",dir.path()+"/document"},{"protected",false},{"name","Synthetic hold"},{"currency","CAD"}});
         run(model,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -558,7 +558,7 @@ private slots:
     }
     void failedApplyRetainsBufferAndKnownSaveIsReported() {
         QTemporaryDir dir;auto gateway=std::make_unique<ChangeFaultGateway>();auto* fault=gateway.get();ImportModel model(std::move(gateway));
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         prepare(model,dir.path());const auto id=model.rowIdentity(model.selectedRowIndex());
         QVERIFY(edit(root,"durablePayee","Preserved proposal"));
         fault->failBefore=true;QVERIFY(QMetaObject::invokeMethod(root,"saveEditor"));wait(model,false);
@@ -577,7 +577,7 @@ private slots:
     }
     void removedReimportRequiresReview() {
         QFETCH(bool,keepRemoved);
-        QTemporaryDir dir;ImportModel model(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QTemporaryDir dir;ImportModel model(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();const auto file=prepare(model,dir.path());
         const auto removedBatch=selected(model).value("batch").toString();const auto removedOrdinal=selected(model).value("ordinal").toInt();
         run(model,"select",{{"row",model.occurrenceIndex(removedBatch,removedOrdinal)}});
@@ -601,5 +601,5 @@ private slots:
         QCOMPARE(model.state().value("projected").toString(),expected);run(model,"commit");QCOMPARE(model.state().value("committed").toString(),expected);
     }
 };
-int main(int argc,char** argv){QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();CommittedUiTests tests;return QTest::qExec(&tests,argc,argv);}
+int main(int argc,char** argv){QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();CommittedUiTests tests;return QTest::qExec(&tests,argc,argv);}
 #include "committed_ui_tests.moc"

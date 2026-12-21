@@ -1,9 +1,9 @@
 #pragma once
-#include <spentit/money.hpp>
+#include <ispentit/money.hpp>
 #include <limits>
 #include <vector>
 
-namespace spentit::detail {
+namespace ispentit::detail {
 struct Term { std::int64_t units; bool subtract = false; };
 
 // Include the total and subtracted allocations in one cancellation pass. Neither
@@ -43,4 +43,4 @@ inline std::int64_t exact_sum(const std::vector<Term>& terms) {
     const auto result = static_cast<std::int64_t>(value);
     return sign ? -result : result;
 }
-} // namespace spentit::detail
+} // namespace ispentit::detail

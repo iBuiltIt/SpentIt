@@ -25,9 +25,9 @@ for count, mode in [(18972, "--groups"), (19000, None)]:
         for enabled in [False, True]:
             env = os.environ.copy()
             env["QT_QPA_PLATFORM"] = "offscreen"
-            env.pop("SPENTIT_BENCHMARK_DIAGNOSTICS", None)
+            env.pop("ISPENTIT_BENCHMARK_DIAGNOSTICS", None)
             if enabled:
-                env["SPENTIT_BENCHMARK_DIAGNOSTICS"] = "1"
+                env["ISPENTIT_BENCHMARK_DIAGNOSTICS"] = "1"
             command = [str(binary), str(count)] + ([mode] if mode else [])
             started = time.monotonic()
             run = subprocess.run(command, env=env, capture_output=True, text=True, timeout=600)

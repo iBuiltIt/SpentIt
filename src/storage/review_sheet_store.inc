@@ -795,7 +795,7 @@ void ImportStore::write_review_row(std::string_view answer,std::string_view chil
         const auto delta=(active?draft.transaction.effective_total():zero)-(current.current.active?current.current.draft.transaction.effective_total():zero);
         if(unchanged_balance && delta.units()!=0)fail(SQLITE_CONSTRAINT,"Rule application cannot change the account balance");
         std::optional<std::int64_t> ruleset;
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         std::int64_t rule_revision=prior;
         if(undoing)rule_revision=known_restore->prior;
         Statement mark(impl_->db,"SELECT ruleset_revision FROM entry_rule_fields WHERE batch=? AND ordinal=? AND revision=?");mark.text(1,id.batch);mark.integer(2,integer(id.ordinal));mark.integer(3,rule_revision);if(mark.row())ruleset=mark.integer(0);
@@ -813,7 +813,7 @@ void ImportStore::write_review_row(std::string_view answer,std::string_view chil
         const auto info=batch(impl_->db,id.batch);if(info.revision==INT64_MAX)fail(SQLITE_FULL);result=info.revision+1;
         const auto old=load_row(id,false);const auto kind=fresh_review && old.draft && same_draft(*old.draft,draft)?"decide":"save";
         std::optional<std::int64_t> ruleset;
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         if(undoing){Statement original(impl_->db,"SELECT f.ruleset_revision FROM review_members m JOIN draft_rule_fields f ON f.batch=m.batch AND f.ordinal=m.ordinal AND f.revision=m.prior WHERE m.answer=? AND m.batch=? AND m.ordinal=?");original.text(1,answer);original.text(2,id.batch);original.integer(3,integer(id.ordinal));if(original.row())ruleset=original.integer(0);}
 #endif
         if(applied_ruleset)ruleset=applied_ruleset;
@@ -1913,7 +1913,7 @@ void ImportStore::restore_review_answer(std::string_view operation,std::string_v
         Statement latest(impl_->db,"SELECT max(revision) FROM versions WHERE batch=? AND ordinal=?");latest.text(1,id.batch);latest.integer(2,integer(id.ordinal));if(!latest.row() || !review_restores_revision(impl_->db,id,false,latest.integer(0),repair.integer(3)))fail(SQLITE_CONSTRAINT,"Undo later transaction changes first.");
         {Statement inverse(impl_->db,"DELETE FROM review_undo_members WHERE original_child IN(SELECT child FROM review_members WHERE batch=? AND ordinal=?)");inverse.text(1,id.batch);inverse.integer(2,integer(id.ordinal));inverse.done();Statement members(impl_->db,"DELETE FROM review_members WHERE batch=? AND ordinal=?");members.text(1,id.batch);members.integer(2,integer(id.ordinal));members.done();}
         for(const auto* table:{"draft_rule_allocations","draft_rule_fields","draft_allocation_meta","draft_fields","allocations","review_stamps","versions","records"}){
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
             if(std::string_view(table).starts_with("draft_rule"))continue;
 #endif
             const auto sql="DELETE FROM "+std::string(table)+" WHERE batch=? AND ordinal=?";Statement remove(impl_->db,sql.c_str());remove.text(1,id.batch);remove.integer(2,integer(id.ordinal));remove.done();
@@ -2317,9 +2317,9 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
             if(plan.breaks_link && !transfer->confirmed_generation){
                 std::string message="Saving will break the affected transfer links.";
                 if(plan.keeps_counterpart)message+=" Independent or accepted postings stay in their accounts.";
-                if(plan.removes_generated)message+=" SpentIt removes the affected New generated entries.";
-                if(plan.drops_proposal)message+=" SpentIt releases the proposed bank match and keeps the imported transaction.";
-                if(plan.creates_counterpart)message+=" SpentIt creates entries in the newly chosen accounts.";
+                if(plan.removes_generated)message+=" iSpentIt removes the affected New generated entries.";
+                if(plan.drops_proposal)message+=" iSpentIt releases the proposed bank match and keeps the imported transaction.";
+                if(plan.creates_counterpart)message+=" iSpentIt creates entries in the newly chosen accounts.";
                 return {{},0,std::move(message),generation};
             }
             draft_transfer=true;
@@ -2332,7 +2332,7 @@ app::ReviewReceipt ImportStore::edit_transaction_impl(std::string_view operation
             draft_transfer=true;
             if(original.date!=canonical.date){links.emplace();links->changed=std::move(changed);}
         }else canonical=canonical_draft(id,input,row.draft,info.revision+1,false);
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         if(draft_transfer){
             Statement mark(impl_->db,R"SQL(SELECT ruleset_revision FROM draft_rule_fields
                 WHERE batch=?1 AND ordinal=?2 AND revision=(SELECT max(revision) FROM versions WHERE batch=?1 AND ordinal=?2))SQL");

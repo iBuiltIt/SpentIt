@@ -27,7 +27,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spentit::storage::win {
+namespace ispentit::storage::win {
 struct FileResult {
     int code = SQLITE_OK;
     const char* message = "";
@@ -309,5 +309,5 @@ inline HANDLE open_directory(const std::filesystem::path& path, DWORD access) {
     return CreateFileW(path.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
 }
-} // namespace spentit::storage::win
+} // namespace ispentit::storage::win
 #pragma comment(lib, "advapi32.lib")

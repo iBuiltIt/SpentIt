@@ -1,8 +1,8 @@
-#include <spentit/transaction.hpp>
+#include <ispentit/transaction.hpp>
 #include <utility>
 #include "exact_sum.hpp"
 
-namespace spentit {
+namespace ispentit {
 Transaction::Transaction(Money total, std::optional<Money> original, std::vector<Allocation> allocations, bool reassigned)
     : total_(std::move(total)), original_(std::move(original)), allocations_(std::move(allocations)), reassigned_(reassigned) {
     if (original_ && (!reassigned_ || original_->currency()==total_.currency())) total_.require_compatible(*original_);
@@ -32,4 +32,4 @@ Transaction Transaction::corrected(Money total, std::vector<Allocation> allocati
     total_.require_compatible(total);
     return Transaction(std::move(total), original_, std::move(allocations), reassigned_);
 }
-} // namespace spentit
+} // namespace ispentit

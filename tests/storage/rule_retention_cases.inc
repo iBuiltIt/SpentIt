@@ -31,7 +31,7 @@ void retention_completed(ImportStore& s) {
     completed=false;try{(void)s.rule_save_outcome("edit-two");}catch(const app::OperationAlreadyCompleted&){completed=true;}check(completed);
 }
 void rule_retention() {
-    fault_vfs::install();Directory dir("spentit-rule-retention-XXXXXX");const auto path=dir.path/"doc";retention_setup(path);
+    fault_vfs::install();Directory dir("ispentit-rule-retention-XXXXXX");const auto path=dir.path/"doc";retention_setup(path);
     {auto s=ImportStore::open(path,password);retention_values(s);check(s.rule_save_outcome("edit-two")->versions[0].second==2);
         // Cancellation after pruning must roll back requests and the baseline.
         app::OperationContext cancel;int finishing=0;cancel.progress=[&](std::string_view phase){if(phase=="Finishing file session" && ++finishing==2)cancel.request();};
@@ -69,7 +69,7 @@ void rule_retention() {
     no_leaks(dir.path);
 }
 void rule_retention_faults() {
-    fault_vfs::install();Directory dir("spentit-rule-retention-faults-XXXXXX");const auto base=dir.path/"base";retention_setup(base);
+    fault_vfs::install();Directory dir("ispentit-rule-retention-faults-XXXXXX");const auto base=dir.path/"base";retention_setup(base);
     int positions=0;
     {const auto probe=dir.path/"probe";fs::copy_file(base,probe);auto s=ImportStore::open(probe,password);fault_vfs::arm(-1);s.certify({});positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
     for (const int nth : fault_vfs::sweep_positions(positions)){const auto trial=dir.path/("trial-"+std::to_string(nth));fs::copy_file(base,trial);

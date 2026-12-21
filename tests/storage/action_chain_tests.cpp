@@ -7,8 +7,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-using spentit::storage::ActionChain;
-using namespace spentit::app;
+using ispentit::storage::ActionChain;
+using namespace ispentit::app;
 namespace {
 void check(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
 void sql(sqlite3* db, const char* text) {
@@ -174,7 +174,7 @@ void failure_tests() {
     c.verify();
 }
 void recovery_tests() {
-    std::string pattern = (std::filesystem::temp_directory_path() / "spentit-action-chain-XXXXXX").string();
+    std::string pattern = (std::filesystem::temp_directory_path() / "ispentit-action-chain-XXXXXX").string();
     check(mkdtemp(pattern.data()) != nullptr, "Temporary directory failed");
     struct Cleanup { std::string path; ~Cleanup() {std::filesystem::remove_all(path);} } cleanup{pattern};
     const auto path = (std::filesystem::path(pattern) / "synthetic.db").string();

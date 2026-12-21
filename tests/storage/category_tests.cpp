@@ -1,5 +1,5 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <algorithm>
 #include <filesystem>
@@ -7,8 +7,8 @@
 #include <iostream>
 #include <source_location>
 #include <sys/wait.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-category-password";
@@ -18,7 +18,7 @@ const imports::Occurrence first{"first",0};
 const std::string source="D10/08/2026\nT-29.31\nPPRIVATE-SYNTHETIC-CATEGORY-612c\nSFees\nEfee\n$-0.14\nSTransport\nEtransport\n$-29.17\n^\n";
 struct Directory {
  fs::path path;
- Directory(){auto name=(fs::temp_directory_path()/"spentit-category-XXXXXX").string();auto* p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
+ Directory(){auto name=(fs::temp_directory_path()/"ispentit-category-XXXXXX").string();auto* p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
  ~Directory(){std::error_code error;fs::remove_all(path,error);}
 };
 void check(bool value,const std::source_location& loc=std::source_location::current()){if(!value)throw std::runtime_error("Category assertion failed at line "+std::to_string(loc.line()));}

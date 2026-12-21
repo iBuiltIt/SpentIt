@@ -1,5 +1,5 @@
 bool ImportStore::bulk_supported() const {
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     return true;
 #else
     return false;

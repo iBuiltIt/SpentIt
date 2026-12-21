@@ -67,7 +67,7 @@ imports::Occurrence ImportStore::create_manual(std::string_view id,const imports
     }
     Statement source(impl_->db,"INSERT INTO sources(id,bytes) VALUES(?,?)");source.text(1,id);source.blob(2,bytes);source.done();
     retain_source_header(impl_->db,id,"manual","manual","");
-    Statement insert(impl_->db,"INSERT INTO batches VALUES(?,0,'manual-v1',0,0,1,0,0,spentit_account(),?1,NULL)");insert.text(1,id);insert.done();
+    Statement insert(impl_->db,"INSERT INTO batches VALUES(?,0,'manual-v1',0,0,1,0,0,ispentit_account(),?1,NULL)");insert.text(1,id);insert.done();
     Statement count(impl_->db,"INSERT INTO retained_source_counts VALUES(?,1)");count.text(1,id);count.done();
     pin_source_currency(impl_->db,id,acct.currency);write_occurrence(impl_->db,id,0,parsed.records.front());
     Statement record(impl_->db,"INSERT INTO records(batch,ordinal,sequence,raw,source_date,original,payee,reference) VALUES(?,0,(SELECT coalesce(max(seq),0)+1 FROM sqlite_sequence WHERE name='records'),?,?,NULL,?,'')");

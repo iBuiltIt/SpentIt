@@ -1,5 +1,5 @@
 #pragma once
-#include <spentit/sheet_session.hpp>
+#include <ispentit/sheet_session.hpp>
 #include <QAbstractListModel>
 #include <QSet>
 #include <QVariantMap>
@@ -71,9 +71,9 @@ signals:
     void closeAllowed();
     void reveal(int index, double offset);
 private:
-    spentit::sheet::Snapshot rows_;
-    spentit::sheet::View view_;
-    std::optional<spentit::sheet::Edit> edit_;
+    ispentit::sheet::Snapshot rows_;
+    ispentit::sheet::View view_;
+    std::optional<ispentit::sheet::Edit> edit_;
     QSet<int> selection_, expanded_;
     int selected_ = 0, anchor_ = 0, account_ = 0, column_ = 0;
     bool busy_ = true, descending_ = false;

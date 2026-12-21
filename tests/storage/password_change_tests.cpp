@@ -1,4 +1,4 @@
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include "fault_vfs.hpp"
 #include <filesystem>
 #include <fstream>
@@ -11,14 +11,14 @@
 #include <unistd.h>
 #include <vector>
 namespace fs=std::filesystem;
-using namespace spentit;
+using namespace ispentit;
 namespace {
 void check(bool value,const std::source_location& where=std::source_location::current()) {
     if(!value)throw std::runtime_error("Password change assertion failed at line "+std::to_string(where.line()));
 }
 struct Directory {
     fs::path path;
-    Directory(){std::string name=(fs::temp_directory_path()/"spentit-password-XXXXXX").string();check(::mkdtemp(name.data())!=nullptr);path=fs::canonical(name);}
+    Directory(){std::string name=(fs::temp_directory_path()/"ispentit-password-XXXXXX").string();check(::mkdtemp(name.data())!=nullptr);path=fs::canonical(name);}
     ~Directory(){std::error_code error;fs::remove_all(path,error);}
 };
 template<class F> void rejects(F action,std::string_view text) {

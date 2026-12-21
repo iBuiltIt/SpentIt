@@ -1,11 +1,11 @@
-#include <spentit/import_review.hpp>
-#include <spentit/statements.hpp>
+#include <ispentit/import_review.hpp>
+#include <ispentit/statements.hpp>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <source_location>
 #include <string>
-using namespace spentit;
+using namespace ispentit;
 namespace fs = std::filesystem;
 namespace {
 void check(bool value, const std::source_location where = std::source_location::current()) {

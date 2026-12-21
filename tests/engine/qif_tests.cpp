@@ -1,9 +1,9 @@
-#include <spentit/qif.hpp>
+#include <ispentit/qif.hpp>
 #include <iostream>
 #include <random>
 #include <stdexcept>
-using namespace spentit;
-using namespace spentit::qif;
+using namespace ispentit;
+using namespace ispentit::qif;
 namespace {
 void check(bool value) { if (!value) throw std::runtime_error("QIF assertion failed"); }
 const Currency cad("CAD");

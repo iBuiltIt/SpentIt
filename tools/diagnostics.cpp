@@ -11,7 +11,7 @@ int main(int argc,char** argv){
     const auto args=app.arguments();
     if(args.size()<3 || args.size()>5){
         std::cerr
-        << "Usage: spentit-diagnostics ENDPOINT status | events [CURSOR] | wait-operation ID [TIMEOUT_MS] | wait-generation ID [TIMEOUT_MS] | wait-ui REVISION [TIMEOUT_MS]\n";
+        << "Usage: ispentit-diagnostics ENDPOINT status | events [CURSOR] | wait-operation ID [TIMEOUT_MS] | wait-generation ID [TIMEOUT_MS] | wait-ui REVISION [TIMEOUT_MS]\n";
         return 2;
     }
     const auto mode=args[2];

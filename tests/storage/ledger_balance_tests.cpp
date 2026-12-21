@@ -1,17 +1,17 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <filesystem>
 #include <iostream>
 #include <source_location>
 #include <cstdlib>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace {
 const Currency cad("CAD");
 constexpr auto password="synthetic-ledger-balance";
 struct Directory {
     std::filesystem::path path;
-    Directory(){auto name=(std::filesystem::temp_directory_path()/"spentit-balance-XXXXXX").string();auto p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=std::filesystem::canonical(p);}
+    Directory(){auto name=(std::filesystem::temp_directory_path()/"ispentit-balance-XXXXXX").string();auto p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=std::filesystem::canonical(p);}
     ~Directory(){std::error_code error;std::filesystem::remove_all(path,error);}
 };
 void check(bool value,const std::source_location at=std::source_location::current()) {

@@ -20,11 +20,11 @@ Accepting transactions is not an Undo step. They stay accepted. You can still ch
 
 ## Allocation sum overflow
 
-The split amounts add up to more than SpentIt can store. Use smaller amounts. Nothing was saved.
+The split amounts add up to more than iSpentIt can store. Use smaller amounts. Nothing was saved.
 
 ## Allocations do not equal effective total
 
-The splits do not add up to the transaction amount. Change the split amounts, or change the transaction total. SpentIt will not save a transaction whose parts do not match.
+The splits do not add up to the transaction amount. Change the split amounts, or change the transaction total. iSpentIt will not save a transaction whose parts do not match.
 
 ## An account name is a transfer destination. Use the account transfer command rather than saving ordinary category text.
 
@@ -58,9 +58,9 @@ A replacement copy of the file was not put in place. Keep using the file you alr
 
 The new file was saved, but a temporary file beside it could not be removed. Open the saved file and check it before you delete the leftover.
 
-## Cannot protect this file from simultaneous use. Check access to the file and SpentIt's application-data folder.
+## Cannot protect this file from simultaneous use. Check access to the file and iSpentIt's application-data folder.
 
-SpentIt could not lock this file for a single window. Another SpentIt window may already have it open, or the application-data folder cannot be written. Close the other window. Do not open the same file twice.
+iSpentIt could not lock this file for a single window. Another iSpentIt window may already have it open, or the application-data folder cannot be written. Close the other window. Do not open the same file twice.
 
 ## Categories allow only one colon separator
 
@@ -68,7 +68,7 @@ A category name can contain one colon, as in Food: Groceries. A second colon is 
 
 ## Categories cannot reference parent objects
 
-Type the category as a name, with at most one colon. SpentIt does not store a separate parent category above it.
+Type the category as a name, with at most one colon. iSpentIt does not store a separate parent category above it.
 
 ## Category filters use interpreted transactions, not raw source search
 
@@ -92,7 +92,7 @@ This transfer was typed in. To make it an ordinary category, discard the transfe
 
 ## Choose a balancing split
 
-The splits need one row that takes the leftover so they add up to the transaction. Choose that row. SpentIt will not pick it for you.
+The splits need one row that takes the leftover so they add up to the transaction. Choose that row. iSpentIt will not pick it for you.
 
 ## Choose an explicit category; category inheritance is unavailable
 
@@ -104,7 +104,7 @@ Transfers are not chosen from the category list. Pick a spending or income categ
 
 ## Choose opposite amounts in the same currency
 
-A link needs a payment in one account and a deposit of the same currency in the other. SpentIt does not convert. Choose those two amounts.
+A link needs a payment in one account and a deposit of the same currency in the other. iSpentIt does not convert. Choose those two amounts.
 
 ## Choose the complete bulk operation to undo
 
@@ -124,7 +124,7 @@ Rules do not change transactions that are already accepted. They only fill trans
 
 ## Confirm how to categorise the difference
 
-The two sides are not the same amount. Linking them leaves a remainder. Choose the category for that remainder. SpentIt will not choose it, and it will not drop the difference.
+The two sides are not the same amount. Linking them leaves a remainder. Choose the category for that remainder. iSpentIt will not choose it, and it will not drop the difference.
 
 ## Create an assignable category using one optional colon, without a parent object
 
@@ -132,7 +132,7 @@ Type a category you can put on a transaction. One colon may separate a group fro
 
 ## Cross-currency transfers are unsupported
 
-The two accounts use different currencies. SpentIt does not convert and does not guess an exchange rate. The transfer was not created. Use two accounts in the same currency.
+The two accounts use different currencies. iSpentIt does not convert and does not guess an exchange rate. The transfer was not created. Use two accounts in the same currency.
 
 ## Currency cannot be selected for a new account
 
@@ -140,35 +140,35 @@ The currency is chosen when the account is created. This command cannot change i
 
 ## Currency code requires three uppercase ASCII letters
 
-A currency is a three-letter code such as USD or EUR. A word or a symbol is not accepted. SpentIt does not convert one currency into another.
+A currency is a three-letter code such as USD or EUR. A word or a symbol is not accepted. iSpentIt does not convert one currency into another.
 
 ## Currency definitions differ
 
-These amounts are not using the same currency record. SpentIt did not treat them as one currency and did not convert. The change was not saved.
+These amounts are not using the same currency record. iSpentIt did not treat them as one currency and did not convert. The change was not saved.
 
 ## Currency is not in the supported catalog
 
-That currency is not one SpentIt knows. The amount was not saved. SpentIt will not invent a currency or convert into one it does know.
+That currency is not one iSpentIt knows. The amount was not saved. iSpentIt will not invent a currency or convert into one it does know.
 
 ## Currency mismatch
 
-The two amounts are in different currencies. SpentIt did not convert. The change was not saved.
+The two amounts are in different currencies. iSpentIt did not convert. The change was not saved.
 
 ## Currency scale mismatch
 
-The two amounts use a different number of decimal places. SpentIt did not round one to fit the other. The change was not saved.
+The two amounts use a different number of decimal places. iSpentIt did not round one to fit the other. The change was not saved.
 
 ## Dataset preferences do not match format version
 
-The settings stored in this file do not match this version of SpentIt. The file was not changed. Open it with the version that wrote it.
+The settings stored in this file do not match this version of iSpentIt. The file was not changed. Open it with the version that wrote it.
 
 ## Dataset replacement could not be completed
 
-SpentIt could not finish replacing the file. Keep using the file you already have. Do not switch to a half-written copy.
+iSpentIt could not finish replacing the file. Keep using the file you already have. Do not switch to a half-written copy.
 
 ## Decimal exceeds currency scale
 
-The amount has more decimal places than this currency allows, and the extra digits are not zero. SpentIt did not drop them. Type the amount with this currency’s decimal places.
+The amount has more decimal places than this currency allows, and the extra digits are not zero. iSpentIt did not drop them. Type the amount with this currency’s decimal places.
 
 ## Definition import must append new rules.
 
@@ -196,7 +196,7 @@ This split is the row that makes the parts add up to the transaction. Choose a d
 
 ## Document structure does not match format version
 
-This file was written by a different version of SpentIt. It was not converted. Open it with the version that wrote it.
+This file was written by a different version of iSpentIt. It was not converted. Open it with the version that wrote it.
 
 ## Edit the existing transfer rather than its matched source
 
@@ -212,55 +212,55 @@ This rule points at a category that is archived or deleted. Choose a category th
 
 ## Encrypted or compressed OFX is not supported; no import was saved
 
-This statement is encrypted or compressed. SpentIt did not import it and did not change your file. Export a plain statement from the bank and import that.
+This statement is encrypted or compressed. iSpentIt did not import it and did not change your file. Export a plain statement from the bank and import that.
 
 ## Every source account requires an explicit mapping
 
-Each account in the statement needs a destination account. SpentIt does not guess. Choose one for each, then continue.
+Each account in the statement needs a destination account. iSpentIt does not guess. Choose one for each, then continue.
 
 ## Explicit mixed-sign choice required
 
-These splits contain both money in and money out. Confirm that you mean to keep both signs, then save. SpentIt will not assume that is what you want.
+These splits contain both money in and money out. Confirm that you mean to keep both signs, then save. iSpentIt will not assume that is what you want.
 
 ## Explicitly allow mixed signs to save this allocation
 
-These splits contain both money in and money out. Confirm that you mean to keep both signs, then save. SpentIt will not assume that is what you want.
+These splits contain both money in and money out. Confirm that you mean to keep both signs, then save. iSpentIt will not assume that is what you want.
 
 ## File label does not match the statement grammar; no import was saved
 
-The file does not read as a QIF, OFX, QFX, QBO, or ASO bank or credit-card statement. SpentIt did not import it and did not change your file. Export the statement again from the bank.
+The file does not read as a QIF, OFX, QFX, QBO, or ASO bank or credit-card statement. iSpentIt did not import it and did not change your file. Export the statement again from the bank.
 
 ## Import exceeds resource limits
 
-The statement is larger than SpentIt will read in one import. Nothing from this attempt was saved. Split the export into smaller files and import those.
+The statement is larger than iSpentIt will read in one import. Nothing from this attempt was saved. Split the export into smaller files and import those.
 
 ## Import resource limit exceeded
 
-The statement is larger than SpentIt will read in one import. Nothing from this attempt was saved. Split the export into smaller files and import those.
+The statement is larger than iSpentIt will read in one import. Nothing from this attempt was saved. Split the export into smaller files and import those.
 
 ## Invalid decimal syntax
 
-SpentIt could not read that amount as a number. Check the decimal mark and thousands separator in Settings, or type the amount again. The amount was not saved.
+iSpentIt could not read that amount as a number. Check the decimal mark and thousands separator in Settings, or type the amount again. The amount was not saved.
 
 ## Invalid QIF date/profile
 
-A date in this QIF file does not match the month-first or day-first order you chose. SpentIt did not guess. Choose the order the file uses, or correct the dates, and import again.
+A date in this QIF file does not match the month-first or day-first order you chose. iSpentIt did not guess. Choose the order the file uses, or correct the dates, and import again.
 
 ## Invalid QIF digit grouping
 
-An amount in this QIF file groups its digits in a way SpentIt cannot read. Correct the amount in the export and import again. Nothing was saved from that amount.
+An amount in this QIF file groups its digits in a way iSpentIt cannot read. Correct the amount in the export and import again. Nothing was saved from that amount.
 
 ## Invalid UTF-8 or unsupported control character
 
-The file contains text SpentIt will not read, or a hidden control character. Nothing was imported. Export the statement again as plain text.
+The file contains text iSpentIt will not read, or a hidden control character. Nothing was imported. Export the statement again as plain text.
 
 ## Malformed OFX; no import was saved
 
-The statement is not a complete OFX, QFX, QBO, or ASO document. SpentIt did not import it and did not change your file. Export it again from the bank.
+The statement is not a complete OFX, QFX, QBO, or ASO document. iSpentIt did not import it and did not change your file. Export it again from the bank.
 
 ## Memory-only temporary storage is required
 
-This copy of SpentIt was built without the temporary-storage setting it requires, so it will not open the file. Use the released SpentIt app.
+This copy of iSpentIt was built without the temporary-storage setting it requires, so it will not open the file. Use the released iSpentIt app.
 
 ## Merge transactions within the same account
 
@@ -268,7 +268,7 @@ These transactions are not all in one account. A merge stays inside a single acc
 
 ## Money overflow
 
-The amount is larger than SpentIt can store for this currency. Use a smaller amount. Nothing was saved.
+The amount is larger than iSpentIt can store for this currency. Use a smaller amount. Nothing was saved.
 
 ## No bank or credit-card statement was found
 
@@ -276,11 +276,11 @@ The file has no bank or credit-card statement. Investment and other statement ty
 
 ## No reported balance is present
 
-This statement did not include a balance. You can still import the transactions. For a new account, choose zero or the balance you mean. SpentIt will not invent one.
+This statement did not include a balance. You can still import the transactions. For a new account, choose zero or the balance you mean. iSpentIt will not invent one.
 
 ## OFX header is missing or does not match the body; no import was saved
 
-The start of the statement file does not match the rest of it. SpentIt did not import it and did not change your file. Export the statement again.
+The start of the statement file does not match the rest of it. iSpentIt did not import it and did not change your file. Export the statement again.
 
 ## Opening balance is frozen or changed
 
@@ -296,27 +296,27 @@ This command cannot change the password on this file. The password is unchanged.
 
 ## Password length is invalid
 
-Use a password of 1 to 64 characters. SpentIt stores the password as UTF-8 text.
+Use a password of 1 to 64 characters. iSpentIt stores the password as UTF-8 text.
 
 ## Use a password of 1 to 64 characters.
 
-SpentIt stores the password as UTF-8 text.
+iSpentIt stores the password as UTF-8 text.
 
 ## Pattern compilation failed at byte <n> (code <n>)
 
-The rule pattern is not one SpentIt can use. The number is where reading stopped. You can ignore the code. Correct the pattern and preview again.
+The rule pattern is not one iSpentIt can use. The number is where reading stopped. You can ignore the code. Correct the pattern and preview again.
 
 ## Pattern has too many captures
 
-The rule pattern is too complicated for SpentIt to run. Simplify the pattern and preview again. Nothing was categorized by this attempt.
+The rule pattern is too complicated for iSpentIt to run. Simplify the pattern and preview again. Nothing was categorized by this attempt.
 
 ## Pattern memory limit reached
 
-The rule pattern is too large for SpentIt to run. Shorten it and preview again. Nothing was categorized by this attempt.
+The rule pattern is too large for iSpentIt to run. Shorten it and preview again. Nothing was categorized by this attempt.
 
 ## Pattern must be bounded valid UTF-8 without NUL
 
-The rule pattern contains text SpentIt will not use, or a hidden null character. Retype the pattern as ordinary text and preview again.
+The rule pattern contains text iSpentIt will not use, or a hidden null character. Retype the pattern as ordinary text and preview again.
 
 ## Keep the imported transfer split. To change its destination, choose an account, category or Uncategorized.
 
@@ -332,7 +332,7 @@ This file cannot correct that imported row in place. Fix the export and import i
 
 ## Rescale would drop a non-zero fractional digit
 
-Changing the number of decimal places would throw away a digit that is not zero. SpentIt did not round. The amount was left as it was.
+Changing the number of decimal places would throw away a digit that is not zero. iSpentIt did not round. The amount was left as it was.
 
 ## Restored text must match the imported value
 
@@ -372,19 +372,19 @@ This rule applies to one split that came from the import. Choose that split. A r
 
 ## Rules require PCRE2 10.49 with Unicode support
 
-This copy of SpentIt cannot run rule patterns. Use the released SpentIt app. Your categories are unchanged.
+This copy of iSpentIt cannot run rule patterns. Use the released iSpentIt app. Your categories are unchanged.
 
 ## Scale differs from supported currency definition
 
-The number of decimal places does not match this currency. SpentIt did not round the amount. Type it with the currency’s decimal places.
+The number of decimal places does not match this currency. iSpentIt did not round the amount. Type it with the currency’s decimal places.
 
 ## Select imported transactions. Generated transfer entries cannot use this action.
 
-This action applies to a transaction that came from a statement. A transfer line that SpentIt created is not one of those. Select the imported transaction.
+This action applies to a transaction that came from a statement. A transfer line that iSpentIt created is not one of those. Select the imported transaction.
 
 ## Signon failed and no statement was included; no import was saved
 
-The bank file says the sign-on failed, and it contains no statement. SpentIt did not import it and did not change your file. Download the statement again.
+The bank file says the sign-on failed, and it contains no statement. iSpentIt did not import it and did not change your file. Download the statement again.
 
 ## Split rules cannot change the transaction payee
 
@@ -392,39 +392,39 @@ A rule on a split can set that split’s category or memo. It cannot rename the 
 
 ## Statement account id is missing; no import was saved
 
-The statement does not name the account. SpentIt did not import it and did not change your file. Export the statement again.
+The statement does not name the account. iSpentIt did not import it and did not change your file. Export the statement again.
 
 ## Statement currency <code> does not match the target account; no conversion was applied.
 
-The statement’s currency is not the currency of the account you chose. SpentIt did not convert and did not import. Choose an account in that currency, or export a statement in the account’s currency.
+The statement’s currency is not the currency of the account you chose. iSpentIt did not convert and did not import. Choose an account in that currency, or export a statement in the account’s currency.
 
 ## Statement currency is missing or unsupported; no conversion was applied
 
-The statement has no currency SpentIt recognizes. SpentIt did not invent one and did not import. Export the statement again with its currency shown.
+The statement has no currency iSpentIt recognizes. iSpentIt did not invent one and did not import. Export the statement again with its currency shown.
 
 ## Statement exceeds 64 MiB limit
 
-The statement file is larger than 64 MB. SpentIt did not import it. Split the export into smaller files.
+The statement file is larger than 64 MB. iSpentIt did not import it. Split the export into smaller files.
 
 ## Statement exceeds a resource limit. The original file is unchanged.
 
-The statement is too large or too deeply nested to read. SpentIt did not import it and did not change your file. Export a smaller file.
+The statement is too large or too deeply nested to read. iSpentIt did not import it and did not change your file. Export a smaller file.
 
 ## Statement read failed
 
-SpentIt could not read the statement. Nothing was imported. Check that the file is still there, or export it again from the bank.
+iSpentIt could not read the statement. Nothing was imported. Check that the file is still there, or export it again from the bank.
 
 ## Statement read failed or exceeded limit
 
-SpentIt could not finish reading the statement, or the statement is over a size limit. Nothing was imported. Export a smaller file and try again.
+iSpentIt could not finish reading the statement, or the statement is over a size limit. Nothing was imported. Export a smaller file and try again.
 
 ## Statement status is not success; no import was saved
 
-The bank file says the statement was not produced successfully. SpentIt did not import it and did not change your file. Download it again.
+The bank file says the statement was not produced successfully. iSpentIt did not import it and did not change your file. Download it again.
 
 ## Template must be bounded valid UTF-8 without NUL
 
-The rule pattern contains text SpentIt will not use, or a hidden null character. Retype the pattern as ordinary text and preview again.
+The rule pattern contains text iSpentIt will not use, or a hidden null character. Retype the pattern as ordinary text and preview again.
 
 ## That prior occurrence is already matched in this import
 
@@ -432,7 +432,7 @@ This statement line was already matched to a transaction in this import. It was 
 
 ## The origin controls this generated draft. Change or discard the origin instead of deleting the destination.
 
-SpentIt created this side of the transfer from the other transaction. Change or delete that original side. This generated side follows it.
+iSpentIt created this side of the transfer from the other transaction. Change or delete that original side. This generated side follows it.
 
 ## These allocations do not meet this suggestion's matching policy; use explicit manual Link instead
 
@@ -444,7 +444,7 @@ Delete does not remove a transaction that is linked to another account. The link
 
 ## This account uses another currency. Select both transactions and choose Link.
 
-The other account uses a different currency. SpentIt will not convert the amount. If you still want them connected, select both transactions and choose Link. Otherwise leave them unlinked.
+The other account uses a different currency. iSpentIt will not convert the amount. If you still want them connected, select both transactions and choose Link. Otherwise leave them unlinked.
 
 ## This action cannot yet be undone.
 
@@ -464,31 +464,31 @@ Changing this amount would change the other side of a transfer. The edit was not
 
 ## This link preserves amounts in two currencies. It is not a match and this command does not repair it.
 
-This link keeps two amounts in different currencies. SpentIt does not treat it as a matched transfer and will not convert or repair it here.
+This link keeps two amounts in different currencies. iSpentIt does not treat it as a matched transfer and will not convert or repair it here.
 
 ## This QIF file contains conflicting date orders. Correct the source dates and import again; no import was saved.
 
-Some dates in the file only make sense month-first, and others only day-first. SpentIt did not guess and did not import. Correct the dates and import the file again.
+Some dates in the file only make sense month-first, and others only day-first. iSpentIt did not guess and did not import. Correct the dates and import the file again.
 
 ## This record cannot be repaired
 
-This imported row has a problem SpentIt will not correct for you, such as a broken split. Fix the export and import it again, or skip the row.
+This imported row has a problem iSpentIt will not correct for you, such as a broken split. Fix the export and import it again, or skip the row.
 
 ## This transfer command would change committed money
 
-This would change an amount on a transaction you already accepted. SpentIt did not save it. Correct the amount in the ledger if it is wrong.
+This would change an amount on a transaction you already accepted. iSpentIt did not save it. Correct the amount in the ledger if it is wrong.
 
 ## Too many splits
 
-The transaction has more splits than SpentIt will store. Combine some splits, then save.
+The transaction has more splits than iSpentIt will store. Combine some splits, then save.
 
 ## Transfer amount does not reconcile
 
-The two sides are not a payment and a deposit of the same size. SpentIt did not pick a side and did not drop the difference. The transfer was not saved.
+The two sides are not a payment and a deposit of the same size. iSpentIt did not pick a side and did not drop the difference. The transfer was not saved.
 
 ## Transfer amounts disagree; explicit resolution is required
 
-The two sides are not the same amount. SpentIt did not pick a side and did not drop the difference. Edit one side, or choose a category for the difference.
+The two sides are not the same amount. iSpentIt did not pick a side and did not drop the difference. Edit one side, or choose a category for the difference.
 
 ## Transfer-linked entries require transfer-aware editing; this command is unavailable
 
@@ -496,7 +496,7 @@ This transaction is one side of a transfer. Edit it from the transfer so the oth
 
 ## Unable to authenticate encrypted dataset
 
-SpentIt could not unlock the file. Retype the password. A damaged file can show the same message, so this does not prove the password is wrong. There is no password reset.
+iSpentIt could not unlock the file. Retype the password. A damaged file can show the same message, so this does not prove the password is wrong. There is no password reset.
 
 ## Unclosed search quote
 
@@ -504,31 +504,31 @@ A quotation mark in the search was never closed. Close it, or delete the quoted 
 
 ## Unexpected SQLCipher version
 
-This copy of SpentIt cannot read the file’s encryption. Open it with the SpentIt version that created it. The file was not changed.
+This copy of iSpentIt cannot read the file’s encryption. Open it with the iSpentIt version that created it. The file was not changed.
 
 ## Unknown or unresolved currency definition
 
-That currency is not one SpentIt can use. The amount was not saved, and nothing was converted.
+That currency is not one iSpentIt can use. The amount was not saved, and nothing was converted.
 
 ## Unknown period month
 
-The month name in the search is not one SpentIt recognizes. Use a full name such as january, or type the dates.
+The month name in the search is not one iSpentIt recognizes. Use a full name such as january, or type the dates.
 
 ## Unsupported account section structure; no import was saved. The original file is unchanged.
 
-The QIF file has an account section SpentIt cannot read. Nothing was imported, and your file was not changed. Export the accounts again.
+The QIF file has an account section iSpentIt cannot read. Nothing was imported, and your file was not changed. Export the accounts again.
 
 ## Unsupported account section structure; source file remains unchanged
 
-The QIF account section cannot be read. The statement file and your SpentIt file were left unchanged. Export the accounts again.
+The QIF account section cannot be read. The statement file and your iSpentIt file were left unchanged. Export the accounts again.
 
 ## Unsupported document schema; no migration was attempted
 
-This file was written by a different version of SpentIt. It was not converted. Open it with the version that wrote it.
+This file was written by a different version of iSpentIt. It was not converted. Open it with the version that wrote it.
 
 ## Unsupported OFX message set; no transactions were imported
 
-The statement is not a bank or credit-card statement SpentIt imports. Investment statements are left out. No transactions were imported. Export a bank or credit-card statement.
+The statement is not a bank or credit-card statement iSpentIt imports. Investment statements are left out. No transactions were imported. Export a bank or credit-card statement.
 
 ## Use whole-import Abort for this grouped source
 

@@ -1,7 +1,7 @@
-#include <spentit/rule_commands.hpp>
-#include <spentit/rule_preview.hpp>
+#include <ispentit/rule_commands.hpp>
+#include <ispentit/rule_preview.hpp>
 #include <iostream>
-using namespace spentit;
+using namespace ispentit;
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 int main(){try{
     require(app::quoted_field_pattern("")=="^$","empty whole field");

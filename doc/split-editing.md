@@ -22,8 +22,8 @@ The explicit sign choice belongs to the editing workflow.
 ## Example
 
 ```cpp
-#include <spentit/split_editor.hpp>
-using namespace spentit;
+#include <ispentit/split_editor.hpp>
+using namespace ispentit;
 
 const Currency cad("CAD"); // scale 2 from the pinned ISO catalog
 const auto original = Transaction::imported(

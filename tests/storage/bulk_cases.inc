@@ -5,7 +5,7 @@ app::BulkPreview bulk_setup(const fs::path& path,app::ChangeKind kind){
     return s.preview_bulk(bulk_request(kind));
 }
 void bulk_basics(){
-    Directory dir("spentit-bulk-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-bulk-XXXXXX");const auto path=dir.path/"doc";
     const auto preview=bulk_setup(path,app::ChangeKind::correct);
     {auto s=ImportStore::open(path,password);const auto source=s.evidence("batch");check(s.bulk_supported());check(preview.entries.size()==2 && preview.change.units()==0);
         auto receipt=s.apply_bulk("bulk",preview);check(receipt.entries.size()==2 && receipt.before==receipt.after);
@@ -25,7 +25,7 @@ void bulk_basics(){
     {auto s=ImportStore::open(dir.path/"backup",password);check(s.bulk_outcome("bulk")->entries.size()==2);s.verify();}
     {auto s=ImportStore::open(path,password);s.verify();check(s.committed_changes().empty());bool completed=false;try{s.apply_bulk("bulk",preview);}catch(const app::OperationAlreadyCompleted&){completed=true;}check(completed);auto conflict=preview;conflict.request.category="changed";rejects_text([&]{s.apply_bulk("bulk",conflict);},"different content");s.certify({});}
     no_leaks(dir.path);
-    Directory provenance("spentit-bulk-provenance-XXXXXX");
+    Directory provenance("ispentit-bulk-provenance-XXXXXX");
     {
         auto s=create(provenance.path/"doc");apply_category(s,"cat",make("bulk","Bulk"));
         save_rules(s,"rule",{rule_of("r","Synthetic rule",rules::Scope::transaction,rules::InputField::payee,".*",{"Rule payee",{},"bulk",false})},0);
@@ -45,14 +45,14 @@ void bulk_recover(const fs::path& path,const app::BulkPreview& preview,bool stri
     const auto result=s.apply_bulk("fault",preview);check(result.entries.size()==2);check(s.apply_bulk("fault",preview).after==result.after);s.verify();
 }
 void bulk_sweep(bool crash){fault_vfs::install();for(const auto kind:{app::ChangeKind::correct,app::ChangeKind::remove,app::ChangeKind::undo}){
-    Directory fixture("spentit-bulk-seed-XXXXXX");const auto seed=fixture.path/"doc";
+    Directory fixture("ispentit-bulk-seed-XXXXXX");const auto seed=fixture.path/"doc";
     const auto preview=bulk_setup(seed,kind);
-    int positions=0;{Directory dir("spentit-bulk-probe-XXXXXX");test_session::copy_fixture(seed,dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);s.apply_bulk("fault",preview);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("spentit-bulk-fault-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);
+    int positions=0;{Directory dir("ispentit-bulk-probe-XXXXXX");test_session::copy_fixture(seed,dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);s.apply_bulk("fault",preview);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
+    for (const int position : fault_vfs::sweep_positions(positions)){Directory dir("ispentit-bulk-fault-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);
         if(crash){const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_IOERR_WRITE,true,true);s.apply_bulk("fault",preview);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71);}
         else{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{s.apply_bulk("fault",preview);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}
         bulk_recover(path,preview,!crash);no_leaks(dir.path);
     }
-    if(crash)for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("spentit-bulk-boundary-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);s.observer([&](auto current){if(current==phase)_exit(72);});s.apply_bulk("fault",preview);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(path,password);check(s.bulk_outcome("fault").has_value()==(phase==ImportPhase::after_commit));}bulk_recover(path,preview,false);}
+    if(crash)for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("ispentit-bulk-boundary-XXXXXX");const auto path=dir.path/"doc";test_session::copy_fixture(seed,path);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);s.observer([&](auto current){if(current==phase)_exit(72);});s.apply_bulk("fault",preview);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(path,password);check(s.bulk_outcome("fault").has_value()==(phase==ImportPhase::after_commit));}bulk_recover(path,preview,false);}
     std::cout<<"bulk "<<static_cast<int>(kind)<<(crash?" crash ":" io ")<<positions<<" positions\n";
 }}

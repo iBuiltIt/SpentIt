@@ -1,4 +1,4 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <filesystem>
 #include <algorithm>
@@ -7,13 +7,13 @@
 #include <cstdlib>
 #include <unistd.h>
 #include <sys/wait.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 void check(bool v,const std::source_location at=std::source_location::current()){if(!v)throw std::runtime_error("Report storage assertion "+std::to_string(at.line()));}
 template<class F>void rejects(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}check(failed);}
 int main(){std::filesystem::path dir;try{
     fault_vfs::install();
-    auto name=(std::filesystem::temp_directory_path()/"spentit-reports-XXXXXX").string();auto p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");dir=std::filesystem::canonical(p);
+    auto name=(std::filesystem::temp_directory_path()/"ispentit-reports-XXXXXX").string();auto p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");dir=std::filesystem::canonical(p);
     const auto path=dir/"document";const Currency cad("CAD");constexpr auto password="synthetic-reports";
     reports::Catalog saved;
     {

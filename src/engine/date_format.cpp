@@ -1,8 +1,8 @@
-#include <spentit/date_format.hpp>
+#include <ispentit/date_format.hpp>
 #include <array>
 #include <chrono>
 #include <stdexcept>
-namespace spentit {
+namespace ispentit {
 namespace {
 struct Format {std::array<char,3> order;char separator=0;};
 Format parse_format(std::string_view value) {

@@ -16,7 +16,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace spentit::ui::pdf {
+namespace ispentit::ui::pdf {
 namespace {
 constexpr double margin=36;
 class CheckedDevice final : public QIODevice {
@@ -225,7 +225,7 @@ void write(QIODevice& device,const Document& d,const std::function<void()>& chec
     if(d.pages.isEmpty())throw std::runtime_error("Preview the report before saving it.");
     CheckedDevice checked(device);
     {
-    QPdfWriter writer(&checked);writer.setResolution(72);writer.setPageLayout(QPageLayout(QPageSize(d.paper,QPageSize::Point),QPageLayout::Portrait,QMarginsF(0,0,0,0),QPageLayout::Point));writer.setTitle(d.title);writer.setCreator("SpentIt");
+    QPdfWriter writer(&checked);writer.setResolution(72);writer.setPageLayout(QPageLayout(QPageSize(d.paper,QPageSize::Point),QPageLayout::Portrait,QMarginsF(0,0,0,0),QPageLayout::Point));writer.setTitle(d.title);writer.setCreator("iSpentIt");
     QPainter painter;if(!painter.begin(&writer))throw std::runtime_error("Could not start the PDF. Choose another destination and try again.");
     for(int i=0;i<d.pages.size();++i){if(checkpoint)checkpoint();if(i && !writer.newPage())throw std::runtime_error("Could not write a PDF page. Check available disk space and try again.");paint(painter,d,i);}
     if(!painter.end())throw std::runtime_error("Could not finish the PDF. Check available disk space and try again.");

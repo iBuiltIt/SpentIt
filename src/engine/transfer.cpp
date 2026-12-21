@@ -1,10 +1,10 @@
-#include <spentit/transfer.hpp>
+#include <ispentit/transfer.hpp>
 #include <algorithm>
 #include <set>
 #include <map>
 #include <utility>
 
-namespace spentit::transfers {
+namespace ispentit::transfers {
 namespace {
 [[noreturn]] void invalid() { throw TransferError(Error::invalid_relationship,"Invalid transfer relationship"); }
 void identity(std::string_view text);
@@ -636,4 +636,4 @@ Link correct_manual_draft_destination(const Link& before,std::string_view after_
     validate(link);
     return link;
 }
-} // namespace spentit::transfers
+} // namespace ispentit::transfers

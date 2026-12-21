@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace spentit::storage {
+namespace ispentit::storage {
 // Session locks are independent of SQLite's transaction locks. Files persist;
 // only kernel ownership ends at close/crash. Never unlink a lock to acquire it.
 class DocumentLock final {

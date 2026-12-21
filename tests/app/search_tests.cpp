@@ -1,9 +1,9 @@
-#include <spentit/import_view.hpp>
+#include <ispentit/import_view.hpp>
 #include <iostream>
 #include <source_location>
 #include <array>
-using namespace spentit;
-using namespace spentit::app;
+using namespace ispentit;
+using namespace ispentit::app;
 void check(bool value,const std::source_location& at=std::source_location::current()){if(!value)throw std::runtime_error("Search assertion at line "+std::to_string(at.line()));}
 template<class F>void rejects(F action){bool failed=false;try{action();}catch(const std::exception&){failed=true;}check(failed);}
 bool match(std::string_view query,std::string_view date,std::initializer_list<std::string_view> fields,bool source=false){LedgerSearch search(query,2026);return search.matches(date,fields,source);}

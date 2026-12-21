@@ -1,8 +1,8 @@
-#include <spentit/money.hpp>
+#include <ispentit/money.hpp>
 #include <limits>
 #include <numeric>
 
-namespace spentit {
+namespace ispentit {
 namespace {
 using U = std::uint64_t;
 constexpr U maximum = std::numeric_limits<U>::max();
@@ -117,4 +117,4 @@ Money Money::evaluate(std::string_view expression, Currency currency) {
         : static_cast<std::int64_t>(units);
     return Money(signed_units, std::move(currency));
 }
-} // namespace spentit
+} // namespace ispentit

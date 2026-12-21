@@ -1,6 +1,6 @@
-#include <spentit/category_catalog.hpp>
-#include <spentit/rule_regex.hpp>
-namespace spentit::app {
+#include <ispentit/category_catalog.hpp>
+#include <ispentit/rule_regex.hpp>
+namespace ispentit::app {
 bool account_name_matches(std::string_view name,std::string_view selected) {
     std::string pattern="\\A";
     for(char c:selected){if(std::string_view(R"(\.^$|()[]{}*+?)").find(c)!=std::string_view::npos)pattern+='\\';pattern+=c;}

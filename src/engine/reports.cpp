@@ -1,6 +1,6 @@
-#include <spentit/reports.hpp>
-#include <spentit/date_format.hpp>
-#include <spentit/qif.hpp>
+#include <ispentit/reports.hpp>
+#include <ispentit/date_format.hpp>
+#include <ispentit/qif.hpp>
 #include "exact_sum.hpp"
 #include <algorithm>
 #include <chrono>
@@ -8,7 +8,7 @@
 #include <map>
 #include <set>
 
-namespace spentit::reports {
+namespace ispentit::reports {
 namespace {
 using namespace std::chrono;
 year_month_day date(std::string_view s){

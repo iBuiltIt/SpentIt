@@ -7,7 +7,7 @@ ApplicationWindow {
     width: 1280; height: 840
     minimumWidth: 940; minimumHeight: 600
     visible: true
-    title: "SpentIt · Synthetic sheet prototype"
+    title: "iSpentIt · Synthetic sheet prototype"
     color: "#f6f7f9"
     property bool sidebarVisible: true
     property bool closingApproved: false
@@ -64,7 +64,7 @@ ApplicationWindow {
             ToolButton { text: "☰"; Accessible.name: "Toggle sidebar"; onClicked: window.sidebarVisible = !window.sidebarVisible }
             ToolButton { text: "‹"; Accessible.name: "Back"; enabled: sheet.canBack && !sheet.busy; onClicked: sheet.back() }
             ToolButton { text: "›"; Accessible.name: "Forward"; enabled: sheet.canForward && !sheet.busy; onClicked: sheet.forward() }
-            Label { text: "SpentIt"; font.pixelSize: 20; font.bold: true; color: "#126d65" }
+            Label { text: "iSpentIt"; font.pixelSize: 20; font.bold: true; color: "#126d65" }
             Label { text: "/  " + sheet.title; color: "#52636a"; Layout.fillWidth: true }
             ClearableSearchField {
                 onClearRequested: { clearSearch(); sheet.filter("") }

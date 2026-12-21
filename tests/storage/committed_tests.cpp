@@ -1,5 +1,5 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <algorithm>
 #include <chrono>
@@ -10,8 +10,8 @@
 #include <source_location>
 #include <sys/wait.h>
 
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs = std::filesystem;
 namespace {
 constexpr auto password = "synthetic-committed-password";
@@ -23,7 +23,7 @@ const std::string source = purchase + "D11/08/2026\nT50\nPIncome\nNother\n^\n";
 struct Directory {
     fs::path path;
     Directory() {
-        auto pattern=(fs::temp_directory_path()/"spentit-committed-XXXXXX").string();
+        auto pattern=(fs::temp_directory_path()/"ispentit-committed-XXXXXX").string();
         auto* value=mkdtemp(pattern.data());
         if(!value) throw std::runtime_error("Temporary directory failed");
         path=fs::canonical(value);

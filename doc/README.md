@@ -1,4 +1,4 @@
-# SpentIt contracts
+# iSpentIt contracts
 
 Start with [contributor instructions](../AGENTS.md), [project status](status.md),
 and the [source layout](project-layout.md). Read the contracts for the work at
@@ -14,7 +14,7 @@ hand, then check the implementation and tests.
 | Ledger and editing | [Ledger and navigation](ledger.md), [search and selection](search-ledger.md), [editing and amounts](ledger-editing.md), [manual transactions](manual-transactions.md), [accepted transaction revisions](committed-changes.md) |
 | Undo and history | [File-wide Undo and Redo](action-undo-design.md), [import Undo](import-undo.md), [session history](session-history-baseline.md), [Change history](action-undo-design.md#change-history) |
 | Categories and rules | [Categories and pickers](categories.md), [rules workspace and application](rules.md), [rule evaluator](rules-engine.md), [rule storage](durable-rules.md) |
-| Reporting and exchange | [Report totals and drill-down](reporting.md), [PDF export](report-pdf.md), [QIF export and SpentIt JSON exchange](file-exchange.md) |
+| Reporting and exchange | [Report totals and drill-down](reporting.md), [PDF export](report-pdf.md), [QIF export and iSpentIt JSON exchange](file-exchange.md) |
 | Help and UI | [Contextual Help](help.md), [user-facing language](user-facing-language.md), [operation progress](documents.md#operation-progress), [manual update backlog](manual-update-backlog.md), [status explanation source](status-message-help-draft.md) |
 | Diagnostics | [Agent use and attachment](agent-diagnostics-guide.md), [diagnostics contract](application-diagnostics.md), [QIF diagnostic](qif-diagnostics.md) |
-| Distribution | [Releasing SpentIt](releasing.md), [licensing](licensing.md), [platform packaging](../packaging/README.md), [update checks](updates.md) |
+| Distribution | [Releasing iSpentIt](releasing.md), [licensing](licensing.md), [platform packaging](../packaging/README.md), [update checks](updates.md) |

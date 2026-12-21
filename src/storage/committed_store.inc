@@ -35,7 +35,7 @@ bool same_draft(const imports::DraftRow& a,const imports::DraftRow& b) {
     for(std::size_t i=0;i<aa.size();++i)if(aa[i].category_binding!=bb[i].category_binding || aa[i].identity!=bb[i].identity || aa[i].source_ordinal!=bb[i].source_ordinal || aa[i].category_owner!=bb[i].category_owner || aa[i].memo_owner!=bb[i].memo_owner || aa[i].category_rule!=bb[i].category_rule || aa[i].memo_rule!=bb[i].memo_rule || aa[i].category!=bb[i].category || aa[i].memo!=bb[i].memo || aa[i].amount!=bb[i].amount)return false;
     return true;
 }
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
 void check_rule_transition(const imports::DraftRow& before,const imports::DraftRow& after,bool apply,bool replace_manual) {
     if(apply && (before.remainder_allocation!=after.remainder_allocation || before.manual_split_amounts!=after.manual_split_amounts))fail(SQLITE_CORRUPT,"Rule changed split amount editing mode");
     if(apply && replace_manual)fail(SQLITE_CORRUPT,"Rule application cannot replace manual fields");
@@ -193,7 +193,7 @@ app::ChangeReceipt ImportStore::apply_committed_change_with_catalog(std::string_
     session_snapshot::retry(impl_->db,operation,"committed",request_hash);
     {Statement owned(impl_->db,"SELECT 1 FROM ledger_operations l WHERE l.id=? AND NOT EXISTS(SELECT 1 FROM command_completions c WHERE c.id=l.id AND c.domain='committed')");owned.text(1,operation);if(owned.row())fail(SQLITE_CONSTRAINT,"Operation identity belongs to another command");}
     if(bulk_supported()){Statement member(impl_->db,"SELECT 1 FROM bulk_members WHERE entry_operation=?");member.text(1,operation);if(member.row())fail(SQLITE_CONSTRAINT,"Operation identity belongs to a bulk command");}
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     Statement member(impl_->db,"SELECT 1 FROM rule_reapplication_members WHERE entry_operation=?");member.text(1,operation);if(member.row())fail(SQLITE_CONSTRAINT,"Operation identity belongs to a rule reapply");
     if(request.kind==app::ChangeKind::undo){Statement target(impl_->db,"SELECT 1 FROM rule_reapplication_members WHERE entry_operation=?");target.text(1,request.undo_of);if(target.row())fail(SQLITE_CONSTRAINT,"Operation identity belongs to a rule reapply");}
 #endif
@@ -218,7 +218,7 @@ app::ChangeReceipt ImportStore::apply_committed_change_with_catalog(std::string_
         return *committed_change_outcome(operation);
     }
     std::optional<std::int64_t> restored_ruleset;
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     // A clearing correction has no provenance row, so Undo must name the snapshot it restores.
     if(rules_format(impl_->db) && request.kind==app::ChangeKind::undo){
         const auto& draft=preview.after_entry.draft;bool any=draft.payee_rule.has_value() || draft.memo_rule.has_value();
@@ -256,7 +256,7 @@ std::vector<app::CommittedHistoryItem> ImportStore::committed_history(const impo
 std::vector<app::CommittedChangeSummary> ImportStore::committed_changes(std::int64_t before,std::size_t limit) const {
     if(!committed_changes_supported())fail(SQLITE_SCHEMA,"Editing committed transactions is not supported by this dataset");
     if(before<0 || limit==0 || limit>100)fail(SQLITE_CONSTRAINT,"History page limit is invalid");
-    Statement rows(impl_->db,"SELECT o.id,o.kind,o.batch,o.ordinal,o.sequence,e.active,e.date,e.payee,e.total,h.revision FROM ledger_operations o JOIN entry_heads h ON h.batch=o.batch AND h.ordinal=o.ordinal JOIN entry_values e ON e.batch=h.batch AND e.ordinal=h.ordinal AND e.revision=h.revision WHERE o.batch IN(SELECT id FROM batches WHERE account_id=spentit_account()) AND o.kind!=0 AND o.id IN(SELECT id FROM session_history WHERE domain='ledger') AND (?=0 OR o.sequence<?) ORDER BY o.sequence DESC LIMIT ?");rows.integer(1,before);rows.integer(2,before);rows.integer(3,integer(limit));std::vector<app::CommittedChangeSummary> result;
+    Statement rows(impl_->db,"SELECT o.id,o.kind,o.batch,o.ordinal,o.sequence,e.active,e.date,e.payee,e.total,h.revision FROM ledger_operations o JOIN entry_heads h ON h.batch=o.batch AND h.ordinal=o.ordinal JOIN entry_values e ON e.batch=h.batch AND e.ordinal=h.ordinal AND e.revision=h.revision WHERE o.batch IN(SELECT id FROM batches WHERE account_id=ispentit_account()) AND o.kind!=0 AND o.id IN(SELECT id FROM session_history WHERE domain='ledger') AND (?=0 OR o.sequence<?) ORDER BY o.sequence DESC LIMIT ?");rows.integer(1,before);rows.integer(2,before);rows.integer(3,integer(limit));std::vector<app::CommittedChangeSummary> result;
     while(rows.row())result.push_back({rows.bytes(0),static_cast<app::ChangeKind>(rows.integer(1)),{rows.bytes(2),static_cast<std::size_t>(rows.integer(3))},rows.integer(4),rows.integer(5)!=0,rows.bytes(6),rows.bytes(7),Money(rows.integer(8),entry_currency(impl_->db,rows.bytes(2),rows.integer(3),rows.integer(9)))});
     return result;
 }
@@ -430,7 +430,7 @@ AND (a.operation=?3 OR EXISTS(
             const auto& before=receipt->before_entry;const auto& after=receipt->after_entry;
             const Money zero(0,currency);const auto delta=(after.active?after.draft.transaction.effective_total():zero)-(before.active?before.draft.transaction.effective_total():zero);if(delta!=receipt->change)fail(SQLITE_CORRUPT);
             if(kind==app::ChangeKind::correct){if(!before.active || !after.active || !receipt->undo_of.empty())fail(SQLITE_CORRUPT);
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
                 if(rules_format(impl_->db)){
                     bool reapply=false,replace_manual=false;
                     Statement member(impl_->db,"SELECT g.replace_manual,g.undo_of IS NULL FROM rule_reapplication_members m JOIN rule_reapplications g ON g.id=m.operation WHERE m.entry_operation=?");

@@ -1,17 +1,17 @@
-# SpentIt — Where did my money go?
+# iSpentIt — Where did my money go?
 
-SpentIt is a local, single-user desktop application for understanding spending
+iSpentIt is a local, single-user desktop application for understanding spending
 through reliable imports, reviewable categorization, and explainable reports.
 Data safety, security, and correctness take priority over speed of development.
 Losing or silently misrepresenting financial data loses the user's trust.
 
 The application is in use and improved piecemeal. Discuss each new change and
 wait for an explicit **Go** before implementation. Launch the local
-rules-enabled Release build with `./build/SpentIt`. See the README and
+rules-enabled Release build with `./build/iSpentIt`. See the README and
 [building](doc/building.md).
 
 **Releases.** When the owner requests a release or hotfix, start with
-[Releasing SpentIt](doc/releasing.md). Follow the documented release process,
+[Releasing iSpentIt](doc/releasing.md). Follow the documented release process,
 including platform coordination, signing, notarization, checksum verification
 and publication approval.
 
@@ -53,7 +53,7 @@ are refused without changing the file. The rules-off build still writes
 version 69 and is outside the release upgrade path. See
 [release schema](doc/release-schema.md).
 
-The independent SpentIt exchange file is JSON version 1. It is not the database
+The independent iSpentIt exchange file is JSON version 1. It is not the database
 format. See [file exchange](doc/file-exchange.md).
 
 ## Non-negotiable data invariants
@@ -181,8 +181,8 @@ These are the current rules. The linked documents are the full contracts.
 
 ## Licensing
 
-SpentIt is released under the Unlicense. See [LICENSE](LICENSE). That
-dedication applies to SpentIt. Third-party libraries and the currency reference
+iSpentIt is released under the Unlicense. See [LICENSE](LICENSE). That
+dedication applies to iSpentIt. Third-party libraries and the currency reference
 files keep their own terms. Do not relicense those components, and do not
 replace the Unlicense without an explicit decision. See
 [licensing requirements](doc/licensing.md).

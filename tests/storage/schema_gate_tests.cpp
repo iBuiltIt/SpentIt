@@ -1,4 +1,4 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <filesystem>
 #include <string>
 #include <fstream>
@@ -7,14 +7,14 @@
 #include <source_location>
 #include <sqlite3.h>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto password="synthetic-schema-gate-password";
 struct Directory {
     fs::path path;
-    Directory(){auto name=(fs::temp_directory_path()/"spentit-schema-gate-XXXXXX").string();auto* p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
+    Directory(){auto name=(fs::temp_directory_path()/"ispentit-schema-gate-XXXXXX").string();auto* p=mkdtemp(name.data());if(!p)throw std::runtime_error("Temporary directory failed");path=fs::canonical(p);}
     ~Directory(){std::error_code error;fs::remove_all(path,error);}
 };
 void check(bool value,const std::source_location& loc=std::source_location::current()){if(!value)throw std::runtime_error("Schema gate assertion failed at line "+std::to_string(loc.line()));}
@@ -33,7 +33,7 @@ void gate(){
     check(query(path,"PRAGMA user_version")=="69");
     for(const char* version:{"1","2"}) {
         sqlite3* db=nullptr;check(sqlite3_open(path.c_str(),&db)==SQLITE_OK);check(sqlite3_key(db,password,static_cast<int>(std::string_view(password).size()))==SQLITE_OK);check(sqlite3_exec(db,(std::string("PRAGMA user_version=")+version).c_str(),nullptr,nullptr,nullptr)==SQLITE_OK);check(sqlite3_close(db)==SQLITE_OK);
-        const auto before=bytes(path);rejects_text([&]{ImportStore::open(path,password);},"This dataset format is not supported by this version of SpentIt; the file has not been changed");check(bytes(path)==before);check(query(path,"PRAGMA user_version")==version);
+        const auto before=bytes(path);rejects_text([&]{ImportStore::open(path,password);},"This dataset format is not supported by this version of iSpentIt; the file has not been changed");check(bytes(path)==before);check(query(path,"PRAGMA user_version")==version);
     }
 }
 }

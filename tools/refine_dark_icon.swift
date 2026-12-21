@@ -73,7 +73,7 @@ func imageFromTopLeft(_ pixels: [UInt8], _ w: Int, _ h: Int) -> CGImage {
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().path
 let assets = root + "/assets/images"
-let source = read(assets + "/candidates/SpentIt_dark_source.png")
+let source = read(assets + "/candidates/iSpentIt_dark_source.png")
 precondition(source.width == 1024 && source.height == 1024)
 let (w, h, original) = topLeftBytes(source)
 // Opaque silhouette of the retained artwork: flush with the top and sides,
@@ -151,6 +151,6 @@ for size in [16, 32, 64, 128, 256, 512, 1024] {
     let output = context(size)
     output.interpolationQuality = .high
     output.draw(master, in: CGRect(x: 0, y: 0, width: size, height: size))
-    save(output.makeImage()!, assets + "/SpentIt_dark_\(size).png")
+    save(output.makeImage()!, assets + "/iSpentIt_dark_\(size).png")
 }
 print("Generated seven dark PNGs with the white corner rim removed.")

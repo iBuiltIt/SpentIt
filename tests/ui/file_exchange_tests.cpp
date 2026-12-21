@@ -1,7 +1,7 @@
 #include "file_exchange_codec.hpp"
 #include "import_model.hpp"
-#include <spentit/import_store.hpp>
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/import_store.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #ifndef _WIN32
 #include "../storage/fault_vfs.hpp"
 #include <sys/wait.h>
@@ -20,9 +20,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <climits>
-using namespace spentit;
-using namespace spentit::storage;
-namespace ex=spentit::ui::exchange;
+using namespace ispentit;
+using namespace ispentit::storage;
+namespace ex=ispentit::ui::exchange;
 class FileExchangeTests:public QObject {
     Q_OBJECT
     QTemporaryDir settings;
@@ -42,7 +42,7 @@ private slots:
 #ifndef _WIN32
         fault_vfs::install();
 #endif
-        QCoreApplication::setOrganizationName("SpentItExchangeTests");QCoreApplication::setApplicationName("Exchange");QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());}
+        QCoreApplication::setOrganizationName("iSpentItExchangeTests");QCoreApplication::setApplicationName("Exchange");QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());}
     void roundTrip(){
         QTemporaryDir dir;const Currency cad("CAD");auto source=ImportStore::create(dir.filePath("source").toStdString(),"test","Checking",cad,"2026-01-01");definitions(source);
         auto catalog=source.report_catalog();
@@ -51,6 +51,10 @@ private slots:
         periods.push_back({"prior_calendar_year"});
         source.save_reports(catalog);
         const auto bytes=ex::encode(source,source.rules_supported(),true,true);const auto doc=ex::decode(bytes);
+        QCOMPARE(doc.value("format").toString(),QString("iSpentIt"));
+        auto previous=doc;
+        previous["format"]="SpentIt";
+        QCOMPARE(ex::decode(QJsonDocument(previous).toJson()),previous);
         auto dest=ImportStore::create(dir.filePath("dest").toStdString(),"test","Checking",cad,"2026-01-01");dest.create_manual("manual",manual("2026-02-01","New",100));
         const auto head=dest.action_token().head;const auto token=dest.action_token();auto input=choose(source.rules_supported());const auto request=ex::plan(dest,doc,input,token);app::OperationContext context;
         dest.import_definitions("exchange",request,context);QVERIFY(dest.definition_import_completed("exchange",request));
@@ -207,16 +211,16 @@ private slots:
         QVERIFY(!app::export_qif(archived,{{1,"2026-01-01","2026-01-01"}},true,true,context).empty());QVERIFY(!archived.account_selected());
     }
     void menuAndDialogs(){
-        QSettings().clear();QTemporaryDir dir;ImportModel model(document_gateway());QQmlApplicationEngine engine;QSignalSpy warnings(&engine,&QQmlEngine::warnings);engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().empty());auto* root=engine.rootObjects().front();
+        QSettings().clear();QTemporaryDir dir;ImportModel model(document_gateway());QQmlApplicationEngine engine;QSignalSpy warnings(&engine,&QQmlEngine::warnings);engine.rootContext()->setContextProperty("workflow",&model);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().empty());auto* root=engine.rootObjects().front();
         auto find=[&](const char* name)->QObject*{if(auto* item=root->findChild<QObject*>(name))return item;auto* window=qobject_cast<QQuickWindow*>(root);return window?visual(window->contentItem(),QString::fromLatin1(name)):nullptr;};
         auto* theme=find("applicationTheme");QVERIFY(theme);
-        for(const auto* name:{"fileQifExport","fileSpentItExport","fileSpentItImport"}){
+        for(const auto* name:{"fileQifExport","fileISpentItExport","fileISpentItImport"}){
             QVERIFY(find(name));QVERIFY(!find(name)->property("enabled").toBool());
             auto* text=find(name)->property("contentItem").value<QObject*>();QVERIFY(text);
             QCOMPARE(text->property("color"),theme->property("disabled"));
         }
         run(model,"create",{{"path",dir.filePath("document")},{"protected",false},{"name","Checking"},{"currency","CAD"}});
-        for(const auto* name:{"fileQifExport","fileSpentItExport","fileSpentItImport"}){
+        for(const auto* name:{"fileQifExport","fileISpentItExport","fileISpentItImport"}){
             QVERIFY(find(name)->property("enabled").toBool());
             auto* text=find(name)->property("contentItem").value<QObject*>();QVERIFY(text);
             QCOMPARE(text->property("color"),theme->property("text"));
@@ -228,7 +232,7 @@ private slots:
         QTRY_VERIFY(find("qifAccount_0"));QTRY_VERIFY(find("qifAccount_1"));
         for(const auto* name:{"qifAccount_0","qifAccount_1"}){QVERIFY(find(name)->property("checked").toBool());find(name)->setProperty("checked",false);QVERIFY(QMetaObject::invokeMethod(find(name),"clicked"));}
         QVERIFY(!find("qifExportSave")->property("enabled").toBool());
-        for(const auto* name:{"qifAccount_0","qifAccount_1"}){find(name)->setProperty("checked",true);QVERIFY(QMetaObject::invokeMethod(find(name),"clicked"));}QTRY_VERIFY(find("qifExportSave")->property("enabled").toBool());QTest::qWait(100);if(auto* window=qobject_cast<QQuickWindow*>(root))window->grabWindow().save("/tmp/spentit-qif-export.png");
+        for(const auto* name:{"qifAccount_0","qifAccount_1"}){find(name)->setProperty("checked",true);QVERIFY(QMetaObject::invokeMethod(find(name),"clicked"));}QTRY_VERIFY(find("qifExportSave")->property("enabled").toBool());QTest::qWait(100);if(auto* window=qobject_cast<QQuickWindow*>(root))window->grabWindow().save("/tmp/ispentit-qif-export.png");
         auto* picker=find("exchangeSaveDialog");QVERIFY(picker);QCOMPARE(picker->property("fileMode").toInt(),2);
         // Exercise the typed filename control deterministically on every platform.
         picker->setProperty("options",8); // QFileDialogOptions::DontUseNativeDialog
@@ -259,20 +263,20 @@ private slots:
         // A rejected destination stays visible beside the export controls.
         QVERIFY(QMetaObject::invokeMethod(find("fileQifExport"),"triggered"));QTRY_VERIFY(!model.busy());QTRY_VERIFY(find("qifExportDialog")->property("visible").toBool());
         QVERIFY(QMetaObject::invokeMethod(find("qifExportSave"),"clicked"));QTRY_VERIFY(picker->property("visible").toBool());QVERIFY(selectDestination("wrong.txt"));QTRY_VERIFY(!model.busy());QVERIFY(!model.error().isEmpty());QVERIFY(find("qifExportFeedback")->property("visible").toBool());QVERIFY(find("qifExportSave")->property("enabled").toBool());QVERIFY(!QFileInfo::exists(dir.filePath("wrong.txt")));QMetaObject::invokeMethod(find("qifExportDialog"),"close");
-        QVERIFY(QMetaObject::invokeMethod(find("fileSpentItExport"),"triggered"));QTRY_VERIFY(find("definitionExportDialog")->property("visible").toBool());QVERIFY(find("definitionExportSave")->property("enabled").toBool());
+        QVERIFY(QMetaObject::invokeMethod(find("fileISpentItExport"),"triggered"));QTRY_VERIFY(find("definitionExportDialog")->property("visible").toBool());QVERIFY(find("definitionExportSave")->property("enabled").toBool());
         for(const auto* name:{"exportRules","exportReports","exportCategories"})QVERIFY(find(name)->property("checked").toBool());
         for(const auto* name:{"exportRules","exportReports","exportCategories"})find(name)->setProperty("checked",false);QVERIFY(!find("definitionExportSave")->property("enabled").toBool());QMetaObject::invokeMethod(find("definitionExportDialog"),"close");
-        QVERIFY(QMetaObject::invokeMethod(find("fileSpentItExport"),"triggered"));QTRY_VERIFY(find("definitionExportDialog")->property("visible").toBool());
+        QVERIFY(QMetaObject::invokeMethod(find("fileISpentItExport"),"triggered"));QTRY_VERIFY(find("definitionExportDialog")->property("visible").toBool());
         for(const auto* name:{"exportRules","exportReports","exportCategories"})QVERIFY(find(name)->property("checked").toBool());
-        QVERIFY(QMetaObject::invokeMethod(find("definitionExportSave"),"clicked"));QTRY_VERIFY(picker->property("visible").toBool());QVERIFY(selectDestination("via-picker"));QVERIFY(model.busy());QVERIFY(find("definitionExportFeedback")->property("visible").toBool());QTRY_VERIFY(!model.busy());QVERIFY2(model.error().isEmpty(),qPrintable(model.error()));QVERIFY(QFileInfo::exists(dir.filePath("via-picker.spentit.json")));QMetaObject::invokeMethod(find("exchangeResultDialog"),"close");
-        run(model,"exchange_export",{{"path",dir.filePath("empty.spentit.json")},{"categories",true}});QMetaObject::invokeMethod(find("exchangeResultDialog"),"close");run(model,"exchange_read",{{"path",dir.filePath("empty.spentit.json")}});QTRY_VERIFY(find("definitionImportDialog")->property("visible").toBool());QVERIFY(!find("definitionImportSave")->property("enabled").toBool());
+        QVERIFY(QMetaObject::invokeMethod(find("definitionExportSave"),"clicked"));QTRY_VERIFY(picker->property("visible").toBool());QVERIFY(selectDestination("via-picker"));QVERIFY(model.busy());QVERIFY(find("definitionExportFeedback")->property("visible").toBool());QTRY_VERIFY(!model.busy());QVERIFY2(model.error().isEmpty(),qPrintable(model.error()));QVERIFY(QFileInfo::exists(dir.filePath("via-picker.ispentit.json")));QMetaObject::invokeMethod(find("exchangeResultDialog"),"close");
+        run(model,"exchange_export",{{"path",dir.filePath("empty.ispentit.json")},{"categories",true}});QMetaObject::invokeMethod(find("exchangeResultDialog"),"close");run(model,"exchange_read",{{"path",dir.filePath("empty.ispentit.json")}});QTRY_VERIFY(find("definitionImportDialog")->property("visible").toBool());QVERIFY(!find("definitionImportSave")->property("enabled").toBool());
         QMetaObject::invokeMethod(find("definitionImportDialog"),"close");
-        {auto source=ImportStore::create(dir.filePath("source").toStdString(),"test","Checking",Currency("CAD"),"2026-01-01");definitions(source);QFile file(dir.filePath("definitions.spentit.json"));QVERIFY(file.open(QIODevice::WriteOnly));file.write(ex::encode(source,source.rules_supported(),true,true));}
-        run(model,"exchange_read",{{"path",dir.filePath("definitions.spentit.json")}});QTRY_VERIFY(find("definitionImportDialog")->property("visible").toBool());QVERIFY(find("definitionImportSave")->property("enabled").toBool());
-        QTest::qWait(150);if(auto* window=qobject_cast<QQuickWindow*>(root))window->grabWindow().save("/tmp/spentit-definition-import.png");
+        {auto source=ImportStore::create(dir.filePath("source").toStdString(),"test","Checking",Currency("CAD"),"2026-01-01");definitions(source);QFile file(dir.filePath("definitions.ispentit.json"));QVERIFY(file.open(QIODevice::WriteOnly));file.write(ex::encode(source,source.rules_supported(),true,true));}
+        run(model,"exchange_read",{{"path",dir.filePath("definitions.ispentit.json")}});QTRY_VERIFY(find("definitionImportDialog")->property("visible").toBool());QVERIFY(find("definitionImportSave")->property("enabled").toBool());
+        QTest::qWait(150);if(auto* window=qobject_cast<QQuickWindow*>(root))window->grabWindow().save("/tmp/ispentit-definition-import.png");
         QVERIFY(QMetaObject::invokeMethod(find("definitionImportSave"),"clicked"));QTRY_VERIFY(!model.busy());QVERIFY2(model.error().isEmpty(),qPrintable(model.error()));QVERIFY(!find("definitionImportDialog")->property("visible").toBool());QMetaObject::invokeMethod(find("exchangeResultDialog"),"close");
         QCOMPARE(model.state().value("reports").toList().size(),1);run(model,"close");QCOMPARE(warnings.size(),0);
     }
 };
-int main(int argc,char** argv){applySpentItControlsStyle();QGuiApplication app(argc,argv);FileExchangeTests tests;return QTest::qExec(&tests,argc,argv);}
+int main(int argc,char** argv){applyISpentItControlsStyle();QGuiApplication app(argc,argv);FileExchangeTests tests;return QTest::qExec(&tests,argc,argv);}
 #include "file_exchange_tests.moc"

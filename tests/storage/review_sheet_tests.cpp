@@ -1,6 +1,6 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
-#include <spentit/diagnostics.hpp>
+#include <ispentit/import_store.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <filesystem>
 #include <iostream>
 #include <unistd.h>
@@ -9,10 +9,10 @@
 #include <fstream>
 #include <chrono>
 #include <set>
-using namespace spentit;
-using namespace spentit::app;
-using spentit::storage::ImportStore;
-void check(bool value,const char* why){if(std::getenv("SPENTIT_TEST_TRACE"))std::cerr<<why<<"\n";if(!value)throw std::runtime_error(why);}
+using namespace ispentit;
+using namespace ispentit::app;
+using ispentit::storage::ImportStore;
+void check(bool value,const char* why){if(std::getenv("ISPENTIT_TEST_TRACE"))std::cerr<<why<<"\n";if(!value)throw std::runtime_error(why);}
 std::string source(std::string payee,std::string amount="-10.00",std::string memo="") {return "!Type:Bank\nD01/01/2026\nT"+amount+"\nP"+payee+"\nM"+memo+"\n^\n";}
 void answer(ImportStore& store,std::string op,ReviewAction action,std::vector<imports::Occurrence> selected={},std::optional<imports::Occurrence> keep={}){
     const auto sheet=store.review_sheet();const auto kind=action==ReviewAction::merge || action==ReviewAction::separate?ReviewKind::same:ReviewKind::link;
@@ -313,11 +313,11 @@ void fault_tests(const std::filesystem::path& dir,int first_mode=0,int end=8) {
             check(fired,"Planned write/sync fault reached");
         }
         check(positions>0,"Fault sweep reached writes");std::cout<<"Review fault mode "<<mode<<": "<<positions<<" positions\n";
-        for(const auto phase:{spentit::storage::ImportPhase::before_commit,spentit::storage::ImportPhase::after_commit}){
+        for(const auto phase:{ispentit::storage::ImportPhase::before_commit,ispentit::storage::ImportPhase::after_commit}){
             const auto trial=dir/"crash";std::filesystem::copy_file(base,trial,std::filesystem::copy_options::overwrite_existing);
             const auto child=fork();check(child>=0,"fork");if(child==0){try{auto s=ImportStore::open(trial,"test");s.observer([&](auto p){if(p==phase)_exit(71);});apply(s);_exit(72);}catch(...){_exit(73);}}
             int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==71,"Crash boundary reached");
-            auto s=ImportStore::open(trial,"test");check(s.review_outcome("operation").has_value()==(phase==spentit::storage::ImportPhase::after_commit),"Durable boundary");if(mode>=6){const bool merged=mode==6?(phase==spentit::storage::ImportPhase::after_commit):(phase==spentit::storage::ImportPhase::before_commit);check(s.balance().units()==(merged?-3000:-7000),"Interrupted batch exact balance");}if(!s.review_outcome("operation"))apply(s);s.verify();
+            auto s=ImportStore::open(trial,"test");check(s.review_outcome("operation").has_value()==(phase==ispentit::storage::ImportPhase::after_commit),"Durable boundary");if(mode>=6){const bool merged=mode==6?(phase==ispentit::storage::ImportPhase::after_commit):(phase==ispentit::storage::ImportPhase::before_commit);check(s.balance().units()==(merged?-3000:-7000),"Interrupted batch exact balance");}if(!s.review_outcome("operation"))apply(s);s.verify();
         }
     }
 }
@@ -2392,7 +2392,7 @@ void rejected_merge_faults(const std::filesystem::path& dir) {
 }
 
 int main(int argc,char** argv){
-    char folder[]="/tmp/spentit-review-sheet-XXXXXX";const auto dir=mkdtemp(folder);if(!dir)return 2;const auto path=std::filesystem::canonical(dir)/"data";
+    char folder[]="/tmp/ispentit-review-sheet-XXXXXX";const auto dir=mkdtemp(folder);if(!dir)return 2;const auto path=std::filesystem::canonical(dir)/"data";
     try{
         if(argc>1 && std::string(argv[1])=="follow"){follow_link_tests(std::filesystem::canonical(dir));std::filesystem::remove_all(dir);return 0;}
         if(argc>1 && std::string(argv[1])=="decision_faults"){decision_batch_faults(std::filesystem::canonical(dir));std::filesystem::remove_all(dir);return 0;}
@@ -2456,7 +2456,7 @@ int main(int argc,char** argv){
             }
             store.ingest("invalid",source("Invalid","bad"),qif::DateOrder::dmy);const auto sheet=store.review_sheet();outstanding=sheet.questions.size();check(outstanding==53,"52 comparisons and one failed record");
             store.select_account(1);check(store.review_sheet().questions.size()==outstanding,"Count independent of account");(void)store.row({"b1",0});check(store.review_sheet().questions.size()==outstanding,"Inspection preserves count");
-            try{store.accept_all("blocked");check(false,"Commit must require decisions");}catch(const spentit::storage::ImportError&){}check(store.review_sheet().questions.size()==outstanding,"Commit preserves count");store.verify();
+            try{store.accept_all("blocked");check(false,"Commit must require decisions");}catch(const ispentit::storage::ImportError&){}check(store.review_sheet().questions.size()==outstanding,"Commit preserves count");store.verify();
         }
         {auto store=ImportStore::open(many,"test");check(store.review_sheet().questions.size()==outstanding,"Reopen preserves count");}
         const auto groups=std::filesystem::canonical(dir)/"groups";

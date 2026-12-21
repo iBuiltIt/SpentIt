@@ -223,7 +223,7 @@ ApplicationWindow {
         }
     }
     width: 1440; height: 850; minimumWidth:720; minimumHeight:560; visible: false
-    title: s.active ? "SpentIt — "+s.displayPath : "SpentIt"
+    title: s.active ? "iSpentIt — "+s.displayPath : "iSpentIt"
 
     property var diagnosticModalStack: []
     function diagnosticModalChanged(code,opened) {
@@ -330,8 +330,8 @@ ApplicationWindow {
             title: "File"
             LedgerMenuItem {objectName:"fileReportPdf";text:"Save report as PDF…";enabled:reportsWorkspace.canSavePdf;onTriggered:reportsWorkspace.savePdf()}
             LedgerMenuItem {objectName:"fileQifExport";text:"QIF Export…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){workflow.command("exchange_qif_prepare")})}
-            LedgerMenuItem {objectName:"fileSpentItExport";text:"SpentIt Export…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){definitionExportDialog.open()})}
-            LedgerMenuItem {objectName:"fileSpentItImport";text:"SpentIt Import…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){exchangeOpenDialog.open()})}
+            LedgerMenuItem {objectName:"fileISpentItExport";text:"iSpentIt Export…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){definitionExportDialog.open()})}
+            LedgerMenuItem {objectName:"fileISpentItImport";text:"iSpentIt Import…";enabled:window.fileExchangeEnabled;onTriggered:guard(function(){exchangeOpenDialog.open()})}
             MenuSeparator {}
             LedgerMenuItem {objectName:"fileSettings";action:settingsAction}
             LedgerMenuItem {
@@ -375,8 +375,8 @@ ApplicationWindow {
                 helpMenuTracking = false
                 helpMenuReturnItem = null
             })
-            LedgerMenuItem { objectName: "openAbout"; text: "About SpentIt"; enabled: !rulesLeaving && !reportsWorkspace.leaving; onTriggered: window.openAbout() }
-            LedgerMenuItem { objectName: "openHelp"; text: "SpentIt Help"; onTriggered: openHelp() }
+            LedgerMenuItem { objectName: "openAbout"; text: "About iSpentIt"; enabled: !rulesLeaving && !reportsWorkspace.leaving; onTriggered: window.openAbout() }
+            LedgerMenuItem { objectName: "openHelp"; text: "iSpentIt Help"; onTriggered: openHelp() }
             LedgerMenuItem { objectName: "openScreenHelp"; text: "Help for this screen"; onTriggered: openContextHelp(screenHelpTarget()) }
         }
     }
@@ -1500,7 +1500,7 @@ ApplicationWindow {
         if (helpWindowInstance) { presentHelp(); return }
         if (helpOpening) return
         helpOpening = true
-        const component = Qt.createComponent("qrc:/spentit/HelpWindow.qml")
+        const component = Qt.createComponent("qrc:/ispentit/HelpWindow.qml")
         if (component.status !== Component.Ready) {
             helpOpening = false
             helpLoadError = "Help could not be opened."
@@ -2783,7 +2783,7 @@ ApplicationWindow {
     ListModel {id:splitModel}
     ListModel {id:ruleModel}
     FileDialog {
-        id:openDialog;objectName:"openDatasetDialog";title:"Open SpentIt file";currentFolder:workflow.documentsFolder
+        id:openDialog;objectName:"openDatasetDialog";title:"Open iSpentIt file";currentFolder:workflow.documentsFolder
         onAccepted: {
             probeTimer.stop()
             settingUp=false
@@ -2792,7 +2792,7 @@ ApplicationWindow {
             workflow.command("open",{path:location.text,promptForPassword:true})
         }
     }
-    FileDialog { id:createDialog; fileMode:FileDialog.SaveFile; title:"New SpentIt dataset";currentFolder:workflow.documentsFolder;selectedFile:workflow.suggestedFile;defaultSuffix:"spentit";options:FileDialog.DontConfirmOverwrite
+    FileDialog { id:createDialog; fileMode:FileDialog.SaveFile; title:"New iSpentIt dataset";currentFolder:workflow.documentsFolder;selectedFile:workflow.suggestedFile;defaultSuffix:"ispentit";options:FileDialog.DontConfirmOverwrite
         onAccepted:location.text=workflow.datasetFilename(workflow.localPath(selectedFile))
     }
     component ActivitySpinner: BusyIndicator {
@@ -2825,7 +2825,7 @@ ApplicationWindow {
     }
     Dialog {
         id:shutdownProgress;objectName:"shutdownProgressDialog"
-        title:"Closing SpentIt…"
+        title:"Closing iSpentIt…"
         modal:true;focus:true;closePolicy:Popup.NoAutoClose;anchors.centerIn:parent
         visible:closingRequested
         width:Math.min(window.width-48,380)
@@ -3025,7 +3025,7 @@ ApplicationWindow {
         if(paths.length>1){
             let statement=false, documents=true
             for(const path of paths){const kind=workflow.launchFileKind(path);if(kind==="statement")statement=true;if(kind!=="document")documents=false}
-            if(!statement && documents)workflow.setStatementNotice("Open one SpentIt file at a time.")
+            if(!statement && documents)workflow.setStatementNotice("Open one iSpentIt file at a time.")
             else workflow.refuseStatement("several")
             return
         }
@@ -3073,8 +3073,8 @@ ApplicationWindow {
     }
     function chooseExport(kind,args) {
         exchangeFailure="";exchangeSaveKind=kind;exchangeSaveArgs=args
-        exchangeSaveDialog.nameFilters=kind==="qif"?["QIF files (*.qif)"]:["SpentIt exports (*.spentit.json)"]
-        exchangeSaveDialog.defaultSuffix=kind==="qif"?"qif":"spentit.json"
+        exchangeSaveDialog.nameFilters=kind==="qif"?["QIF files (*.qif)"]:["iSpentIt exports (*.ispentit.json)"]
+        exchangeSaveDialog.defaultSuffix=kind==="qif"?"qif":"ispentit.json"
         exchangeSaveDialog.open()
     }
     FileDialog {
@@ -3082,8 +3082,8 @@ ApplicationWindow {
         onAccepted:{let args=Object.assign({},exchangeSaveArgs);args.path=workflow.localPath(selectedFile);workflow.command(exchangeSaveKind==="qif"?"exchange_qif_export":"exchange_export",args)}
     }
     FileDialog {
-        id:exchangeOpenDialog;objectName:"exchangeOpenDialog";fileMode:FileDialog.OpenFile;title:"Open SpentIt export"
-        nameFilters:["SpentIt exports (*.spentit.json)","JSON files (*.json)"]
+        id:exchangeOpenDialog;objectName:"exchangeOpenDialog";fileMode:FileDialog.OpenFile;title:"Open iSpentIt export"
+        nameFilters:["iSpentIt exports (*.ispentit.json *.spentit.json)","JSON files (*.json)"]
         onAccepted:workflow.command("exchange_read",{path:workflow.localPath(selectedFile)})
     }
     component ExchangeFeedback: RowLayout {
@@ -3140,7 +3140,7 @@ ApplicationWindow {
         }
     }
     Dialog {
-        id:definitionExportDialog;closePolicy:workflow.busy?Popup.NoAutoClose:Popup.CloseOnEscape;objectName:"definitionExportDialog";title:"SpentIt Export";modal:true;anchors.centerIn:parent;width:Math.min(window.width-48,480)
+        id:definitionExportDialog;closePolicy:workflow.busy?Popup.NoAutoClose:Popup.CloseOnEscape;objectName:"definitionExportDialog";title:"iSpentIt Export";modal:true;anchors.centerIn:parent;width:Math.min(window.width-48,480)
         onOpened:{exchangeFailure="";exportRules.checked=true;exportReports.checked=true;exportCategories.checked=true}
         ColumnLayout {
             anchors.fill:parent
@@ -3184,7 +3184,7 @@ ApplicationWindow {
         }
     }
     Dialog {
-        id:definitionImportDialog;closePolicy:workflow.busy?Popup.NoAutoClose:Popup.CloseOnEscape;objectName:"definitionImportDialog";title:"SpentIt Import";modal:true;anchors.centerIn:parent
+        id:definitionImportDialog;closePolicy:workflow.busy?Popup.NoAutoClose:Popup.CloseOnEscape;objectName:"definitionImportDialog";title:"iSpentIt Import";modal:true;anchors.centerIn:parent
         width:Math.min(window.width-48,760);height:Math.min(window.height-80,740)
         ColumnLayout {
             anchors.fill:parent
@@ -3307,7 +3307,7 @@ ApplicationWindow {
         }
     }
     HelpDialog {
-        helpTarget: "help:review-duplicates-transfers#if-spentit-created-the-other-side"
+        helpTarget: "help:review-duplicates-transfers#if-ispentit-created-the-other-side"
         id:mergePreview;objectName:"mergePreview";modal:true;anchors.centerIn:parent
         width:Math.min(window.width-48,720)
         title:"Link transactions"
@@ -3316,7 +3316,7 @@ ApplicationWindow {
             anchors.fill:parent
             Label {objectName:"mergePreviewNote";textFormat:Text.PlainText;text:(s.transferMergePreview||{}).note||"";wrapMode:Text.Wrap;Layout.fillWidth:true}
             Label {objectName:"mergePreviewImpact";textFormat:Text.PlainText;text:(s.transferMergePreview||{}).balanceImpact||"";font.bold:true;wrapMode:Text.Wrap;Layout.fillWidth:true}
-            Label {textFormat:Text.PlainText;text:"Removes the duplicate transfer created by SpentIt. The transaction in the other account remains.";wrapMode:Text.Wrap;Layout.fillWidth:true}
+            Label {textFormat:Text.PlainText;text:"Removes the duplicate transfer created by iSpentIt. The transaction in the other account remains.";wrapMode:Text.Wrap;Layout.fillWidth:true}
             Label {textFormat:Text.PlainText;text:errorDialog===mergePreview?workflow.error:"";visible:text.length>0;color:theme.error;wrapMode:Text.Wrap;Layout.fillWidth:true}
             RowLayout {
                 Button {objectName:"confirmMerge";text:"Link";enabled:!workflow.busy && !!(s.transferMergePreview||{}).id;onClicked:workflow.command("transfer_merge_apply",{preview:s.transferMergePreview.id})}
@@ -3523,7 +3523,7 @@ ApplicationWindow {
         modal:true;anchors.centerIn:parent;width:Math.min(window.width-48,720)
         ColumnLayout {anchors.fill:parent
             Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"Use the account names and mappings from this import to link matching transfer postings. Matching requires the same date, currency and opposite amounts."}
-            Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"SpentIt also creates the other side of unresolved explicit transfers when the destination is known. This can add transactions and change the displayed balances in destination accounts. It does not accept transactions."}
+            Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"iSpentIt also creates the other side of unresolved explicit transfers when the destination is known. This can add transactions and change the displayed balances in destination accounts. It does not accept transactions."}
             Label {Layout.fillWidth:true;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:"Transfer setup checks accounts across this file: "+(s.accounts||[]).map(a=>a.name).join(", ")}
             Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"Transfers that cannot be set up remain for review. This is not a search for similar payments."}
             RowLayout {
@@ -3588,7 +3588,7 @@ ApplicationWindow {
         property string previewToken:""
         onOpened:previewToken=(s.rollback||{}).token||""
         standardButtons:Dialog.Ok|Dialog.Cancel
-        Label {width:discardDialog.availableWidth;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:"Remove "+((s.rollback||{}).transactions||0)+" transactions not yet accepted and "+((s.rollback||{}).failures||0)+" import problems from "+(s.name||"")+". Matching transactions created by SpentIt may also be deleted. Transactions kept by another account's import and all accepted transactions remain.\nAffected accounts: "+(((s.rollback||{}).accounts)||[]).map(function(id){let match=(s.accounts||[]).find(function(a){return a.id===id});return match?match.name:id}).join(", ")+"."}
+        Label {width:discardDialog.availableWidth;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:"Remove "+((s.rollback||{}).transactions||0)+" transactions not yet accepted and "+((s.rollback||{}).failures||0)+" import problems from "+(s.name||"")+". Matching transactions created by iSpentIt may also be deleted. Transactions kept by another account's import and all accepted transactions remain.\nAffected accounts: "+(((s.rollback||{}).accounts)||[]).map(function(id){let match=(s.accounts||[]).find(function(a){return a.id===id});return match?match.name:id}).join(", ")+"."}
         onAccepted:workflow.command("discard",{token:previewToken})
     }
     HelpDialog {
@@ -3596,7 +3596,7 @@ ApplicationWindow {
         id:closeAuditFailure;objectName:"closeAuditFailure";title:"Couldn’t close the file";modal:true;anchors.centerIn:parent;width:540
         ColumnLayout {anchors.fill:parent
             Label {Layout.fillWidth:true;text:errorDialog===closeAuditFailure?workflow.error:"";wrapMode:Text.Wrap;textFormat:Text.PlainText}
-            Label {Layout.fillWidth:true;text:"SpentIt couldn’t finish closing the file. Return to try again, or quit and let SpentIt check it when you reopen it.";wrapMode:Text.Wrap}
+            Label {Layout.fillWidth:true;text:"iSpentIt couldn’t finish closing the file. Return to try again, or quit and let iSpentIt check it when you reopen it.";wrapMode:Text.Wrap}
             RowLayout {
                 Button {text:"Return";onClicked:closeAuditFailure.reject()}
                 Button {objectName:"closeAuditQuitAnyway";text:"Quit anyway";onClicked:{closeAuditFailure.accept();beginQuit(true)}}
@@ -3632,7 +3632,7 @@ ApplicationWindow {
         }
     }
     Dialog {
-        id:updateStatusDialog;objectName:"updateStatusDialog";title:"SpentIt";modal:true;anchors.centerIn:parent
+        id:updateStatusDialog;objectName:"updateStatusDialog";title:"iSpentIt";modal:true;anchors.centerIn:parent
         width:Math.min(window.width-48,480);standardButtons:Dialog.Ok
         Label {width:updateStatusDialog.availableWidth;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:workflow.updates.message}
     }
@@ -4301,7 +4301,7 @@ ApplicationWindow {
         contentItem:ColumnLayout {
             Label {objectName:"ledgerTransferMergeText";Layout.fillWidth:true;wrapMode:Text.Wrap;textFormat:Text.PlainText
                 text:(pendingTransferMerge||{}).rejectedMerge
-                     ? "You previously chose Not this transfer for these postings. Merge links the two bank postings and removes the extra entries SpentIt created for this payment."
+                     ? "You previously chose Not this transfer for these postings. Merge links the two bank postings and removes the extra entries iSpentIt created for this payment."
                      : "These two rows are the same payment. Merge keeps the bank transaction in this account and removes the extra entry. The payment in "+((pendingTransferMerge||{}).otherAccount||"the other account")+" stays and is connected to it."}
             Repeater {
                 model:(pendingTransferMerge||{}).postings||[]
@@ -4339,7 +4339,7 @@ ApplicationWindow {
             Button {objectName:"navigationBack";text:"Back";visible:!!s.active;enabled:!workflow.busy && navigationIndex>0;onClicked:traverseNavigation(-1)}
             Button {objectName:"navigationForward";text:"Forward";visible:!!s.active;enabled:!workflow.busy && navigationIndex+1<navigation.length;onClicked:traverseNavigation(1)}
             Button {objectName:"workspaceHelp";text:"Help";focusPolicy:Qt.TabFocus;onClicked:openContextHelp(screenHelpTarget())}
-            Label {objectName:"workspaceTitle";textFormat:Text.PlainText;text:!s.active ? "Open or create a file" : currentPage==="ledger" ? s.name+" · "+s.currency : ({review:"Review",categories:"Categories",rules:"Rules",reports:"Reports",history:"Change history",settings:"Settings"})[currentPage] || "SpentIt";font.pixelSize:20;elide:Text.ElideRight;Layout.fillWidth:true}
+            Label {objectName:"workspaceTitle";textFormat:Text.PlainText;text:!s.active ? "Open or create a file" : currentPage==="ledger" ? s.name+" · "+s.currency : ({review:"Review",categories:"Categories",rules:"Rules",reports:"Reports",history:"Change history",settings:"Settings"})[currentPage] || "iSpentIt";font.pixelSize:20;elide:Text.ElideRight;Layout.fillWidth:true}
             ActivitySpinner {
                 id:activityIndicator;objectName:"activityIndicator"
                 running:workflow.busy
@@ -4347,7 +4347,7 @@ ApplicationWindow {
         }
         Item {visible:!s.active && (startupPending || workflow.launchHeld || workflow.openingDocument);Layout.fillWidth:true;Layout.fillHeight:true
             ColumnLayout {anchors.centerIn:parent;spacing:24
-                Image {source:"qrc:/spentit/images/SpentIt_light_1024.png";Layout.preferredWidth:256;Layout.preferredHeight:256;Layout.alignment:Qt.AlignHCenter;fillMode:Image.PreserveAspectFit}
+                Image {source:"qrc:/ispentit/images/iSpentIt_light_1024.png";Layout.preferredWidth:256;Layout.preferredHeight:256;Layout.alignment:Qt.AlignHCenter;fillMode:Image.PreserveAspectFit}
                 Label {text:"Where did my money go?";font.pixelSize:24;Layout.alignment:Qt.AlignHCenter}
                 Button {objectName:"startupCancelOperation";text:"Cancel";Layout.alignment:Qt.AlignHCenter;visible:workflow.canCancel;enabled:!workflow.cancellationRequested;onClicked:workflow.requestCancel()}
             }
@@ -4364,19 +4364,19 @@ ApplicationWindow {
                 Image {
                     objectName: "welcomeLogo"
                     Layout.preferredWidth:128;Layout.preferredHeight:128;Layout.alignment:Qt.AlignHCenter
-                    source: "qrc:/spentit/images/SpentIt_" + (Application.styleHints.colorScheme === Qt.Dark ? "dark" : "light") + "_256.png"
+                    source: "qrc:/ispentit/images/iSpentIt_" + (Application.styleHints.colorScheme === Qt.Dark ? "dark" : "light") + "_256.png"
                     sourceSize.width:256;sourceSize.height:256;fillMode:Image.PreserveAspectFit
                     Accessible.ignored:true
                 }
-                Label {text:"SpentIt";font.pixelSize:36;font.bold:true;Layout.alignment:Qt.AlignHCenter}
+                Label {text:"iSpentIt™";font.pixelSize:36;font.bold:true;Layout.alignment:Qt.AlignHCenter}
                 Label {text:"Where did my money go?";font.pixelSize:18;Layout.alignment:Qt.AlignHCenter}
                 Item {Layout.preferredHeight:16}
-                Label {text:"Choose your SpentIt file";font.pixelSize:16;Layout.fillWidth:true}
+                Label {text:"Choose your iSpentIt file";font.pixelSize:16;Layout.fillWidth:true}
                 Label {
                     objectName:"pendingStatementNotice";Layout.fillWidth:true;wrapMode:Text.Wrap;textFormat:Text.PlainText
                     visible:!settingUp && ((workflow.statementNotice||"").length>0 || (workflow.pendingStatement||"").length>0)
                     color:(workflow.statementNotice||"").length?theme.error:theme.text
-                    text:(workflow.statementNotice||"").length ? workflow.statementNotice : (s.unlockRequired ? "After this file opens, SpentIt will import "+workflow.pendingStatementName+"." : "Open or create a file. SpentIt will then import "+workflow.pendingStatementName+".")
+                    text:(workflow.statementNotice||"").length ? workflow.statementNotice : (s.unlockRequired ? "After this file opens, iSpentIt will import "+workflow.pendingStatementName+"." : "Open or create a file. iSpentIt will then import "+workflow.pendingStatementName+".")
                     Accessible.name:text
                 }
                 NavigableTextField {id:location;objectName:"datasetPath";text:s.path || workflow.suggestedPath;Layout.fillWidth:true;placeholderText:"File path";Accessible.name:"File path"
@@ -4388,7 +4388,7 @@ ApplicationWindow {
                     spacing:12;enabled:!workflow.busy
                     Button {objectName:"browseDataset";text:"Browse…";onClicked:{openDialog.currentFolder=workflow.documentsFolder;openDialog.open()}}
                     Button {objectName:"welcomeHelp";text:"Help";focusPolicy:Qt.TabFocus;onClicked:openContextHelp("help:create-open-file")}
-                    Button {objectName:"newDataset";text:"New file";onClicked:{settingUp=true;location.text=workflow.suggestedPath;accountName.text="SpentIt";protection.checked=true;defaultCategories.checked=true;setupDateOverridden=false;password.clear();confirmation.clear();currency.currentIndex=workflow.currencies.indexOf("CAD");suggestSetupDate();workflow.command("prepare_create",{path:location.text})}}
+                    Button {objectName:"newDataset";text:"New file";onClicked:{settingUp=true;location.text=workflow.suggestedPath;accountName.text="iSpentIt";protection.checked=true;defaultCategories.checked=true;setupDateOverridden=false;password.clear();confirmation.clear();currency.currentIndex=workflow.currencies.indexOf("CAD");suggestSetupDate();workflow.command("prepare_create",{path:location.text})}}
                     Button {objectName:"openPublicDataset";text:"Open file";visible:!settingUp && s.path===location.text && !!s.canOpen && !s.unlockRequired;onClicked:openDataset()}
                 }
                 RowLayout {
@@ -4404,7 +4404,7 @@ ApplicationWindow {
                         anchors.fill:parent;spacing:12
                         Button {text:"Browse new location…";onClicked:{createDialog.currentFolder=workflow.documentsFolder;createDialog.selectedFile=workflow.suggestedFile;createDialog.open()}}
                         Label {text:"Account name"}
-                        NavigableTextField {id:accountName;objectName:"initialAccountName";text:"SpentIt";placeholderText:"Account name";Layout.fillWidth:true;Accessible.name:"Account name"}
+                        NavigableTextField {id:accountName;objectName:"initialAccountName";text:"iSpentIt";placeholderText:"Account name";Layout.fillWidth:true;Accessible.name:"Account name"}
                         RowLayout {
                             Label {text:"Home / account currency"}
                             UsableComboBox {
@@ -5335,7 +5335,7 @@ ApplicationWindow {
                         Label {text:"Updates";font.bold:true;visible:workflow.updates.available}
                         CheckBox {objectName:"checkForUpdates";text:"Check for updates";visible:workflow.updates.available;checked:workflow.updates.checkEnabled
                             onToggled:if(checked!==workflow.updates.checkEnabled)workflow.updates.checkEnabled=checked}
-                        Label {visible:workflow.updates.available;Layout.fillWidth:true;wrapMode:Text.Wrap;text:"SpentIt asks GitHub whether a newer version is available. Your file is not sent."}
+                        Label {visible:workflow.updates.available;Layout.fillWidth:true;wrapMode:Text.Wrap;text:"iSpentIt asks GitHub whether a newer version is available. Your file is not sent."}
                         Button {objectName:"checkForUpdatesNow";text:"Check for updates now";visible:workflow.updates.available;enabled:!workflow.updates.busy;onClicked:workflow.updates.checkNow()}
                         Item {Layout.fillWidth:true;Layout.preferredHeight:16}
                         Label {text:"Current file settings";font.bold:true}
@@ -5379,7 +5379,7 @@ ApplicationWindow {
                             readonly property var listedAccounts: (s.accounts||[]).concat(s.archivedAccounts||[]).filter(account=>account.bankMatchOptional)
                             Label {text:"Accounts that don’t need bank matches";font.bold:true}
                             Label {
-                                text:"Choose accounts where you don’t import bank transactions. Accept transactions includes transfers SpentIt created in these accounts when there’s no bank match to review. Possible matches still appear in Review."
+                                text:"Choose accounts where you don’t import bank transactions. Accept transactions includes transfers iSpentIt created in these accounts when there’s no bank match to review. Possible matches still appear in Review."
                                 Layout.fillWidth:true;wrapMode:Text.Wrap
                             }
                             Repeater {

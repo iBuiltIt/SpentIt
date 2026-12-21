@@ -7,7 +7,7 @@
 #include <functional>
 class QPainter;
 class QIODevice;
-namespace spentit::ui::pdf {
+namespace ispentit::ui::pdf {
 // Coordinates are points; money strings come unchanged from the report snapshot.
 struct Mark {
     enum Kind { text, rectangle, line, pie } kind=text;

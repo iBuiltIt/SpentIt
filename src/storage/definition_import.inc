@@ -23,7 +23,7 @@ void ImportStore::import_definitions(std::string_view operation,const app::Defin
     Atomic transaction(impl_->db);
     if(action_token()!=request.token || action_preparing())throw std::invalid_argument("The file changed. Open the import again before saving.");
     if(request.reports){const auto current=report_catalog();if(request.reports->revision!=current.revision || request.reports->definitions.size()<=current.definitions.size() || !std::equal(current.definitions.begin(),current.definitions.end(),request.reports->definitions.begin()))throw std::invalid_argument("Definition import must retain existing reports unchanged.");}
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     if(request.rules){const auto current=rule_image();if(request.rules_revision!=current.revision || request.rules->ordered.size()<=current.ordered.size())throw std::invalid_argument("Definition import must append new rules.");for(std::size_t i=0;i<current.ordered.size();++i){const auto& before=current.ordered[i];const auto& after=request.rules->ordered[i];if(before.identity!=after.identity || before.enabled!=after.enabled || body_of(before)!=body_of(after))throw std::invalid_argument("Definition import must retain existing rules unchanged.");}}
 #endif
     struct Scope {Impl& state;bool verifying;~Scope(){state.verifying=verifying;state.composing_rule_save=false;state.composing_definitions=false;}} scope{*impl_,impl_->verifying};

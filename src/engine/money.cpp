@@ -1,8 +1,8 @@
-#include <spentit/money.hpp>
+#include <ispentit/money.hpp>
 #include <limits>
 #include <utility>
 
-namespace spentit {
+namespace ispentit {
 namespace {
 constexpr auto low = std::numeric_limits<std::int64_t>::min();
 constexpr auto high = std::numeric_limits<std::int64_t>::max();
@@ -128,4 +128,4 @@ Money Money::operator-() const {
     if (units_ == low) overflow();
     return Money(-units_, currency_);
 }
-} // namespace spentit
+} // namespace ispentit

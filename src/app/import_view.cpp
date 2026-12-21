@@ -1,8 +1,8 @@
-#include <spentit/import_view.hpp>
+#include <ispentit/import_view.hpp>
 #include <algorithm>
 #include <map>
 #include <numeric>
-namespace spentit::app {
+namespace ispentit::app {
 std::string decimal(const Money& value) {
     const auto units=value.units();
     const auto magnitude=units<0 ? std::uint64_t{0}-static_cast<std::uint64_t>(units) : static_cast<std::uint64_t>(units);
@@ -114,4 +114,4 @@ LedgerView search_ledger(const Account& account,std::vector<LedgerRow> rows,Ledg
     }
     out.order=std::move(order);out.withdrawals=imports::sum(account.currency,withdrawals);out.deposits=imports::sum(account.currency,deposits);return out;
 }
-} // namespace spentit::app
+} // namespace ispentit::app

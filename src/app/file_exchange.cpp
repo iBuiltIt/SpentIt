@@ -1,10 +1,10 @@
-#include <spentit/file_exchange.hpp>
+#include <ispentit/file_exchange.hpp>
 #include <algorithm>
 #include <iterator>
 #include <map>
 #include <set>
 #include <tuple>
-namespace spentit::app {
+namespace ispentit::app {
 namespace {
 struct RestoreAccount {
     ImportRepository& repo;std::int64_t home;

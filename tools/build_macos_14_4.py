@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the macOS libraries for a SpentIt package that targets macOS 14.4.
+"""Build the macOS libraries for an iSpentIt package that targets macOS 14.4.
 
 Qt 6.12's own floor is 14.4, and it has to be compiled with a newer SDK.
 This uses the SDK on this Mac and stamps every library 14.4. It does not
-change the Homebrew install used by the daily ./build/SpentIt.
+change the Homebrew install used by the daily ./build/iSpentIt.
 
     python3 tools/build_macos_14_4.py
 
@@ -69,7 +69,7 @@ def download(url: str, name: str) -> Path:
     if dest.is_file() and dest.stat().st_size > 0:
         return dest
     log(f"downloading {name}")
-    request = urllib.request.Request(url, headers={"User-Agent": "SpentIt-packager"})
+    request = urllib.request.Request(url, headers={"User-Agent": "iSpentIt-packager"})
     with urllib.request.urlopen(request, timeout=120) as response, dest.open("wb") as handle:
         shutil.copyfileobj(response, handle)
     return dest

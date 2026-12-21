@@ -11,6 +11,10 @@ Ordinary private local datasets and backup candidates do not create adjacent
 | Windows | Local AppData known folder, then `SpentIt/Locks/` |
 | Linux | `$XDG_DATA_HOME/SpentIt/Locks/`, or `~/.local/share/SpentIt/Locks/` |
 
+The directory retains its original name so a running SpentIt session and
+iSpentIt cannot acquire independent locks on the same file. This directory
+is separate from application settings.
+
 Storage resolves these locations with native OS account/known-folder APIs and
 the Linux XDG convention; it does not depend on Qt or the desktop's historical
 “Durable import experiment” settings identity. Lock filenames contain SHA-256
@@ -75,7 +79,7 @@ datasets. This honors a live older holder and avoids unsafe automatic unlinking.
 The application does not remove existing sidecars. New local backup candidates
 do not leave `.partial.lock` files unless the fallback/legacy policy applies.
 
-All copies of SpentIt that access a dataset must be updated before retiring its
+All copies of iSpentIt that access a dataset must be updated before retiring its
 old lock file. After all older and current sessions are fully closed, an owner
 may remove an empty legacy `.lock` or `.partial.lock` file once. A subsequent
 private local open will use only application-data locks. Older binaries must

@@ -1,11 +1,11 @@
 # Licensing and distribution
 
-SpentIt is released under the [Unlicense](../LICENSE). Third-party components keep their own terms.
+iSpentIt is released under the [Unlicense](../LICENSE). Third-party components keep their own terms.
 
 ## Dependencies
 
 Qt, SQLCipher, and PCRE2 keep their own notices. Package the texts for the
-versions actually shipped. A SpentIt license cannot erase them. Prefer
+versions actually shipped. An iSpentIt license cannot erase them. Prefer
 LGPL-available Qt modules and dynamic linking, and meet the notice and
 relinking obligations when distributing. Avoid GPL-only Qt modules.
 

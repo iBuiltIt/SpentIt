@@ -6,7 +6,7 @@
 - [Original XML download](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)
 - SHA-256: `33139b438657d1cee116ba737807ea71d19d6de4b90f799a09c56f0cc6a1b0ff`
 
-This is reference data, not a linked software dependency. Attribution and provenance are retained here; no SpentIt license is assigned to upstream material. Distribution review must include upstream data terms as well as software dependencies.
+This is reference data, not a linked software dependency. Attribution and provenance are retained here; no iSpentIt license is assigned to upstream material. Distribution review must include upstream data terms as well as software dependencies.
 
 The owner selected all current ISO 4217 currencies with defined minor-unit scales. We operationalize that as every distinct code in List One with a numeric minor-unit field, including the fund/accounting codes in that list. Duplicate country entries collapse to one code only when their scales agree. The snapshot yields 165 codes, with scales 0, 2, 3, and 4. Entries with `N.A.` scales (including precious metals, testing, and no-currency codes) are excluded. Historical codes are not added from List Three. This is a pinned current-currency policy, not historical-statement coverage or cash-rounding policy.
 

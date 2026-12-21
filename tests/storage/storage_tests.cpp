@@ -1,4 +1,4 @@
-#include <spentit/prototype_store.hpp>
+#include <ispentit/prototype_store.hpp>
 #include "fault_vfs.hpp"
 #include <fstream>
 #include <iostream>
@@ -6,8 +6,8 @@
 #include <limits>
 #include <sys/wait.h>
 
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs = std::filesystem;
 namespace {
 constexpr auto password = "synthetic-test-password-only";
@@ -20,7 +20,7 @@ template<class F> void fails(F f) {
 struct Directory {
     fs::path path;
     Directory() {
-        std::string pattern = (fs::temp_directory_path() / "spentit-storage-XXXXXX").string();
+        std::string pattern = (fs::temp_directory_path() / "ispentit-storage-XXXXXX").string();
         char* result = mkdtemp(pattern.data());
         if (!result) throw std::runtime_error("Cannot create test directory");
         path = fs::canonical(result);

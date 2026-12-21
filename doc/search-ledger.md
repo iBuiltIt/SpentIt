@@ -63,7 +63,7 @@ report search restores its transaction list within the same report.
 
 Engineering rejection boundaries: 4,096 query bytes, 16 text terms, the existing per-pattern PCRE2 limits (including a 64 KiB subject), 256 MiB of subject bytes visited, four million field comparisons, twenty million cancellation/callout checks, and 256 MiB of retained QIF bytes per source query. An oversized QIF record subject is rejected, never truncated. Empty queries use the ordinary ledger path. Work runs on the existing serial worker; these limits do not establish a general responsiveness guarantee.
 
-The reusable PCRE2 adapter now has its own `spentit_regex` target. Import-workflow builds use it for search even when rules persistence is disabled. `SpentIt::engine` remains independent of PCRE2, Qt, and concrete storage. The ledger application target has no SQL or Qt dependency.
+The reusable PCRE2 adapter now has its own `ispentit_regex` target. Import-workflow builds use it for search even when rules persistence is disabled. `iSpentIt::engine` remains independent of PCRE2, Qt, and concrete storage. The ledger application target has no SQL or Qt dependency.
 
 ## Selection and interactions
 

@@ -1,8 +1,8 @@
-#include <spentit/split_editor.hpp>
+#include <ispentit/split_editor.hpp>
 #include "exact_sum.hpp"
 #include <utility>
 
-namespace spentit {
+namespace ispentit {
 namespace {
 bool has_mixed_signs(const std::vector<Allocation>& allocations) {
     bool positive = false, negative = false;
@@ -75,4 +75,4 @@ SplitEditor SplitEditor::remove(std::size_t index) const {
 SplitEditor SplitEditor::correct_total(Money total) const {
     return recalculate(std::move(total), transaction_.allocations(), remainder_);
 }
-} // namespace spentit
+} // namespace ispentit

@@ -12,15 +12,15 @@ can return to.
 
 ## Keep a copy of the file {#keep-a-copy}
 
-Quit SpentIt after the file has closed successfully. Then copy the file
-while SpentIt is not running. A copy made after a crash, or while SpentIt
+Quit iSpentIt after the file has closed successfully. Then copy the file
+while iSpentIt is not running. A copy made after a crash, or while iSpentIt
 is still open, can leave out the last saved work.
 
 1. Finish any edit with **Save** or **Enter**.
-2. Choose **File → Close file**. Wait until SpentIt has closed the file,
+2. Choose **File → Close file**. Wait until iSpentIt has closed the file,
    then quit.
 3. Copy the file in its folder. Give the copy its own name, such as
-   `Household-backup-2026-02-28.spentit`.
+   `Household-backup-2026-02-28.ispentit`.
 
 The copy uses the same password as the file you copied. A copy of a file
 made without password protection can be read by anyone who has it.
@@ -29,7 +29,7 @@ Keep a copy on another drive if you want protection against losing the
 drive that holds the working file. Make these backup copies regularly to
 avoid losing work.
 
-To look at a copy, start SpentIt and use **Browse…** on the welcome
+To look at a copy, start iSpentIt and use **Browse…** on the welcome
 screen. Select the copy and enter its password if asked. Check the
 accounts, balances and recent transactions.
 
@@ -61,20 +61,26 @@ Changing presentation does not change the amounts or convert currencies.
 See [Enter an amount or a calculation](add-correct-transactions.md#enter-an-amount-or-a-calculation)
 for examples.
 
-Turn on **Remember window size and position** to reopen SpentIt with the
+Turn on **Remember window size and position** to reopen iSpentIt with the
 same window size and position.
 
 ### Check for updates {#check-for-updates}
 
-**Check for updates** starts checked.
-SpentIt asks GitHub whether a newer version is available.
+**Install iSpentIt 1.0.7 manually on Mac, Windows, and Linux.** Quit
+SpentIt and download the installer for your computer from GitHub Releases.
+In iSpentIt, choose **Browse…** and select your existing `.spentit` file.
+Use the same password if prompted. Settings and saved credentials do
+not carry over.
+
+For later versions, **Check for updates** starts checked.
+iSpentIt asks GitHub whether a newer version is available.
 
 Choose **Check for updates now** when you want to check manually.
-When a newer version is available, SpentIt offers **Install**,
+When a newer version is available, iSpentIt offers **Install**,
 **Skip this version**, and **Stop checking**.
 
-**Install** closes SpentIt, then replaces the current version
-of SpentIt with the new version, and opens it. If you cancel, the
+**Install** closes iSpentIt, then replaces the current version
+of iSpentIt with the new version, and opens it. If you cancel, the
 update stops.
 
 **Skip this version** stays quiet until a newer one is published.
@@ -82,12 +88,12 @@ update stops.
 turns **Check for updates** off.
 
 For the automatic matching options in Settings, see
-[Let SpentIt handle straightforward matches](review-duplicates-transfers.md#let-spentit-handle-straightforward-matches).
+[Let iSpentIt handle straightforward matches](review-duplicates-transfers.md#let-ispentit-handle-straightforward-matches).
 
 ### Change or remove the password {#change-or-remove-the-password}
 
 If you want a copy of your file that still opens with the password you
-use today, copy the file before you change the password, while SpentIt
+use today, copy the file before you change the password, while iSpentIt
 is **not** running. A copy keeps the password it had when you made it.
 There is no way to open a file whose password you have forgotten.
 
@@ -105,7 +111,7 @@ After that, anyone who has the file can open it.
 
 The status line tells you what happened. **Password changed** means the
 next time you open this file, use the new password. **Password protection
-removed** means the file no longer asks for one. If SpentIt could not
+removed** means the file no longer asks for one. If iSpentIt could not
 confirm the change, close the file and open it with the new password
 before you do anything else. If it says the password was not changed,
 the file still uses the password it had.
@@ -113,7 +119,7 @@ the file still uses the password it had.
 ## Copy transactions or saved definitions {#copy-transactions-or-saved-definitions}
 
 The File menu Export commands write ordinary text. If you have an
-unfinished edit, SpentIt asks you to save or discard it first before
+unfinished edit, iSpentIt asks you to save or discard it first before
 using these commands.
 
 **QIF Export…** copies transactions. The accounts start checked, including
@@ -124,21 +130,21 @@ A range that covers the whole account uses the stored opening. A range that
 starts later adds the earlier transactions into the opening, so the balance
 still matches. Uncheck it for no opening line. Transfers are included either
 way. Choose **Export…**, then a new filename. Line breaks in the export
-become spaces. Your transactions in SpentIt stay as they are. The file is
+become spaces. Your transactions in iSpentIt stay as they are. The file is
 plain text. Anyone who has it can read it. When you import it again, each
-account still needs its currency. SpentIt does not convert amounts.
+account still needs its currency. iSpentIt does not convert amounts.
 
-**SpentIt Export…** copies saved **Rules**, **Reports** and **Categories**.
+**iSpentIt Export…** copies saved **Rules**, **Reports** and **Categories**.
 They start checked. It does not copy transactions, or edits you have not
 saved. Choose **Export…** and a new filename. The file is unencrypted text.
 If the export fails or you cancel it, an existing file is left as it was.
 
-**SpentIt Import…** reads that file into the open SpentIt file. Each section
+**iSpentIt Import…** reads that file into the open iSpentIt file. Each section
 starts with its items selected. **All** selects or clears that section.
 Rules and reports are added as new items, even when a name matches one you
 already have. The imported rules are not applied. Categories merge by name.
 If the Income setting differs, choose **Keep existing** or **Use imported**.
-A missing category must be selected so SpentIt can create it, or mapped to
+A missing category must be selected so iSpentIt can create it, or mapped to
 a category you already have. A missing account must be mapped to an account
 with the same currency.
 
@@ -152,17 +158,17 @@ you’re ready. **Cancel** stops the step while that is still possible.
 ### The file will not open
 
 First check the [opening checks](create-open-file.md#if-it-won-t-open): the
-selected file, password, drive and whether another SpentIt window has it open.
+selected file, password, drive and whether another iSpentIt window has it open.
 Do not delete lock files to get around an “already open” message.
 
-SpentIt upgrades supported older files when you open them. Keep a copy
+iSpentIt upgrades supported older files when you open them. Keep a copy
 made after a successful close if you want to open the file with your
-previous version. If SpentIt says the format is unsupported, keep the
+previous version. If iSpentIt says the format is unsupported, keep the
 original and use the version that last opened it.
 
 If the message says the file failed verification or is damaged, do not keep
 trying to change it. Open a separate copy made after a successful close, as
-described in [Keep a copy of the file](#keep-a-copy). SpentIt has no general
+described in [Keep a copy of the file](#keep-a-copy). iSpentIt has no general
 repair button.
 
 ### A change failed, or its result is unclear
@@ -173,22 +179,22 @@ cuts it short.
 - **The change was saved, but the screen could not update:** reopen the file
   and inspect the affected transactions, account or rule. Do not repeat the
   change just to refresh the screen.
-- **SpentIt could not confirm whether the change was saved:** reopen and check
+- **iSpentIt could not confirm whether the change was saved:** reopen and check
   the result before retrying. It may already have completed.
 - **A write failed:** check available space, drive connection and permission
   to write. Reopen and inspect the affected work before deciding what to repeat.
 
-After an interruption, reopen the file and check Review. If SpentIt says an
+After an interruption, reopen the file and check Review. If iSpentIt says an
 incomplete import was removed, you can import that export again. For a
 completed import, [check which records still need attention](import-transactions.md#check-the-result).
 
 ### Checking could not finish on quit {#checking-could-not-finish-on-quit}
 
-While SpentIt is closing, wait for **Closing SpentIt…** to finish.
+While iSpentIt is closing, wait for **Closing iSpentIt…** to finish.
 
 If you see **Couldn’t finish checking the file** or **Couldn’t close the
 file**, choose **Return** to go back and try again. **Quit anyway** closes
-SpentIt and defers the check until you next open the file. If the file
+iSpentIt and defers the check until you next open the file. If the file
 fails verification then, [open a backup copy](#the-file-will-not-open).
 For Undo after a failed close, see [When Undo is no longer
 offered](add-correct-transactions.md#when-undo-is-no-longer-offered).
@@ -199,10 +205,10 @@ For help with the screen you’re on, press **F1** on Windows and Linux or
 **Command+?** on a Mac.
 
 Note the exact message, the action you took, and your operating system.
-On a Mac, choose **About SpentIt** in the application menu. On Windows and
-Linux, choose **Help → About SpentIt**. **Copy version information** copies
+On a Mac, choose **About iSpentIt** in the application menu. On Windows and
+Linux, choose **Help → About iSpentIt**. **Copy version information** copies
 the version and build so you can include them in your report.
-**License and terms…** explains that SpentIt is released under the Unlicense.
+**License and terms…** explains that iSpentIt is released under the Unlicense.
 Under **Third-party software…**, choose a component to read its notice. Press
 **Escape** to go back to the version information, then **Escape** again to
 close About.

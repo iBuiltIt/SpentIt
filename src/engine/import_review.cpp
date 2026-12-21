@@ -1,4 +1,4 @@
-#include <spentit/import_review.hpp>
+#include <ispentit/import_review.hpp>
 #include "exact_sum.hpp"
 #include <algorithm>
 #include <set>
@@ -6,7 +6,7 @@
 #include <charconv>
 #include <cstdio>
 
-namespace spentit::imports {
+namespace ispentit::imports {
 namespace {
 [[noreturn]] void invalid() { throw std::invalid_argument("Invalid import review operation"); }
 void text(std::string_view value,bool embedded_breaks=false) {
@@ -168,4 +168,4 @@ Money sum(const Currency& currency,std::span<const Money> amounts) {
     for (const auto& amount:amounts) { zero.require_compatible(amount); terms.push_back({amount.units(),false}); }
     return Money(detail::exact_sum(terms),currency);
 }
-} // namespace spentit::imports
+} // namespace ispentit::imports

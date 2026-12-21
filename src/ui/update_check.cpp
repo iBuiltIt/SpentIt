@@ -7,7 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-namespace spentit {
+namespace ispentit {
 namespace {
 
 constexpr qint64 kHashChunk = 1024 * 1024;
@@ -65,16 +65,16 @@ QString installerFileName(QStringView version, QStringView os, QStringView arch)
     if (!parsed) return {};
     const auto number = parsed->text();
     if (os == QLatin1String("macos") && arch == QLatin1String("arm64"))
-        return QStringLiteral("SpentIt-%1-macos-arm64.dmg").arg(number);
+        return QStringLiteral("iSpentIt-%1-macos-arm64.dmg").arg(number);
     if (os == QLatin1String("windows") && arch == QLatin1String("x64"))
-        return QStringLiteral("SpentIt-%1-windows-x64-setup.exe").arg(number);
+        return QStringLiteral("iSpentIt-%1-windows-x64-setup.exe").arg(number);
     if (os == QLatin1String("linux") && arch == QLatin1String("x64"))
-        return QStringLiteral("SpentIt-%1-linux-x64-setup.run").arg(number);
+        return QStringLiteral("iSpentIt-%1-linux-x64-setup.run").arg(number);
     return {};
 }
 
 QUrl latestReleaseUrl() {
-    return QUrl(QStringLiteral("https://api.github.com/repos/iBuiltIt/SpentIt/releases/latest"));
+    return QUrl(QStringLiteral("https://api.github.com/repos/iBuiltIt/iSpentIt/releases/latest"));
 }
 
 bool allowedDownloadUrl(const QUrl& url, QStringView version, QStringView fileName) {
@@ -83,7 +83,7 @@ bool allowedDownloadUrl(const QUrl& url, QStringView version, QStringView fileNa
     if (url.host().compare(QLatin1String("github.com"), Qt::CaseInsensitive) != 0) return false;
     const auto parsed = parseVersion(version);
     if (!parsed || fileName.isEmpty() || fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\'))) return false;
-    const auto path = QStringLiteral("/iBuiltIt/SpentIt/releases/download/v%1/%2").arg(parsed->text(), fileName);
+    const auto path = QStringLiteral("/iBuiltIt/iSpentIt/releases/download/v%1/%2").arg(parsed->text(), fileName);
     return url.path() == path;
 }
 
@@ -172,7 +172,7 @@ UpdateOfferResult decideUpdate(bool interactive, const Version& current, const P
     result.installerName = installerName;
     result.installerUrl = installer->url;
     result.checksumUrl = sums->url;
-    result.message = QStringLiteral("SpentIt %1 is available. SpentIt downloads the installer from GitHub and opens the new version. Your file is not sent.").arg(remote->text());
+    result.message = QStringLiteral("iSpentIt %1 is available. iSpentIt downloads the installer from GitHub and opens the new version. Your file is not sent.").arg(remote->text());
     return result;
 }
 
@@ -229,19 +229,19 @@ HashResult sha256File(const QString& path) {
     return result;
 }
 
-QString upToDateMessage() { return QStringLiteral("SpentIt is up to date."); }
-QString githubUnreachableMessage() { return QStringLiteral("SpentIt could not reach GitHub. Try again when you are online."); }
-QString downloadFailedMessage() { return QStringLiteral("SpentIt could not download the update. Try again when you are online."); }
-QString unreadableReleaseMessage() { return QStringLiteral("SpentIt could not read the update information from GitHub."); }
-QString noInstallerMessage() { return QStringLiteral("A newer SpentIt is available, but there is no installer for this computer."); }
-QString missingChecksumMessage() { return QStringLiteral("SpentIt could not read the published checksum. The update was not installed."); }
-QString checksumMismatchMessage() { return QStringLiteral("The download does not match the published checksum. SpentIt did not change the installed app."); }
-QString copyToApplicationsMessage() { return QStringLiteral("Copy SpentIt to the Applications folder, open that copy, and check for updates again."); }
-QString couldNotReplaceMessage() { return QStringLiteral("SpentIt could not replace the installed app. Move it to the Applications folder and try again."); }
+QString upToDateMessage() { return QStringLiteral("iSpentIt is up to date."); }
+QString githubUnreachableMessage() { return QStringLiteral("iSpentIt could not reach GitHub. Try again when you are online."); }
+QString downloadFailedMessage() { return QStringLiteral("iSpentIt could not download the update. Try again when you are online."); }
+QString unreadableReleaseMessage() { return QStringLiteral("iSpentIt could not read the update information from GitHub."); }
+QString noInstallerMessage() { return QStringLiteral("A newer iSpentIt is available, but there is no installer for this computer."); }
+QString missingChecksumMessage() { return QStringLiteral("iSpentIt could not read the published checksum. The update was not installed."); }
+QString checksumMismatchMessage() { return QStringLiteral("The download does not match the published checksum. iSpentIt did not change the installed app."); }
+QString copyToApplicationsMessage() { return QStringLiteral("Copy iSpentIt to the Applications folder, open that copy, and check for updates again."); }
+QString couldNotReplaceMessage() { return QStringLiteral("iSpentIt could not replace the installed app. Move it to the Applications folder and try again."); }
 QString downloadCancelledMessage() { return QStringLiteral("The download was cancelled."); }
-QString couldNotPrepareMessage() { return QStringLiteral("SpentIt could not prepare the update. The installed app was not changed."); }
-QString couldNotStartUpdateMessage() { return QStringLiteral("SpentIt could not start the update. The installed app was not changed."); }
-QString downloadMissingMessage() { return QStringLiteral("SpentIt could not find the downloaded update. Try again."); }
+QString couldNotPrepareMessage() { return QStringLiteral("iSpentIt could not prepare the update. The installed app was not changed."); }
+QString couldNotStartUpdateMessage() { return QStringLiteral("iSpentIt could not start the update. The installed app was not changed."); }
+QString downloadMissingMessage() { return QStringLiteral("iSpentIt could not find the downloaded update. Try again."); }
 QString developerIdRequirement() { return QStringLiteral("Developer ID Application: Stefan Wessels (G9HR7CMPD5)"); }
 
 QString helperScript(UpdatePlatform platform) {
@@ -261,7 +261,7 @@ QString helperScript(UpdatePlatform platform) {
             "}\n"
             "trap cleanup EXIT\n"
             "say() {\n"
-            "  /usr/bin/osascript -e \"display dialog \\\"SpentIt could not install the update. $1\\\" buttons {\\\"OK\\\"} default button 1 with title \\\"SpentIt\\\"\" >/dev/null 2>&1 || true\n"
+            "  /usr/bin/osascript -e \"display dialog \\\"iSpentIt could not install the update. $1\\\" buttons {\\\"OK\\\"} default button 1 with title \\\"iSpentIt\\\"\" >/dev/null 2>&1 || true\n"
             "}\n"
             "fail() {\n"
             "  say \"$1\"\n"
@@ -272,16 +272,16 @@ QString helperScript(UpdatePlatform platform) {
             "  /bin/sleep 0.2\n"
             "done\n"
             "/bin/sleep 0.3\n"
-            "mount=$(mktemp -d \"${TMPDIR:-/tmp}/spentit-update.XXXXXX\") || fail \"SpentIt could not prepare the update.\"\n"
+            "mount=$(mktemp -d \"${TMPDIR:-/tmp}/ispentit-update.XXXXXX\") || fail \"iSpentIt could not prepare the update.\"\n"
             "case \"$dest\" in\n"
             "  /Volumes/*|*/AppTranslocation/*)\n"
-            "    fail \"Copy SpentIt to the Applications folder and open that copy.\"\n"
+            "    fail \"Copy iSpentIt to the Applications folder and open that copy.\"\n"
             "    ;;\n"
             "esac\n"
             "/usr/bin/hdiutil attach -nobrowse -readonly -mountpoint \"$mount\" \"$dmg\" >/dev/null || fail \"The downloaded update could not be opened.\"\n"
-            "newapp=$mount/SpentIt.app\n"
-            "[ -d \"$newapp\" ] || fail \"The downloaded update does not contain SpentIt.\"\n"
-            "/usr/bin/codesign --verify --strict \"$newapp\" || fail \"The downloaded update is not a signed SpentIt.\"\n"
+            "newapp=$mount/iSpentIt.app\n"
+            "[ -d \"$newapp\" ] || fail \"The downloaded update does not contain iSpentIt.\"\n"
+            "/usr/bin/codesign --verify --strict \"$newapp\" || fail \"The downloaded update is not a signed iSpentIt.\"\n"
             "authority=$(/usr/bin/codesign -dv --verbose=4 \"$newapp\" 2>&1 | /usr/bin/awk -F= '/^Authority=/ { print substr($0, index($0, \"=\")+1); exit }' || true)\n"
             "expected=\"%1\"\n"
             "[ \"$authority\" = \"$expected\" ] || fail \"The downloaded update is not signed by Stefan Wessels.\"\n"
@@ -289,21 +289,21 @@ QString helperScript(UpdatePlatform platform) {
             "/usr/sbin/spctl --assess --type execute \"$newapp\" || {\n"
             "  case $? in\n"
             "    3) fail \"macOS rejected this update. Keep using your current version.\" ;;\n"
-            "    *) fail \"SpentIt could not check the update with macOS. Try again later.\" ;;\n"
+            "    *) fail \"iSpentIt could not check the update with macOS. Try again later.\" ;;\n"
             "  esac\n"
             "}\n"
             "parent=$(/usr/bin/dirname \"$dest\")\n"
-            "staging=$parent/SpentIt.app.new.$$\n"
-            "old=$parent/SpentIt.app.old.$$\n"
+            "staging=$parent/iSpentIt.app.new.$$\n"
+            "old=$parent/iSpentIt.app.old.$$\n"
             "rm -rf \"$staging\"\n"
-            "/usr/bin/ditto \"$newapp\" \"$staging\" || fail \"SpentIt could not copy the update.\"\n"
+            "/usr/bin/ditto \"$newapp\" \"$staging\" || fail \"iSpentIt could not copy the update.\"\n"
             "/usr/bin/codesign --verify --strict \"$staging\" || { rm -rf \"$staging\"; fail \"The copied update did not stay signed.\"; }\n"
-            "if ! mv \"$dest\" \"$old\"; then rm -rf \"$staging\"; fail \"SpentIt could not move the current app aside.\"; fi\n"
-            "if ! mv \"$staging\" \"$dest\"; then mv \"$old\" \"$dest\" || true; rm -rf \"$staging\"; fail \"SpentIt could not put the update in place.\"; fi\n"
+            "if ! mv \"$dest\" \"$old\"; then rm -rf \"$staging\"; fail \"iSpentIt could not move the current app aside.\"; fi\n"
+            "if ! mv \"$staging\" \"$dest\"; then mv \"$old\" \"$dest\" || true; rm -rf \"$staging\"; fail \"iSpentIt could not put the update in place.\"; fi\n"
             "rm -rf \"$old\"\n"
             "/usr/bin/xattr -dr com.apple.quarantine \"$dest\" || true\n"
             "rm -f \"$dmg\" || true\n"
-            "/usr/bin/open \"$dest\" || fail \"SpentIt was updated, but it did not open. Open it from the Applications folder.\"\n"
+            "/usr/bin/open \"$dest\" || fail \"iSpentIt was updated, but it did not open. Open it from the Applications folder.\"\n"
         ).arg(developerIdRequirement());
     }
     if (platform == UpdatePlatform::Windows) {
@@ -332,14 +332,14 @@ QString helperScript(UpdatePlatform platform) {
         "  sleep 0.2\n"
         "done\n"
         "sleep 0.3\n"
-        "target=\"${HOME:?}/.local/opt/SpentIt/SpentIt\"\n"
+        "target=\"${HOME:?}/.local/opt/iSpentIt/iSpentIt\"\n"
         "notify() {\n"
-        "  if command -v zenity >/dev/null 2>&1; then zenity --error --title=SpentIt --text=\"$1\" || true\n"
-        "  elif command -v notify-send >/dev/null 2>&1; then notify-send SpentIt \"$1\" || true\n"
+        "  if command -v zenity >/dev/null 2>&1; then zenity --error --title=iSpentIt --text=\"$1\" || true\n"
+        "  elif command -v notify-send >/dev/null 2>&1; then notify-send iSpentIt \"$1\" || true\n"
         "  fi\n"
         "}\n"
         "if ! sh \"$installer\" --no-launch; then\n"
-        "  notify \"SpentIt could not install the update. Run the downloaded installer again.\"\n"
+        "  notify \"iSpentIt could not install the update. Run the downloaded installer again.\"\n"
         "  if [ -x \"$target\" ]; then \"$target\" >/dev/null 2>&1 & fi\n"
         "  exit 1\n"
         "fi\n"
@@ -351,7 +351,7 @@ MacLocation classifyMacBundle(QStringView bundlePath) {
     const auto path = QDir::cleanPath(bundlePath.toString());
     if (path.startsWith(QLatin1String("/Volumes/")) || path.contains(QLatin1String("/AppTranslocation/")))
         return MacLocation::FromDiskImage;
-    if (!path.endsWith(QLatin1String("/SpentIt.app")) && path != QLatin1String("/SpentIt.app"))
+    if (!path.endsWith(QLatin1String("/iSpentIt.app")) && path != QLatin1String("/iSpentIt.app"))
         return MacLocation::NotAnApp;
     return MacLocation::Ok;
 }
@@ -365,4 +365,4 @@ QString macBundlePathFromExecutableDir(QStringView executableDir) {
     return path;
 }
 
-} // namespace spentit
+} // namespace ispentit

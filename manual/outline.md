@@ -1,4 +1,4 @@
-# SpentIt help and user manual — proposed outline
+# iSpentIt help and user manual — proposed outline
 
 Date: 2026-11-06  
 Status: chapters 1–12 and all five quick references are bundled, with screenshots
@@ -24,9 +24,9 @@ manual content only; it does not prescribe or change the help viewer.
 
 ## 1. Understand your spending
 
-**Reader's question:** What can SpentIt help me do, and where do I start?
+**Reader's question:** What can iSpentIt help me do, and where do I start?
 
-- What SpentIt is for: understanding money coming in, money going out, and where
+- What iSpentIt is for: understanding money coming in, money going out, and where
   spending belongs.
 - The broad approach: create a file and accounts → bring in transactions →
   review and organize → accept when ready → explore reports.
@@ -138,7 +138,7 @@ control is unavailable. Begin with account, search and selection checks.
 - **Link:** connect postings in different accounts that represent one transfer.
   Both accounts still need their own posting.
 - Keep legitimate repeated purchases separate and reject an incorrect suggestion.
-- Understand a transfer entry created by SpentIt while the other account's
+- Understand a transfer entry created by iSpentIt while the other account's
   imported posting is still missing; resolve it when that posting arrives.
 - Review differing dates or amounts; explain the actual allowed choices and
   how to record a fee or difference when offered.
@@ -198,7 +198,7 @@ up, unavailable original values and unavailable Undo.
 
 ## 9. Use rules for repeated categorization
 
-**Reader's question:** How can SpentIt recognize transactions I categorize the same way?
+**Reader's question:** How can iSpentIt recognize transactions I categorize the same way?
 
 - Start from one familiar example, such as categorizing a recurring grocery payee.
 - Find, create, select and edit a rule; explain matching fields and actions in
@@ -266,14 +266,14 @@ matching behavior before explaining original versus edited text.
 and contributing transactions with a split included only in part.
 **Problems here:** Empty report, unexpected total, unavailable selected account/category,
 negative pie values and results that could not refresh. Do not promise printing
-before that action is available. SpentIt Export can copy a saved report
+before that action is available. iSpentIt Export can copy a saved report
 definition. It does not print the chart or copy the transactions.
 
 ## 12. Look after your work and resolve remaining problems
 
 **Reader's question:** How do I protect my work and recover when something goes wrong?
 
-- Copy the file after a successful close, while SpentIt is not running.
+- Copy the file after a successful close, while iSpentIt is not running.
 - Open that copy with Browse and check the accounts before continuing work.
 - Find the right file and distinguish it from a copy before continuing work.
 - Explain relevant Settings, including date/amount presentation and protection
@@ -281,7 +281,7 @@ definition. It does not print the chart or copy the transactions.
 - Troubleshoot opening failures, unsupported older files, unavailable locations,
   failed writes and interruptions that affect more than one workflow.
 - Distinguish “the change was saved but the screen could not update” from
-  “SpentIt could not confirm whether the change was saved”. Explain checking
+  “iSpentIt could not confirm whether the change was saved”. Explain checking
   the file before retrying an operation that might already have completed.
 - Explain how to change, add, or remove a password in Settings, and that a
   forgotten password still cannot be recovered. A copy keeps the password it
@@ -306,7 +306,7 @@ These are alternate entry points into the same manual, not another walkthrough.
   navigation and calendar controls, with platform differences where needed.
 - [**Search examples**](search-examples.md): Common searches first; advanced syntax
   and the shared regular-expression pattern table separately.
-- [**Words used in SpentIt**](words.md): Short definitions, including Merge versus Link,
+- [**Words used in iSpentIt**](words.md): Short definitions, including Merge versus Link,
   new versus accepted, opening balance, split, refund and transfer.
 - [**Messages and problems**](messages-problems.md): Searchable exact message wording, plain-language
   meaning and links to supported next steps.
@@ -390,7 +390,7 @@ clarified chapter 10’s pre-payment example. The first quick reference,
 [Where do I find…?](where-to-find.md), is also bundled.
 [Keyboard and mouse](keyboard-mouse.md) is committed as `8c3c830`.
 [Search examples](search-examples.md) is bundled under its Go, including the
-shared pattern table moved from Rules. [Words used in SpentIt](words.md) is
+shared pattern table moved from Rules. [Words used in iSpentIt](words.md) is
 now bundled under its Go. [Messages and problems](messages-problems.md) is
 committed as `7524c64`. Context links remain separate work. The sample
 pages used to check the viewer live under `tests/fixtures/help/` and are not

@@ -50,7 +50,7 @@ source value changes only the explicitly active editor buffer.
 
 ## Boundaries and verification
 
-The plain contracts are in `src/app/include/spentit/committed_changes.hpp` and `import_repository.hpp`. Storage implementation is in `src/storage/committed_store.inc`, compiled with the existing import store. Financial validation still uses the independent engine. The Qt model and QML contain no SQL or authoritative money arithmetic.
+The plain contracts are in `src/app/include/ispentit/committed_changes.hpp` and `import_repository.hpp`. Storage implementation is in `src/storage/committed_store.inc`, compiled with the existing import store. Financial validation still uses the independent engine. The Qt model and QML contain no SQL or authoritative money arithmetic.
 
 Independent storage regressions cover interleaved receipts, correction/removal/Undo, exact arithmetic, original evidence, global operation identities, preview freshness, later dependency conflicts, removed duplicate multiplicity, stale/reconfirmed exclusions, genuine legacy schemas, backup restoration and authenticated corruption. Failure tests exercise write/sync faults, process exits and both durable boundaries for each new operation. UI regressions cover guarded editing, retained buffers, explicit removal/Undo, removed reimports, and before/after/unknown acknowledgements and refresh failures.
 

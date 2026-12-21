@@ -1,7 +1,7 @@
-#include <spentit/import_store.hpp>
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/import_store.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <filesystem>
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -9,13 +9,13 @@
 #include <source_location>
 #include <sys/wait.h>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 void check(bool value,const std::source_location& at=std::source_location::current()){if(!value)throw std::runtime_error("Assertion at "+std::to_string(at.line()));}
 template<class F> void fails(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}check(failed);}
-struct Directory {fs::path path;Directory(){std::string s=(fs::temp_directory_path()/"spentit-approval-XXXXXX").string();check(mkdtemp(s.data()));path=fs::canonical(s);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
+struct Directory {fs::path path;Directory(){std::string s=(fs::temp_directory_path()/"ispentit-approval-XXXXXX").string();check(mkdtemp(s.data()));path=fs::canonical(s);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
 constexpr auto key="synthetic-cache-test";
 const Currency cad("CAD");
 const std::string source="!Type:Bank\nD2026-10-01\nT-12.34\nPSYNTHETIC PRIVATE PAYEE\n^\n";
@@ -23,7 +23,7 @@ std::string bytes(const fs::path& p){std::ifstream in(p,std::ios::binary);return
 void write(const fs::path& p,const std::string& value){std::ofstream out(p,std::ios::binary|std::ios::trunc);out<<value;check(bool(out));}
 }
 int main(){try{
-    if(const auto* setting=std::getenv("SPENTIT_CLOSE_ROWS")) {
+    if(const auto* setting=std::getenv("ISPENTIT_CLOSE_ROWS")) {
         const int count=std::stoi(setting);check(count>0 && count<=20000);
         Directory d;const auto path=d.path/"timing",cache=d.path/"cache";
         {auto s=ImportStore::create(path,key,"Synthetic",cad,"2000-01-01");s.opening(0,"2000-01-01",Money(0,cad));
@@ -74,14 +74,14 @@ int main(){try{
     }
     // An obsolete approval location (even a regular file instead of a directory)
     // cannot change policy or block an edited/uncommitted session after a rebuild.
-    write(cache,"SpentIt verification 1\nobsolete-build\ninvalid-hash\n");
+    write(cache,"iSpentIt verification 1\nobsolete-build\ninvalid-hash\n");
     {audits=0;auto s=ImportStore::open_cached(path,key,cache,&context);check(audits==0);
      s.ingest("later","!Type:Bank\nD2026-10-02\nT-2.00\nPLater synthetic import\n^\n",qif::DateOrder::dmy);
      s.certify(cache,&context);check(audits==0);}
     {audits=0;auto s=ImportStore::open_cached(path,key,cache,&context);check(audits==0);
      check(s.balance()==Money(-1434,cad));check(!s.ledger(true).back().committed);
      s.verify(&context);check(audits==1);s.certify(cache,&context);check(audits==1);}
-    check(bytes(cache)=="SpentIt verification 1\nobsolete-build\ninvalid-hash\n");
+    check(bytes(cache)=="iSpentIt verification 1\nobsolete-build\ninvalid-hash\n");
     fs::remove(cache);
     const auto before=bytes(path);fails([&]{ImportStore::open_cached(path,"wrong",cache);});check(bytes(path)==before);
     {audits=0;auto s=ImportStore::open_cached(path,key,cache,&context);check(audits==0);

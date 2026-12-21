@@ -1,4 +1,4 @@
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
 namespace {
 constexpr const char* refresh_rules="Rules, categories, or the import changed; refresh before applying";
 constexpr const char* rules_dataset="Rules are not enabled for this dataset";
@@ -204,7 +204,7 @@ constexpr auto exclude_automatic_rule_duplicates=R"SQL(
 
 bool ImportStore::rules_supported() const { return rules_format(impl_->db); }
 
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
 app::RuleImage ImportStore::rule_image() const { fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset"); }
 std::vector<app::RuleTombstone> ImportStore::rule_tombstones() const { fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset"); }
 app::RuleSaveReceipt ImportStore::save_rules(std::string_view,const app::RuleSaveRequest&,std::int64_t,const app::OperationContext&) { fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset"); }
@@ -391,7 +391,7 @@ app::RulePreviewResult ImportStore::preview_pending_rules(const app::RulePreview
                     protected_allocations[side->endpoint.entry].push_back(side->endpoint.allocation);
         // Same membership as current_ledger(), without materializing all drafts
         // or generated counterpart rows (which have no imported source).
-        Statement accepted(impl_->db,"SELECT h.batch,h.ordinal,h.revision FROM entry_heads h JOIN entry_values e USING(batch,ordinal,revision) WHERE h.batch IN(SELECT id FROM batches WHERE account_id=spentit_account()) AND e.active=1 ORDER BY e.date,h.batch,h.ordinal");
+        Statement accepted(impl_->db,"SELECT h.batch,h.ordinal,h.revision FROM entry_heads h JOIN entry_values e USING(batch,ordinal,revision) WHERE h.batch IN(SELECT id FROM batches WHERE account_id=ispentit_account()) AND e.active=1 ORDER BY e.date,h.batch,h.ordinal");
         while(!request.new_only && accepted.row()) {
             context.checkpoint();
             imports::Occurrence id{accepted.bytes(0),static_cast<std::size_t>(accepted.integer(1))};
@@ -404,7 +404,7 @@ app::RulePreviewResult ImportStore::preview_pending_rules(const app::RulePreview
             else viewed.draft=entry_snapshot(id,accepted.integer(2),&viewed.source).draft;
             evaluate(std::move(viewed));
         }
-        Statement pending(impl_->db,"SELECT v.batch,v.ordinal FROM versions v JOIN batches b ON b.id=v.batch WHERE b.account_id=spentit_account() AND (b.state IN(0,4) OR (b.state=1 AND EXISTS(SELECT 1 FROM restored_import_drafts restored WHERE (restored.batch,restored.ordinal)=(v.batch,v.ordinal)))) AND (b.state!=4 OR EXISTS(SELECT 1 FROM retained_transfer_rows keep WHERE keep.batch=v.batch AND keep.ordinal=v.ordinal)) AND NOT EXISTS(SELECT 1 FROM accepted_transactions t WHERE t.batch=v.batch AND t.ordinal=v.ordinal) AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) AND v.decision IN(0,1) AND v.revision=(SELECT max(revision) FROM versions WHERE batch=v.batch AND ordinal=v.ordinal)");
+        Statement pending(impl_->db,"SELECT v.batch,v.ordinal FROM versions v JOIN batches b ON b.id=v.batch WHERE b.account_id=ispentit_account() AND (b.state IN(0,4) OR (b.state=1 AND EXISTS(SELECT 1 FROM restored_import_drafts restored WHERE (restored.batch,restored.ordinal)=(v.batch,v.ordinal)))) AND (b.state!=4 OR EXISTS(SELECT 1 FROM retained_transfer_rows keep WHERE keep.batch=v.batch AND keep.ordinal=v.ordinal)) AND NOT EXISTS(SELECT 1 FROM accepted_transactions t WHERE t.batch=v.batch AND t.ordinal=v.ordinal) AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) AND v.decision IN(0,1) AND v.revision=(SELECT max(revision) FROM versions WHERE batch=v.batch AND ordinal=v.ordinal)");
         while(pending.row()){context.checkpoint();evaluate(load_row({pending.bytes(0),static_cast<std::size_t>(pending.integer(1))},false));}
     };
     if(ledger) {

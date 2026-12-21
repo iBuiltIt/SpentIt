@@ -1,11 +1,11 @@
 #pragma once
 
-#include "spentit/action_history.hpp"
+#include "ispentit/action_history.hpp"
 #include <string_view>
 
 struct sqlite3;
 
-namespace spentit::storage {
+namespace ispentit::storage {
 
 // Internal persistence primitive. The caller owns the SQLCipher transaction and
 // must restore/validate the domain payload before calling reversed(). This class
@@ -52,4 +52,4 @@ private:
     void insert(const app::ActionSummary&, std::string_view digest, bool preparing);
 };
 
-} // namespace spentit::storage
+} // namespace ispentit::storage

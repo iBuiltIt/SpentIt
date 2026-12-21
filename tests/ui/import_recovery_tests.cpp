@@ -1,5 +1,5 @@
 #include "import_model.hpp"
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <QTest>
 #include <QTemporaryDir>
 #include <QSettings>
@@ -10,7 +10,7 @@
 #include "controls_style.hpp"
 #include "manual_review_preferences.h"
 #include <QFont>
-using namespace spentit;
+using namespace ispentit;
 
 class RecoveryUiTests : public QObject {
     Q_OBJECT
@@ -33,8 +33,8 @@ class RecoveryUiTests : public QObject {
     }
 private slots:
     void initTestCase() {
-        if(qEnvironmentVariableIsSet("SPENTIT_TEST_DIAGNOSTICS"))QVERIFY(spentit::diagnostics::Collector::instance().enable());
-        QCoreApplication::setOrganizationName("SpentItTests");QCoreApplication::setApplicationName("RecoveryUi");
+        if(qEnvironmentVariableIsSet("ISPENTIT_TEST_DIAGNOSTICS"))QVERIFY(ispentit::diagnostics::Collector::instance().enable());
+        QCoreApplication::setOrganizationName("iSpentItTests");QCoreApplication::setApplicationName("RecoveryUi");
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());
         QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,settings.path());
@@ -46,7 +46,7 @@ private slots:
         retained(path,std::string_view(bytes.constData(),static_cast<std::size_t>(bytes.size())));
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         model.command("open",{{"path",path}});QTRY_VERIFY_WITH_TIMEOUT(!model.busy(),30000);QVERIFY2(model.error().isEmpty(),qPrintable(model.error()));
         QVERIFY(model.state().value("startupImportCleanup").toBool());QVERIFY(model.state().value("batches").toList().isEmpty());
         QVERIFY(root->property("workspaceFeedback").toString().contains("incomplete import has been removed"));
@@ -68,7 +68,7 @@ private slots:
 
 };
 int main(int argc,char** argv) {
-    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();
+    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();
     RecoveryUiTests tests;return QTest::qExec(&tests,argc,argv);
 }
 #include "import_recovery_tests.moc"

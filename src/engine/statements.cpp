@@ -1,5 +1,5 @@
-#include <spentit/statements.hpp>
-#include <spentit/category.hpp>
+#include <ispentit/statements.hpp>
+#include <ispentit/category.hpp>
 #include <algorithm>
 #include <chrono>
 #include <cctype>
@@ -8,7 +8,7 @@
 #include <set>
 #include <utility>
 
-namespace spentit::statements {
+namespace ispentit::statements {
 namespace {
 constexpr std::size_t max_depth = 32;
 constexpr std::size_t max_header = 64 * 1024;
@@ -647,4 +647,4 @@ qif::Result parse_occurrence(std::string_view slice, std::string_view parser, co
     }
     return std::move(parsed.results[0]);
 }
-} // namespace spentit::statements
+} // namespace ispentit::statements

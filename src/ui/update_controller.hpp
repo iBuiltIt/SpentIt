@@ -53,7 +53,7 @@ signals:
 private:
     void beginCheck(bool interactive);
     void finishCheck(QNetworkReply* reply);
-    void applyOffer(const spentit::UpdateOfferResult& offer);
+    void applyOffer(const ispentit::UpdateOfferResult& offer);
     void startDownload(const QUrl& url, const QString& fileName, qint64 maxBytes);
     void finishDownload();
     void fail(const QString& message, bool announce);

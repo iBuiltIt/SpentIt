@@ -4,7 +4,7 @@ app::RuleReapplyPreview reapply_preview(ImportStore& store,bool replace=false,st
 app::RuleReapplyReceipt reapply_apply(ImportStore& store,std::string_view operation,const app::RuleReapplyRequest& request){app::OperationContext context;return store.apply_rule_reapply(operation,request,context);}
 app::TransferRequest reapply_merge(ImportStore& store){app::TransferRequest request{};request.action=app::TransferAction::merge;request.link="merged";request.kept="merged-kept";request.expected_sequence=store.transfer_sequence();request.left=reapply_fact(1,"left",Money(-10000,cad),"2026-10-26");request.right=reapply_fact(2,"shop",Money(10000,cad),"2026-10-26");request.batch_revision=1;request.right_revision=1;request.payee="Left";return request;}
 void reapply_basics(){
-    Directory dir("spentit-reapply-XXXXXX");const auto path=dir.path/"doc";
+    Directory dir("ispentit-reapply-XXXXXX");const auto path=dir.path/"doc";
     {
         auto s=create(path);s.create_account(2,"Visa",cad,"2026-08-01");s.select_account(2);s.opening(0,"2026-08-01",Money(0,cad));s.select_account(1);
         save_rules(s,"save-payee",{rule_of("payee-rule","Payee rule",rules::Scope::transaction,rules::InputField::payee,marker,{"Ruled Payee",{},"rule-default",false})},0);
@@ -40,7 +40,7 @@ void reapply_basics(){
         s.verify();
     }
     check(query(path,"SELECT ruleset_revision FROM entry_rule_fields WHERE batch='rows' AND ordinal=0 AND revision=1")=="1");no_leaks(dir.path);
-    Directory unused("spentit-reapply-unused-XXXXXX");const auto spare=unused.path/"doc";
+    Directory unused("ispentit-reapply-unused-XXXXXX");const auto spare=unused.path/"doc";
     {
         auto s=create(spare);save_rules(s,"save-miss",{rule_of("miss","Miss",rules::Scope::transaction,rules::InputField::payee,"NoSuchPayee",{"Nope",{},"rule-default",false})},0);
         s.ingest("batch",plain_source,qif::DateOrder::dmy);s.commit("batch",0,"publish");
@@ -51,7 +51,7 @@ void reapply_basics(){
         auto next=reapply_preview(s);check(next.request.changed==1);auto wrote=reapply_apply(s,"unused",next.request);check(wrote.operation=="unused" && s.committed_entry({"batch",0}).current.draft.payee=="Ruled Payee");s.verify();
     }
     no_leaks(unused.path);
-    Directory linked("spentit-reapply-link-XXXXXX");const auto link_path=linked.path/"doc";
+    Directory linked("ispentit-reapply-link-XXXXXX");const auto link_path=linked.path/"doc";
     {
         auto s=create(link_path);s.create_account(2,"Visa",cad,"2026-08-01");s.select_account(2);s.opening(0,"2026-08-01",Money(0,cad));s.select_account(1);
         apply_category(s,"fees",make("fees","Fees"));
@@ -84,10 +84,10 @@ void reapply_recover(const fs::path& path,const app::RuleReapplyPreview& preview
 }
 void reapply_faults(){
     fault_vfs::install();int positions=0;
-    {Directory dir("spentit-reapply-probe-XXXXXX");const auto preview=reapply_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);reapply_apply(s,"fault",preview.request);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
-    auto one_disk_full=[&](int position){Directory dir("spentit-reapply-full-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);{auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_FULL);try{reapply_apply(s,"fault",preview.request);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}reapply_recover(path,preview,true);no_leaks(dir.path);};
-    if(positions<=80){for(int position=1;position<=positions;++position){Directory dir("spentit-reapply-fault-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{reapply_apply(s,"fault",preview.request);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}reapply_recover(path,preview,true);no_leaks(dir.path);}}
+    {Directory dir("ispentit-reapply-probe-XXXXXX");const auto preview=reapply_fault_setup(dir.path/"doc");auto s=ImportStore::open(dir.path/"doc",password);fault_vfs::arm(-1);reapply_apply(s,"fault",preview.request);positions=fault_vfs::seen;fault_vfs::disarm();check(positions>0);}
+    auto one_disk_full=[&](int position){Directory dir("ispentit-reapply-full-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);{auto s=ImportStore::open(path,password);fault_vfs::arm(position,SQLITE_FULL);try{reapply_apply(s,"fault",preview.request);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}reapply_recover(path,preview,true);no_leaks(dir.path);};
+    if(positions<=80){for(int position=1;position<=positions;++position){Directory dir("ispentit-reapply-fault-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);{auto s=ImportStore::open(path,password);fault_vfs::arm(position,position%2?SQLITE_FULL:SQLITE_IOERR_WRITE);try{reapply_apply(s,"fault",preview.request);}catch(const ImportError&){}catch(const app::OperationOutcomeUnknown&){}check(fault_vfs::fired);fault_vfs::disarm();}reapply_recover(path,preview,true);no_leaks(dir.path);}}
     else one_disk_full(1);
-    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("spentit-reapply-observer-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);s.observer([&](ImportPhase current){if(current==phase)_exit(72);});reapply_apply(s,"fault",preview.request);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(path,password);check(s.rule_reapply_outcome("fault").has_value()==(phase==ImportPhase::after_commit));}reapply_recover(path,preview,false);no_leaks(dir.path);}
+    for(const auto phase:{ImportPhase::before_commit,ImportPhase::after_commit}){Directory dir("ispentit-reapply-observer-XXXXXX");const auto path=dir.path/"doc";const auto preview=reapply_fault_setup(path);const auto child=fork();check(child>=0);if(child==0){auto s=ImportStore::open(path,password);s.observer([&](ImportPhase current){if(current==phase)_exit(72);});reapply_apply(s,"fault",preview.request);_exit(0);}int status=0;check(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==72);{auto s=ImportStore::open(path,password);check(s.rule_reapply_outcome("fault").has_value()==(phase==ImportPhase::after_commit));}reapply_recover(path,preview,false);no_leaks(dir.path);}
     std::cout<<"reapply faults: "<<positions<<" fault positions"<<(positions<=80?" swept":" observer and one disk-full")<<"\n";
 }

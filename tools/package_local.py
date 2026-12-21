@@ -48,17 +48,17 @@ def main():
             parser.error('Duplicate DLL basenames.')
     elif system not in ('Darwin', 'Linux'):
         parser.error(f'Unsupported platform: {system}')
-    target = 'spentit_macos_bundle' if system == 'Darwin' else 'spentit_import_experiment'
+    target = 'ispentit_macos_bundle' if system == 'Darwin' else 'ispentit_import_experiment'
     run('cmake', '--build', build, '--config', 'Release', '--target', target, '--parallel', '2')
     output.mkdir(parents=True, exist_ok=False)
     # A failed deployment deliberately leaves an INCOMPLETE marker for diagnosis.
     marker = output / 'INCOMPLETE'
     marker.write_text('Packaging has not completed. Do not use this directory.\n')
     if system == 'Darwin':
-        source = build / 'local-app/SpentIt.app'
+        source = build / 'local-app/iSpentIt.app'
         if not source.exists():
-            source = build / 'local-app/Release/SpentIt.app'
-        app = output / 'SpentIt.app'
+            source = build / 'local-app/Release/iSpentIt.app'
+        app = output / 'iSpentIt.app'
         shutil.copytree(source, app, symlinks=True)
         library_paths = [Path(deploy).parent.parent / 'lib', *args.libpath]
         command = [str(deploy), str(app), f'-qmldir={ROOT / "src/ui"}',
@@ -70,14 +70,14 @@ def main():
             raise SystemExit(f'Qt deployment failed; inspect {output / "deployment.log"}.')
         run('codesign', '--verify', '--deep', '--strict', app)
     elif system == 'Linux':
-        run('cmake', '--install', build, '--config', 'Release', '--component', 'SpentIt', '--prefix', output)
+        run('cmake', '--install', build, '--config', 'Release', '--component', 'iSpentIt', '--prefix', output)
         # Archive is a host-local install tree, not a self-contained AppImage.
         (output / 'RUNTIME-REQUIREMENTS.txt').write_text(
             'Requires matching system Qt 6.8+ (Quick, Controls, QML, platform plugins), OpenSSL 3 and PCRE2 10.49.\n'
-            'Run bin/SpentIt. Install this tree into a prefix on PATH for desktop menu integration.\n'
+            'Run bin/iSpentIt. Install this tree into a prefix on PATH for desktop menu integration.\n'
             'No cross-distribution portability is claimed.\n')
     else:
-        exe = output / 'SpentIt.exe'
+        exe = output / 'iSpentIt.exe'
         shutil.copy2(args.exe, exe)
         for dll in args.dll:
             shutil.copy2(dll, output / dll.name)

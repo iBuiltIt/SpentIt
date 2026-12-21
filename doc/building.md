@@ -3,7 +3,7 @@
 Last updated: 2026-11-19
 
 The release rules database is version 2 and upgrades version-1 files on open.
-The rules-off build still writes version 69. The application version is 1.0.6.
+The rules-off build still writes version 69. The application version is 1.0.7.
 See [release schema](release-schema.md) for upgrade behavior.
 
 ## Prerequisites
@@ -36,7 +36,7 @@ on `NDEBUG`.
 Optional rules-only engine tests, without the application:
 
 ```sh
-cmake -S . -B build/rules-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSPENTIT_RULES=ON
+cmake -S . -B build/rules-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DISPENTIT_RULES=ON
 cmake --build build/rules-debug
 ctest --test-dir build/rules-debug --output-on-failure
 ```
@@ -47,8 +47,8 @@ Ordinary engine builds do not download it. Prepare the pinned source before an
 application build:
 
 ```sh
-curl --fail --location https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz -o /tmp/spentit-sqlcipher-4.19.0.tar.gz
-python3 tools/prepare_sqlcipher.py /tmp/spentit-sqlcipher-4.19.0.tar.gz
+curl --fail --location https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz -o /tmp/ispentit-sqlcipher-4.19.0.tar.gz
+python3 tools/prepare_sqlcipher.py /tmp/ispentit-sqlcipher-4.19.0.tar.gz
 ```
 
 Point `OPENSSL_ROOT_DIR` at the installed OpenSSL if CMake cannot find it. On
@@ -60,21 +60,21 @@ this macOS setup that path is `/opt/homebrew/opt/openssl@3`.
 cmake -S . -B build/import-ui-rules-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH=/opt/homebrew \
   -DOPENSSL_ROOT_DIR=/opt/homebrew/opt/openssl@3 \
-  -DSPENTIT_STORAGE_PROTOTYPE=ON -DSPENTIT_IMPORT_WORKFLOW=ON \
-  -DSPENTIT_IMPORT_UI=ON -DSPENTIT_RULES=ON \
-  -DSPENTIT_SQLCIPHER_SOURCE="$PWD/build/dependencies/sqlcipher-build" \
-  -DSPENTIT_APPLICATION_OUTPUT_DIRECTORY="$PWD/build"
-cmake --build build/import-ui-rules-release --target spentit_import_experiment -j 2
-./build/SpentIt
+  -DISPENTIT_STORAGE_PROTOTYPE=ON -DISPENTIT_IMPORT_WORKFLOW=ON \
+  -DISPENTIT_IMPORT_UI=ON -DISPENTIT_RULES=ON \
+  -DISPENTIT_SQLCIPHER_SOURCE="$PWD/build/dependencies/sqlcipher-build" \
+  -DISPENTIT_APPLICATION_OUTPUT_DIRECTORY="$PWD/build"
+cmake --build build/import-ui-rules-release --target ispentit_import_experiment -j 2
+./build/iSpentIt
 ```
 
 `CMAKE_PREFIX_PATH` and `OPENSSL_ROOT_DIR` are local examples, not hardcoded
-requirements. A rules-off tree uses the same flags with `SPENTIT_RULES=OFF`.
+requirements. A rules-off tree uses the same flags with `ISPENTIT_RULES=OFF`.
 Import-workflow builds need PCRE2 even when rules are off.
 
-The flags `SPENTIT_STORAGE_PROTOTYPE` and `SPENTIT_IMPORT_WORKFLOW` enable the
+The flags `ISPENTIT_STORAGE_PROTOTYPE` and `ISPENTIT_IMPORT_WORKFLOW` enable the
 application storage and import targets. They are not a separate prototype to
-run instead of `./build/SpentIt`.
+run instead of `./build/iSpentIt`.
 
 Run the tests that cover the change. A configure command is not a passing run.
 Record the host, the build, and the result in the work notes you give the
@@ -120,7 +120,7 @@ full. Each `Sweep selected/total` line reports how many positions are used.
 
 Use `python3 tools/run_release_tests.py --exhaustive --output build/release-full-sweeps`
 to cover every position in those sweeps. The manifest records the mode.
-For direct CTest runs, set `SPENTIT_EXHAUSTIVE=1` in the environment.
+For direct CTest runs, set `ISPENTIT_EXHAUSTIVE=1` in the environment.
 Both modes keep the separate commit boundary checks and the existing bounded
 scenarios, including password changes.
 

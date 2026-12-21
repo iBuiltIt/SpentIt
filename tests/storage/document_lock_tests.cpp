@@ -1,5 +1,5 @@
 #include "../../src/storage/document_lock.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <sqlite3.h>
 #include <filesystem>
 #include <fstream>
@@ -11,8 +11,8 @@
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
-using spentit::storage::DocumentLock;
-using spentit::storage::ImportError;
+using ispentit::storage::DocumentLock;
+using ispentit::storage::ImportError;
 namespace fs=std::filesystem;
 namespace {
 void check(bool value,const std::source_location& where=std::source_location::current()) {
@@ -20,7 +20,7 @@ void check(bool value,const std::source_location& where=std::source_location::cu
 }
 struct Directory {
     fs::path path;
-    Directory(){std::string name=(fs::temp_directory_path()/"spentit-lock-XXXXXX").string();check(::mkdtemp(name.data())!=nullptr);path=fs::canonical(name);}
+    Directory(){std::string name=(fs::temp_directory_path()/"ispentit-lock-XXXXXX").string();check(::mkdtemp(name.data())!=nullptr);path=fs::canonical(name);}
     ~Directory(){std::error_code error;fs::remove_all(path,error);}
 };
 void file(const fs::path& path) {

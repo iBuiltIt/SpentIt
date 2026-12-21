@@ -1,9 +1,9 @@
-#include <spentit/diagnostics.hpp>
-namespace diag = spentit::diagnostics;
-#include <spentit/import_store.hpp>
-#include <spentit/statements.hpp>
-#include <spentit/date_format.hpp>
-#include <spentit/rule_regex.hpp>
+#include <ispentit/diagnostics.hpp>
+namespace diag = ispentit::diagnostics;
+#include <ispentit/import_store.hpp>
+#include <ispentit/statements.hpp>
+#include <ispentit/date_format.hpp>
+#include <ispentit/rule_regex.hpp>
 #ifndef _WIN32
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -30,11 +30,11 @@ namespace diag = spentit::diagnostics;
 #include "verification_cache.hpp"
 #include "document_lock.hpp"
 #include "action_chain.hpp"
-#ifdef SPENTIT_RULES_STORAGE
-#include <spentit/rule_preview.hpp>
+#ifdef ISPENTIT_RULES_STORAGE
+#include <ispentit/rule_preview.hpp>
 #endif
 
-namespace spentit::storage {
+namespace ispentit::storage {
 namespace {
 #include "release_v2.inc"
 constexpr const char* keep_dataset_setup = R"SQL(
@@ -181,7 +181,7 @@ public:
     // starts the real transaction. A nested call joins it with a savepoint.
     explicit Atomic(sqlite3* db, int* depth = nullptr) : db_(db), depth_(depth) {
         if (depth_ && *depth_ > 0) {
-            name_ = "spentit_undo_" + std::to_string(*depth_);
+            name_ = "ispentit_undo_" + std::to_string(*depth_);
             exec(db_, ("SAVEPOINT " + name_).c_str());
             savepoint_ = true;
         } else {
@@ -280,7 +280,7 @@ ResolvedTransfers resolved_transfers(const std::vector<app::TransferView>& value
 #include "manual_codec.inc"
 #include "session_snapshot.inc"
 bool same_draft(const imports::DraftRow&,const imports::DraftRow&);
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
 constexpr const char* schema=R"SQL(
 PRAGMA application_id=1397770577;
 PRAGMA user_version=69;
@@ -796,7 +796,7 @@ void load_metadata(sqlite3*,const imports::Occurrence&,std::int64_t,imports::Dra
 void load_metadata(sqlite3*,const imports::Occurrence&,std::int64_t,imports::DraftRow&,bool,const Statement&);
 bool categories_format(sqlite3*){return true;}
 bool rules_format(sqlite3*){
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
     return true;
 #else
     return false;
@@ -815,7 +815,7 @@ void bind_candidate(Statement& statement,const qif::Record& record) {
     statement.integer(5,std::any_of(record.associated_fitids.begin(),record.associated_fitids.end(),[&](const auto& id){return id!=primary;}));
 }
 constexpr const char* candidate_where =
-    "b.account_id=spentit_account() AND b.state IN(0,1,4) AND r.batch<>?4 AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal) AND v.decision=1 "
+    "b.account_id=ispentit_account() AND b.state IN(0,1,4) AND r.batch<>?4 AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal) AND v.decision=1 "
     "AND (b.parser='manual-v1' OR ?5=1 OR (?3<>'' AND EXISTS(SELECT 1 FROM source_associations a JOIN source_occurrences o ON o.batch=a.source_batch AND o.ordinal=a.source_ordinal WHERE a.ledger_batch=r.batch AND a.ledger_ordinal=r.ordinal AND o.fitid=?3)) "
     "OR ((r.original=?2 OR r.original IS NULL OR ?2 IS NULL) AND (r.source_date=?1 OR r.source_date='' OR ?1='')))";
 constexpr auto max_associated_ids=4096U;
@@ -1223,7 +1223,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
         if(overwrite && win::path_exists(path)) {
             if(!win::is_single_regular_file(path))fail(SQLITE_CANTOPEN,"Dataset is not a supported regular file");
             // Explicit creation-time replacement discards the old database and its journals.
-            // Keep the document lock throughout so another SpentIt instance cannot use it.
+            // Keep the document lock throughout so another iSpentIt instance cannot use it.
             for(const auto* suffix:{"-journal","-wal","-shm"}) {
                 auto sidecar=path; sidecar+=suffix;
                 const auto removed=win::remove_if_present(sidecar);
@@ -1237,7 +1237,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
         if(overwrite && ::lstat(path.c_str(),&previous)==0) {
             if(!S_ISREG(previous.st_mode) || previous.st_nlink!=1)fail(SQLITE_CANTOPEN,"Dataset is not a supported regular file");
             // Explicit creation-time replacement discards the old database and its journals.
-            // Keep the document lock throughout so another SpentIt instance cannot use it.
+            // Keep the document lock throughout so another iSpentIt instance cannot use it.
             for(const auto* suffix:{"-journal","-wal","-shm"}) {
                 const auto sidecar=path.string()+suffix;
                 if(::unlink(sidecar.c_str())!=0 && errno!=ENOENT)fail(SQLITE_IOERR_DELETE,"Cannot remove the old dataset journal");
@@ -1262,7 +1262,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
 #endif
     impl->lock->validate();
     sqlite3* db = impl->db;
-    ok(sqlite3_create_function_v2(db,"spentit_account",0,SQLITE_UTF8,impl.get(),
+    ok(sqlite3_create_function_v2(db,"ispentit_account",0,SQLITE_UTF8,impl.get(),
         [](sqlite3_context* ctx,int,sqlite3_value**){
             sqlite3_result_int64(ctx,static_cast<Impl*>(sqlite3_user_data(ctx))->selected_account);
         },nullptr,nullptr,nullptr));
@@ -1272,7 +1272,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
         },nullptr,nullptr,nullptr));
     ok(sqlite3_create_function_v2(db,"spentit_cleanup",0,SQLITE_UTF8,impl.get(),
         [](sqlite3_context* ctx,int,sqlite3_value**){sqlite3_result_int(ctx,static_cast<Impl*>(sqlite3_user_data(ctx))->cleaning?1:0);},nullptr,nullptr,nullptr));
-    ok(sqlite3_create_function_v2(db,"spentit_verifying",0,SQLITE_UTF8,impl.get(),
+    ok(sqlite3_create_function_v2(db,"ispentit_verifying",0,SQLITE_UTF8,impl.get(),
         [](sqlite3_context* ctx,int,sqlite3_value**){sqlite3_result_int(ctx,static_cast<Impl*>(sqlite3_user_data(ctx))->verifying?1:0);},nullptr,nullptr,nullptr));
     sqlite3_limit(db, SQLITE_LIMIT_LENGTH, static_cast<int>(qif::max_file + 1024 * 1024));
     sqlite3_limit(db, SQLITE_LIMIT_SQL_LENGTH, 64 * 1024);
@@ -1289,7 +1289,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
     }
     bool upgrade=false;
     if (!create) {
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         const auto format=scalar(db,"PRAGMA user_version");
         upgrade=format=="1";
         const bool supported=upgrade || format=="2";
@@ -1297,8 +1297,8 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
         const bool supported=scalar(db,"PRAGMA user_version")=="69";
 #endif
         if(scalar(db,"PRAGMA application_id")!="1397770577" || !supported)
-            fail(SQLITE_SCHEMA,"This dataset format is not supported by this version of SpentIt; the file has not been changed");
-#ifdef SPENTIT_RULES_STORAGE
+            fail(SQLITE_SCHEMA,"This dataset format is not supported by this version of iSpentIt; the file has not been changed");
+#ifdef ISPENTIT_RULES_STORAGE
         if(scalar(db,"SELECT count(*) FROM sqlite_master WHERE (type='table' AND name='restored_import_rows') OR (type='view' AND name='restored_import_drafts')")!=(upgrade?"0":"2"))
             fail(SQLITE_SCHEMA,"Unmerge structure does not match format version");
         if(!upgrade && scalar(db,"SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN('restored_import_rows_immutable','restored_import_rows_keep','version_pending','allocation_pending','source_immutable','source_associations_keep')")!="6")
@@ -1317,7 +1317,7 @@ ImportStore ImportStore::connect(const std::filesystem::path& requested_path, st
         const auto common=scalar(db,"SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN('account','account_creations','sources','batches','records','versions','allocations','operations','events','entry_revisions','entry_allocations','entry_heads','ledger_operations','change_dependencies','history_order','review_stamps','category_state','category_versions','category_heads','category_operations','operation_registry','draft_fields','entry_fields','draft_allocation_meta','entry_allocation_meta')");
         const auto rule_tables=scalar(db,"SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN('rule_state','rule_definitions','rule_heads','rule_operations','rule_operation_requests','rule_snapshots','rule_applications','draft_rule_fields','draft_rule_allocations','entry_rule_fields','entry_rule_allocations','rule_reapplications','rule_reapplication_members')");
         const auto bulk_tables=scalar(db,"SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN('bulk_operations','bulk_members')");
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         if(common!="25" || rule_tables!="13" || bulk_tables!="2")
 #else
         if(common!="25" || rule_tables!="0" || bulk_tables!="0")
@@ -1390,7 +1390,7 @@ CREATE TABLE report_periods(report TEXT NOT NULL REFERENCES reports(id) ON DELET
         exec(db,"CREATE TABLE amount_preferences(singleton INTEGER PRIMARY KEY CHECK(singleton=1),enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),style TEXT NOT NULL CHECK(style IN('comma-dot','dot-comma','space-comma'))) STRICT; CREATE TRIGGER amount_preferences_keep BEFORE DELETE ON amount_preferences BEGIN SELECT RAISE(ABORT,'Amount preferences are required'); END;");
         exec(db,"CREATE TABLE dataset_preferences(singleton INTEGER PRIMARY KEY CHECK(singleton=1),date_format TEXT NOT NULL,default_categories INTEGER NOT NULL CHECK(default_categories IN(0,1))) STRICT; CREATE TRIGGER dataset_preferences_keep BEFORE DELETE ON dataset_preferences BEGIN SELECT RAISE(ABORT,'Dataset setup is immutable'); END;");
         exec(db,keep_dataset_setup);
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         exec(db,release_v2);
 #endif
         transaction.commit();
@@ -1400,7 +1400,7 @@ CREATE TABLE report_periods(report TEXT NOT NULL REFERENCES reports(id) ON DELET
         const auto& state=*static_cast<Impl*>(pointer);
         return state.finalized && (action==SQLITE_INSERT || action==SQLITE_UPDATE || action==SQLITE_DELETE)?SQLITE_DENY:SQLITE_OK;
     },store.impl_.get());
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
     exec(db,"CREATE TEMP VIEW restored_import_rows AS SELECT NULL AS batch,NULL AS ordinal,NULL AS answer,NULL AS merge_answer WHERE 0;"
             "CREATE TEMP VIEW restored_import_drafts AS SELECT batch,ordinal FROM restored_import_rows");
 #endif
@@ -1557,7 +1557,7 @@ std::string ImportStore::local_preferences_identity() const {
     if(!row.row())return {};
     const auto salt=row.bytes(0);
     if(salt.size()!=32 || salt.find_first_not_of("0123456789abcdefABCDEF")!=std::string::npos)return {};
-    return session_snapshot::digest("SpentIt/local-preferences/v1:"+salt);
+    return session_snapshot::digest("iSpentIt/local-preferences/v1:"+salt);
 }
 void ImportStore::set_amount_format(const AmountFormat& format) {
     validate_amount_format(format);
@@ -1723,12 +1723,12 @@ void ImportStore::opening(std::int64_t expected,std::string_view date,const Mone
     if(!batches().empty() || initial.revision!=0 || transfer_participation(impl_->db,initial.identity)) {
         const auto token=action_token();correct_opening("opening-"+std::to_string(token.session)+"-"+std::to_string(token.epoch),date,amount);return;
     }
-    Statement grouped(impl_->db,"SELECT 1 FROM import_group_accounts m JOIN import_groups g ON g.id=m.group_id WHERE m.account_id=spentit_account() AND m.created=1 AND g.state IN(0,1,2)");if(grouped.row())fail(SQLITE_CONSTRAINT,"Use the import account balance review for this account");
+    Statement grouped(impl_->db,"SELECT 1 FROM import_group_accounts m JOIN import_groups g ON g.id=m.group_id WHERE m.account_id=ispentit_account() AND m.created=1 AND g.state IN(0,1,2)");if(grouped.row())fail(SQLITE_CONSTRAINT,"Use the import account balance review for this account");
     iso_date(date); const auto acct=account(); require_writable_account(impl_->db,acct.identity);
     if(explicit_account_money(impl_->db,acct.identity))fail(SQLITE_CONSTRAINT,"Use the explicit opening correction after an account command");
     Atomic a(impl_->db); acct.opening.require_compatible(amount);
     if(acct.frozen || acct.revision!=expected || expected==INT64_MAX) fail(SQLITE_CONSTRAINT,"Opening balance is frozen or changed");
-    Statement s(impl_->db,"UPDATE account SET opening_date=?,opening=?,revision=revision+1,confirmed=1 WHERE singleton=spentit_account()");
+    Statement s(impl_->db,"UPDATE account SET opening_date=?,opening=?,revision=revision+1,confirmed=1 WHERE singleton=ispentit_account()");
     s.text(1,date); s.integer(2,amount.units()); s.done();
     for(const auto& b:batches()) if(b.state==app::BatchState::pending || b.state==app::BatchState::captured || b.state==app::BatchState::protected_drafts) advance(impl_->db,b.id,b.revision,"opening",static_cast<int>(b.state));
     finish([&]{a.commit();},true);
@@ -1989,7 +1989,7 @@ app::BatchInfo ImportStore::ingest(std::string_view id,std::string_view bytes,qi
     begin_import_action(id,action_request.bytes);
     Statement evidence(impl_->db,"INSERT INTO sources(id,bytes) VALUES(?,?)"); evidence.text(1,id); evidence.blob(2,bytes); evidence.done();
     retain_source_header(impl_->db,id,"qif","qif","");
-    Statement insert(impl_->db,"INSERT INTO batches VALUES(?,?,?,0,0,?,?,0,spentit_account(),?1,NULL)");
+    Statement insert(impl_->db,"INSERT INTO batches VALUES(?,?,?,0,0,?,?,0,ispentit_account(),?1,NULL)");
     insert.text(1,id); insert.integer(2,static_cast<int>(profile)); insert.text(3,qif::parser_version);
     insert.integer(4,integer(parsed.records.size())); insert.integer(5,parsed.valid()?0:1); insert.done();
     pin_source_currency(impl_->db,id,acct.currency);
@@ -2021,7 +2021,7 @@ app::BatchInfo ImportStore::ingest_controlled(std::string_view id,std::string_vi
         begin_import_action(id,action_request.bytes);
         Statement evidence(impl_->db,"INSERT INTO sources(id,bytes) VALUES(?,?)");evidence.text(1,id);evidence.blob(2,bytes);evidence.done();
         retain_source_header(impl_->db,id,"qif","qif","");
-        Statement insert(impl_->db,"INSERT INTO batches VALUES(?,?,?,3,0,?,1,NULL,spentit_account(),?1,NULL)");
+        Statement insert(impl_->db,"INSERT INTO batches VALUES(?,?,?,3,0,?,1,NULL,ispentit_account(),?1,NULL)");
         insert.text(1,id);insert.integer(2,static_cast<int>(profile));insert.text(3,qif::parser_version);insert.integer(4,integer(parsed.records.size()));insert.done();
         pin_source_currency(impl_->db,id,acct.currency);
         Statement event(impl_->db,"INSERT INTO events(batch,revision,kind) VALUES(?,0,'capture')");event.text(1,id);event.done();
@@ -2096,7 +2096,7 @@ void ImportStore::populate(std::string_view id,std::string_view bytes,const qif:
     Statement retained_count(impl_->db,"INSERT INTO retained_source_counts VALUES(?,?)");retained_count.text(1,id);retained_count.integer(2,integer(parsed.records.size()));retained_count.done();
     if(parsed.diagnostic){Statement error(impl_->db,"INSERT OR IGNORE INTO import_file_errors VALUES(?)");error.text(1,id);error.done();}
     std::string identical;
-    Statement prior(impl_->db,"SELECT batches.id FROM batches JOIN sources ON sources.id=batches.source_id WHERE account_id=spentit_account() AND state IN(0,1) AND batches.id!=?3 AND profile=?1 AND bytes=?2 AND source_account IS (SELECT source_account FROM batches WHERE id=?3) ORDER BY batches.rowid DESC LIMIT 1");
+    Statement prior(impl_->db,"SELECT batches.id FROM batches JOIN sources ON sources.id=batches.source_id WHERE account_id=ispentit_account() AND state IN(0,1) AND batches.id!=?3 AND profile=?1 AND bytes=?2 AND source_account IS (SELECT source_account FROM batches WHERE id=?3) ORDER BY batches.rowid DESC LIMIT 1");
     prior.integer(1,static_cast<int>(profile)); prior.blob(2,bytes); prior.text(3,id); if(prior.row()) identical=prior.bytes(0);
     Statement sequence(impl_->db,"SELECT coalesce(max(seq),0) FROM sqlite_sequence WHERE name='records'"); if(!sequence.row()) fail(SQLITE_CORRUPT);
     auto seq=sequence.integer(0);
@@ -2115,7 +2115,7 @@ void ImportStore::populate(std::string_view id,std::string_view bytes,const qif:
           FROM source_associations a JOIN source_occurrences o
           ON o.batch=a.source_batch AND o.ordinal=a.source_ordinal
           JOIN batches b ON b.id=a.ledger_batch
-          WHERE b.account_id=spentit_account() AND b.state IN(0,1,4) AND o.fitid<>'')SQL");
+          WHERE b.account_id=ispentit_account() AND b.state IN(0,1,4) AND o.fitid<>'')SQL");
         while(matches.row()) {
             if(context)context->checkpoint();
             const auto found=bank_matches.find(matches.bytes(4));
@@ -2133,7 +2133,7 @@ void ImportStore::populate(std::string_view id,std::string_view bytes,const qif:
     {
         Statement frontier(impl_->db,R"SQL(SELECT max(o.original_date) FROM accepted_transactions a
           JOIN batches b ON b.id=a.batch JOIN source_occurrences o ON o.batch=a.batch AND o.ordinal=a.ordinal
-          WHERE b.account_id=spentit_account() AND o.original_date<>'')SQL");
+          WHERE b.account_id=ispentit_account() AND o.original_date<>'')SQL");
         const auto newest=frontier.row()?frontier.bytes(0):std::string{};
         if(!newest.empty())for(std::size_t i=0;i<parsed.records.size();++i){
             const auto& record=parsed.records[i];
@@ -2146,7 +2146,7 @@ void ImportStore::populate(std::string_view id,std::string_view bytes,const qif:
                 Statement hits(impl_->db,R"SQL(SELECT r.batch,r.ordinal FROM batches b
                   JOIN records r ON r.batch=b.id JOIN versions v ON v.batch=r.batch AND v.ordinal=r.ordinal
                   JOIN source_occurrences o ON o.batch=r.batch AND o.ordinal=r.ordinal
-                  WHERE b.account_id=spentit_account() AND b.state IN(0,1,4)
+                  WHERE b.account_id=ispentit_account() AND b.state IN(0,1,4)
                     AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal)
                     AND v.decision IN(0,1) AND o.diagnostic IS NULL AND o.original_units=? AND o.original_date=?)SQL");
                 hits.integer(1,record.original_amount->units());hits.text(2,*day);
@@ -2183,7 +2183,7 @@ void ImportStore::populate(std::string_view id,std::string_view bytes,const qif:
       JOIN source_associations attached ON attached.ledger_batch=r.batch AND attached.ledger_ordinal=r.ordinal
       JOIN source_occurrences o ON o.batch=attached.source_batch AND o.ordinal=attached.source_ordinal
       JOIN versions v ON v.batch=r.batch AND v.ordinal=r.ordinal
-      WHERE b.account_id=spentit_account() AND b.state IN(0,1,4) AND b.id<>?
+      WHERE b.account_id=ispentit_account() AND b.state IN(0,1,4) AND b.id<>?
         AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal)
         AND v.decision=1 AND o.diagnostic IS NULL AND o.original_units IS NOT NULL
         AND o.original_date<>'' AND o.payee<>'')SQL");
@@ -2434,7 +2434,7 @@ app::Receipt ImportStore::publish_review(std::string_view id,std::int64_t expect
     Statement op(impl_->db,"INSERT INTO operations VALUES(?,?,?,?,?,?,?,?)"); op.text(1,operation); op.text(2,id); op.integer(3,expected);
     op.integer(4,integer(included)); op.integer(5,integer(excluded)); op.integer(6,before.units()); op.integer(7,change.units()); op.integer(8,after.units()); op.done();
     advance(impl_->db,id,expected,b.blocked?"accept":"commit",b.blocked?0:1);
-    exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=spentit_account()");
+    exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=ispentit_account()");
         for(const auto& [ordinal,item]:ready.rows)if(!item.row.excluded_by_clear) {
             const auto& row=item.row;
             Statement member(impl_->db,"INSERT INTO acceptance_members SELECT ?1,?2,?3,max(revision),?4,?5,CASE WHEN ?3=1 THEN (SELECT entry_revision+1 FROM records WHERE batch=?6 AND ordinal=?2) END,?7 FROM versions WHERE batch=?6 AND ordinal=?2");
@@ -2477,7 +2477,7 @@ std::vector<app::LedgerRow> ImportStore::ledger_rows(bool projected,bool current
     ScopedStatements read_plans(impl_->db);
         if(projected && !current && !projected_balance())fail(SQLITE_CONSTRAINT,"Projection is incomplete; review the pending import");
         std::vector<app::LedgerRow> result;
-        Statement entries(impl_->db,"SELECT h.batch,h.ordinal,h.revision,r.sequence FROM entry_heads h JOIN entry_values e USING(batch,ordinal,revision) JOIN records r ON r.batch=h.batch AND r.ordinal=h.ordinal WHERE h.batch IN(SELECT id FROM batches WHERE account_id=spentit_account()) AND e.active=1 ORDER BY e.date,r.sequence");
+        Statement entries(impl_->db,"SELECT h.batch,h.ordinal,h.revision,r.sequence FROM entry_heads h JOIN entry_values e USING(batch,ordinal,revision) JOIN records r ON r.batch=h.batch AND r.ordinal=h.ordinal WHERE h.batch IN(SELECT id FROM batches WHERE account_id=ispentit_account()) AND e.active=1 ORDER BY e.date,r.sequence");
         const bool cache_current=current && projected && !impl_->verifying && sqlite3_get_autocommit(impl_->db);
         if(cache_current && impl_->ledger_entry_changes!=sqlite3_total_changes64(impl_->db)){
             impl_->ledger_entries.clear();impl_->ledger_entry_bytes=0;impl_->ledger_entry_changes=sqlite3_total_changes64(impl_->db);
@@ -2493,7 +2493,7 @@ std::vector<app::LedgerRow> ImportStore::ledger_rows(bool projected,bool current
             }
             result.push_back({identity,entries.integer(3),std::move(snapshot.draft),true});
         }
-        if(projected){Statement pending(impl_->db,"SELECT r.batch,r.ordinal,r.sequence FROM records r JOIN batches b ON b.id=r.batch JOIN versions v ON v.batch=r.batch AND v.ordinal=r.ordinal WHERE b.account_id=spentit_account() AND (b.state IN(0,4) OR (b.state=1 AND EXISTS(SELECT 1 FROM restored_import_drafts restored WHERE (restored.batch,restored.ordinal)=(v.batch,v.ordinal)))) AND (b.state!=4 OR EXISTS(SELECT 1 FROM retained_transfer_rows keep WHERE keep.batch=v.batch AND keep.ordinal=v.ordinal)) AND NOT EXISTS(SELECT 1 FROM accepted_transactions t WHERE t.batch=v.batch AND t.ordinal=v.ordinal) AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) AND (v.decision=1 OR (?1=1 AND v.decision=0)) AND (v.batch,v.ordinal) NOT IN(SELECT deleted.batch,deleted.ordinal FROM review_members deleted JOIN review_answers deletion ON deletion.id=deleted.answer WHERE deleted.committed=0 AND deletion.question='ledger-delete' AND NOT EXISTS(SELECT 1 FROM review_undos u WHERE u.answer=deleted.answer)) AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal)");pending.integer(1,current?1:0);while(pending.row()){imports::Occurrence identity{pending.bytes(0),static_cast<std::size_t>(pending.integer(1))};auto row=load_row(identity,false);
+        if(projected){Statement pending(impl_->db,"SELECT r.batch,r.ordinal,r.sequence FROM records r JOIN batches b ON b.id=r.batch JOIN versions v ON v.batch=r.batch AND v.ordinal=r.ordinal WHERE b.account_id=ispentit_account() AND (b.state IN(0,4) OR (b.state=1 AND EXISTS(SELECT 1 FROM restored_import_drafts restored WHERE (restored.batch,restored.ordinal)=(v.batch,v.ordinal)))) AND (b.state!=4 OR EXISTS(SELECT 1 FROM retained_transfer_rows keep WHERE keep.batch=v.batch AND keep.ordinal=v.ordinal)) AND NOT EXISTS(SELECT 1 FROM accepted_transactions t WHERE t.batch=v.batch AND t.ordinal=v.ordinal) AND NOT EXISTS(SELECT 1 FROM generated_source_matches g WHERE g.batch=v.batch AND g.ordinal=v.ordinal) AND (v.decision=1 OR (?1=1 AND v.decision=0)) AND (v.batch,v.ordinal) NOT IN(SELECT deleted.batch,deleted.ordinal FROM review_members deleted JOIN review_answers deletion ON deletion.id=deleted.answer WHERE deleted.committed=0 AND deletion.question='ledger-delete' AND NOT EXISTS(SELECT 1 FROM review_undos u WHERE u.answer=deleted.answer)) AND v.revision=(SELECT max(revision) FROM versions WHERE batch=r.batch AND ordinal=r.ordinal)");pending.integer(1,current?1:0);while(pending.row()){imports::Occurrence identity{pending.bytes(0),static_cast<std::size_t>(pending.integer(1))};auto row=load_row(identity,false);
             const bool warning=app::has_repeated_payee_warning(row.source,*row.draft);
             result.push_back({identity,pending.integer(2),std::move(*row.draft),false,app::LedgerSourceOrder::none,warning});
         }}
@@ -2865,4 +2865,4 @@ std::map<std::int64_t,std::size_t> ImportStore::unaccepted_counts() const {
     }
     return counts;
 }
-} // namespace spentit::storage
+} // namespace ispentit::storage

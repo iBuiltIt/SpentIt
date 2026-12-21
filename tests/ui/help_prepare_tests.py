@@ -29,7 +29,7 @@ Choose **Apply**, *then* __Save__ or _Stay_; ~~old~~.
 - First item
 1. Second item
 > A quotation with [a link](help:topic).
-[![Picture description](qrc:/spentit/help/images/picture.png)](help-image:picture.png)
+[![Picture description](qrc:/ispentit/help/images/picture.png)](help-image:picture.png)
 
 | Pattern | Meaning |
 | :--- | ---: |

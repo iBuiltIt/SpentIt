@@ -1,7 +1,7 @@
 # User-facing language
 
 Accepted owner direction, 2026-11-01. Applies to labels, buttons, dialogs,
-notifications, progress, help, accessibility text and errors shown by SpentIt.
+notifications, progress, help, accessibility text and errors shown by iSpentIt.
 
 Before keeping a message, ask:
 
@@ -65,7 +65,7 @@ from one whose outcome is unknown:
 
 - “Your change was saved, but the screen could not update. Reopen the file and
   check the transaction before making more changes.”
-- “SpentIt could not confirm whether the import was saved. Reopen the file and
+- “iSpentIt could not confirm whether the import was saved. Reopen the file and
   check the imported transactions before trying again.”
 
 Do not recommend repeating an operation when it might already have succeeded.

@@ -1,19 +1,21 @@
-# SpentIt
+# iSpentIt™
 
-I developed SpentIt so I could get an answer to this one simple question: "Where did my money go?"
+iSpentIt was previously known as SpentIt. Starting with version 1.0.7, the name aligns with the iBuiltIt family of applications. **Install 1.0.7 manually** on Mac, Windows, and Linux. [Installation steps](doc/updates.md#installing-107).
 
-SpentIt is a single-user desktop program. It brings your transactions together, sorts them into categories that mean something to you, and shows where the money actually went.
+I developed iSpentIt so I could get an answer to this one simple question: "Where did my money go?"
 
-![SpentIt](assets/images/SpentIt_light_512.png)
+iSpentIt is a single-user desktop program. It brings your transactions together, sorts them into categories that mean something to you, and shows where the money actually went.
 
-There is no budget to keep, no tax preparation, and no investment tracking. SpentIt does not connect to your bank. When you want to add transactions, you save a statement from your bank or card and bring that file in, or you simply type the transaction yourself.
+![iSpentIt](assets/images/iSpentIt_light_512.png)
 
-Your data stays on your own computer. If you would like the file to stay private, give it a password and SpentIt encrypts it for you. 
+There is no budget to keep, no tax preparation, and no investment tracking. iSpentIt does not connect to your bank. When you want to add transactions, you save a statement from your bank or card and bring that file in, or you simply type the transaction yourself.
 
-SpentIt was developed with the aid of AI.  It has been tested on macOS, Windows and Linux.  
-[Download SpentIt now](https://github.com/iBuiltIt/SpentIt/releases)
+Your data stays on your own computer. If you would like the file to stay private, give it a password and iSpentIt encrypts it for you. 
 
-[Watch SpentIt in action - 40 seconds](https://youtu.be/tC_EH4smn28)  
+iSpentIt was developed with the aid of AI.  It has been tested on macOS, Windows and Linux.  
+[Download iSpentIt now](https://github.com/iBuiltIt/iSpentIt/releases)
+
+[Watch iSpentIt in action - 40 seconds](https://youtu.be/tC_EH4smn28)  
 
 ## What you can do
 
@@ -29,7 +31,7 @@ SpentIt was developed with the aid of AI.  It has been tested on macOS, Windows 
 
 ## But the bank does this already
 
-SpentIt is still worth having for these reasons.
+iSpentIt is still worth having for these reasons.
 
 - **Your history stays.** What did the new roof cost 10 years ago? If you brought it in, you can still look it up.
 - **Your categories.** You decide how to sort the spending. Want Amazon as its own category? You can.
@@ -40,7 +42,7 @@ This may not be for everyone. It is for me, and I hope it is for you. I started 
 
 ## The manual
 
-These pages contain extra markup so they can be compiled into the application's Help, but reading them here gives a good overview of what SpentIt looks like and how it works.
+These pages contain extra markup so they can be compiled into the application's Help, but reading them here gives a good overview of what iSpentIt looks like and how it works.
 
 - [Understand your spending](manual/index.md)
 - [Create or open your file](manual/create-open-file.md)
@@ -57,7 +59,7 @@ These pages contain extra markup so they can be compiled into the application's 
 - [Where do I find…?](manual/where-to-find.md)
 - [Keyboard and mouse](manual/keyboard-mouse.md)
 - [Search examples](manual/search-examples.md)
-- [Words used in SpentIt](manual/words.md)
+- [Words used in iSpentIt](manual/words.md)
 - [Messages and problems](manual/messages-problems.md)
 
 ## How to build it
@@ -66,9 +68,9 @@ The build steps are in [Building](doc/building.md).
 
 ## License
 
-SpentIt is released under the Unlicense. See [LICENSE](LICENSE). Third-party components have their own licenses, which are shown in the [LICENSE](LICENSE) file and in the application's About dialog.
+iSpentIt is released under the Unlicense. See [LICENSE](LICENSE). Third-party components have their own licenses, which are shown in the [LICENSE](LICENSE) file and in the application's About dialog.
 
-SpentIt is provided as-is, without warranties of any kind. Although I have tested it, I cannot guarantee that it is free from errors. Please keep backups of your financial records and verify important results.
+iSpentIt is provided as-is, without warranties of any kind. Although I have tested it, I cannot guarantee that it is free from errors. Please keep backups of your financial records and verify important results.
 
 Stefan Wessels  
 swessels@email.com  

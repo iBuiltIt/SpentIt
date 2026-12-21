@@ -1,5 +1,5 @@
-#include <spentit/qif.hpp>
-#include <spentit/category.hpp>
+#include <ispentit/qif.hpp>
+#include <ispentit/category.hpp>
 #include <set>
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace spentit::qif {
+namespace ispentit::qif {
 std::string_view message(const Diagnostic& diagnostic) noexcept {
     switch(diagnostic.split_problem) {
     case SplitProblem::missing_amount: return "A split is missing its amount.";
@@ -480,4 +480,4 @@ Result parse_account(std::string_view bytes,const Document& document,std::size_t
     if(result.records.size()>max_records){result.admissible=false;result.diagnostic=Diagnostic{Issue::resource_limit,bytes.size()};}
     return result;
 }
-} // namespace spentit::qif
+} // namespace ispentit::qif

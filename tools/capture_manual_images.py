@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Recapture the pictures linked from the user manual.
 
-Each chapter walkthrough in spentit_help_ui_tests creates a temporary
+Each chapter walkthrough in ispentit_help_ui_tests creates a temporary
 household file, opens the real window, and saves a picture when
-SPENTIT_GUIDE_CAPTURE is set. This runs those walkthroughs into a staging
+ISPENTIT_GUIDE_CAPTURE is set. This runs those walkthroughs into a staging
 directory and checks the result against the image links in manual/.
 
 Pictures replace manual/images only with --install, and only after every
@@ -12,7 +12,7 @@ binary embeds the interface, so this refuses to run when a src/ui QML file
 or tests/ui/help_ui_tests.cpp is newer than that binary.
 
 Rebuild first:
-  cmake --build build/import-ui-rules-release --target spentit_help_ui_tests -j 2
+  cmake --build build/import-ui-rules-release --target ispentit_help_ui_tests -j 2
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BINARY = ROOT / "build" / "import-ui-rules-release" / "src" / "ui" / "spentit_help_ui_tests"
+DEFAULT_BINARY = ROOT / "build" / "import-ui-rules-release" / "src" / "ui" / "ispentit_help_ui_tests"
 WALKTHROUGHS = (
     "createOpenChapterWalkthrough",
     "accountsChapterWalkthrough",
@@ -128,7 +128,7 @@ def install_images(expected: list[str], output: Path, destination: Path) -> None
 
 def capture_directory(path: Path | None) -> Path:
     if path is None:
-        return Path(tempfile.mkdtemp(prefix="spentit-manual-images."))
+        return Path(tempfile.mkdtemp(prefix="ispentit-manual-images."))
     manual = ROOT / "manual"
     resolved = path.resolve()
     if resolved == manual.resolve() or manual.resolve() in resolved.parents:
@@ -140,7 +140,7 @@ def capture_directory(path: Path | None) -> Path:
 def run_walkthrough(binary: Path, name: str, output: Path, log: Path) -> int:
     env = os.environ.copy()
     env.pop("QT_QPA_PLATFORM", None)
-    env["SPENTIT_GUIDE_CAPTURE"] = str(output)
+    env["ISPENTIT_GUIDE_CAPTURE"] = str(output)
     with log.open("w", encoding="utf-8") as handle:
         completed = subprocess.run(
             [str(binary), name],
@@ -154,8 +154,8 @@ def run_walkthrough(binary: Path, name: str, output: Path, log: Path) -> int:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Recapture the SpentIt manual pictures")
-    parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY, help="spentit_help_ui_tests executable")
+    parser = argparse.ArgumentParser(description="Recapture the iSpentIt manual pictures")
+    parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY, help="ispentit_help_ui_tests executable")
     parser.add_argument("--manual", type=Path, default=ROOT / "manual", help="Manual directory whose image links are required")
     parser.add_argument("--output", type=Path, help="Staging directory. The default is a new temporary directory.")
     parser.add_argument("--install", action="store_true", help="After a complete capture, copy the pictures into manual/images")
@@ -171,7 +171,7 @@ def main(argv: list[str]) -> int:
                 "The help UI test binary is older than the interface it would capture.\n"
                 + shown
                 + "\nRebuild it, then run this again:\n"
-                "  cmake --build build/import-ui-rules-release --target spentit_help_ui_tests -j 2"
+                "  cmake --build build/import-ui-rules-release --target ispentit_help_ui_tests -j 2"
             )
         expected = linked_images(args.manual)
         listing = subprocess.run(

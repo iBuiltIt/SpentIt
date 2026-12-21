@@ -12,7 +12,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--compiler', default='c++')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-with tempfile.TemporaryDirectory(prefix='spentit-currency-refresh-') as temp:
+with tempfile.TemporaryDirectory(prefix='ispentit-currency-refresh-') as temp:
     work = Path(temp)
     for directory in ('src/engine', 'third_party/iso4217', 'tools'):
         shutil.copytree(root / directory, work / directory)
@@ -30,9 +30,9 @@ with tempfile.TemporaryDirectory(prefix='spentit-currency-refresh-') as temp:
     assert (work / 'src/engine/amount_currency_definitions.inc').read_bytes() == (
         root / 'src/engine/amount_currency_definitions.inc').read_bytes()
     probe = work / 'probe.cpp'
-    probe.write_text('''#include <spentit/money.hpp>
+    probe.write_text('''#include <ispentit/money.hpp>
 int main() {
-    using namespace spentit;
+    using namespace ispentit;
     auto amount = Money(-2931, Currency::from_definition("six-2026-09-17:CAD"));
     if (amount.units() != -2931 || amount.currency().code() != "CAD" || amount.currency().scale() != 2) return 1;
     try { Currency current("CAD"); return 2; }

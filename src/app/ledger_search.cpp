@@ -1,12 +1,12 @@
-#include <spentit/ledger_search.hpp>
-#include <spentit/qif.hpp>
-#include <spentit/date_format.hpp>
-#include <spentit/category.hpp>
+#include <ispentit/ledger_search.hpp>
+#include <ispentit/qif.hpp>
+#include <ispentit/date_format.hpp>
+#include <ispentit/category.hpp>
 #include <array>
 #include <chrono>
 #include <cstdio>
 
-namespace spentit::app {
+namespace ispentit::app {
 namespace {
 constexpr std::size_t max_query_bytes=4096;
 [[noreturn]] void invalid(const char* message) { throw std::invalid_argument(message); }
@@ -84,7 +84,7 @@ std::string reformat_search_period(std::string_view query,int year,std::string_v
             const char initial=endpoint.empty()?'\0':endpoint.front();
             const bool named=(initial>='A' && initial<='Z') || (initial>='a' && initial<='z');
             if(endpoint.size()==4 || named)return std::string(endpoint);
-            return spentit::display_date(period(endpoint,year,old_format).first,new_format);
+            return ispentit::display_date(period(endpoint,year,old_format).first,new_format);
         };
         const auto separator=value.find("..");
         auto converted=reformat(value.substr(0,separator));
@@ -121,7 +121,7 @@ LedgerSearch::LedgerSearch(std::string_view query,int year,std::string_view form
         else terms_.emplace_back(literal(token.text));
     }
 }
-std::string LedgerSearch::display_date(std::string_view iso) const {return spentit::display_date(iso,date_format_);}
+std::string LedgerSearch::display_date(std::string_view iso) const {return ispentit::display_date(iso,date_format_);}
 bool LedgerSearch::matches(std::string_view effective_date,std::span<const std::string_view> fields,bool has_source,const std::function<bool()>& cancelled,std::span<const std::string_view> categories) {
     auto poll=[&]{return ++steps_>20000000 || (cancelled && cancelled());};
     if(poll()){if(steps_>20000000)throw rules::RegexError(rules::RegexFailure::resource_limit,"Search matching budget exhausted");throw rules::RegexError(rules::RegexFailure::cancelled,"Search cancelled");}

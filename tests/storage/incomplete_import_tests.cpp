@@ -1,17 +1,17 @@
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include "fault_vfs.hpp"
 #include <iostream>
 #include <source_location>
 #include <sys/wait.h>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs=std::filesystem;
 namespace {
 constexpr auto key="synthetic-cleanup-key";
 const Currency cad("CAD");
 void check(bool value,const std::source_location at=std::source_location::current()) {if(!value)throw std::runtime_error("Cleanup assertion at "+std::to_string(at.line()));}
-struct Directory {fs::path path;Directory(){auto s=(fs::temp_directory_path()/"spentit-cleanup-XXXXXX").string();auto p=mkdtemp(s.data());if(!p)throw std::runtime_error("temp directory");path=fs::canonical(p);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
+struct Directory {fs::path path;Directory(){auto s=(fs::temp_directory_path()/"ispentit-cleanup-XXXXXX").string();auto p=mkdtemp(s.data());if(!p)throw std::runtime_error("temp directory");path=fs::canonical(p);}~Directory(){std::error_code e;fs::remove_all(path,e);}};
 const std::string prior="!Type:Bank\nD2026-01-01\nT-10.00\nPPrevious\n^\n";
 const std::string mapped="!Account\nNChecking\nTBank\n^\n!Type:Bank\nD2026-02-01\nT-2.00\nPNew\nL[New account]\n^\n!Account\nNNew account\nTBank\n^\n!Type:Bank\nD2026-02-01\nT2.00\nPNew\nL[Checking]\n^\n";
 std::vector<app::ImportAccountMapping> mappings={{0,1,{}},{1,2,app::AccountCreation{2,"New account",cad,"2026-02-01"},false}};

@@ -1,14 +1,14 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <filesystem>
 #include <algorithm>
 #include <iostream>
 #include <unistd.h>
 #include <sys/wait.h>
 #include "fault_vfs.hpp"
-using namespace spentit;
-using namespace spentit::app;
-using spentit::storage::ImportStore;
+using namespace ispentit;
+using namespace ispentit::app;
+using ispentit::storage::ImportStore;
 void check(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 template<class F> void rejects(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}check(failed,"Expected rejection");}
 imports::DraftRow manual(std::string amount="-10.00") {
@@ -929,7 +929,7 @@ void recovery(const std::filesystem::path& dir) {
     }
 }
 int main(int argc,char** argv){
-    const auto dir=std::filesystem::canonical(std::filesystem::temp_directory_path())/("spentit-manual-"+std::to_string(getpid()));std::filesystem::create_directory(dir);const auto path=dir/"test.spentit";
+    const auto dir=std::filesystem::canonical(std::filesystem::temp_directory_path())/("ispentit-manual-"+std::to_string(getpid()));std::filesystem::create_directory(dir);const auto path=dir/"test.ispentit";
     try {
         if(argc==2 && std::string_view(argv[1])=="initial_transfer"){
             fault_vfs::install();create_manual_transfer(dir);std::filesystem::remove_all(dir);return 0;

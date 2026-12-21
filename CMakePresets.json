@@ -9,16 +9,16 @@
       "inherits": "release",
       "binaryDir": "${sourceDir}/build/import-ui-rules-release",
       "cacheVariables": {
-        "SPENTIT_STORAGE_PROTOTYPE": "ON",
-        "SPENTIT_IMPORT_WORKFLOW": "ON",
-        "SPENTIT_IMPORT_UI": "ON",
-        "SPENTIT_RULES": "ON",
-        "SPENTIT_DIAGNOSTICS": "ON",
-        "SPENTIT_SQLCIPHER_SOURCE": "${sourceDir}/build/dependencies/sqlcipher-build",
-        "SPENTIT_APPLICATION_OUTPUT_DIRECTORY": "${sourceDir}/build"
+        "ISPENTIT_STORAGE_PROTOTYPE": "ON",
+        "ISPENTIT_IMPORT_WORKFLOW": "ON",
+        "ISPENTIT_IMPORT_UI": "ON",
+        "ISPENTIT_RULES": "ON",
+        "ISPENTIT_DIAGNOSTICS": "ON",
+        "ISPENTIT_SQLCIPHER_SOURCE": "${sourceDir}/build/dependencies/sqlcipher-build",
+        "ISPENTIT_APPLICATION_OUTPUT_DIRECTORY": "${sourceDir}/build"
       }
     },
-    {"name": "sanitized", "inherits": "debug", "binaryDir": "${sourceDir}/build/sanitized", "cacheVariables": {"SPENTIT_SANITIZERS": "ON"}}
+    {"name": "sanitized", "inherits": "debug", "binaryDir": "${sourceDir}/build/sanitized", "cacheVariables": {"ISPENTIT_SANITIZERS": "ON"}}
   ],
   "buildPresets": [
     {"name": "debug", "configurePreset": "debug"},

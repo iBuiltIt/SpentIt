@@ -21,7 +21,7 @@ private slots:
         SheetModel model(1000);
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("sheet", &model);
-        engine.load(QUrl("qrc:/spentit/Main.qml"));
+        engine.load(QUrl("qrc:/ispentit/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first()); QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window)); QTRY_VERIFY(!model.busy());
@@ -55,7 +55,7 @@ private slots:
     void cleanupTestCase() { QThreadPool::globalInstance()->waitForDone(); }
 };
 int main(int argc,char** argv) {
-    QGuiApplication app(argc,argv); app.setFont(QFont("Helvetica Neue",13)); applySpentItControlsStyle();
+    QGuiApplication app(argc,argv); app.setFont(QFont("Helvetica Neue",13)); applyISpentItControlsStyle();
     InteractionTests tests; return QTest::qExec(&tests,argc,argv);
 }
 #include "sheet_interaction_tests.moc"

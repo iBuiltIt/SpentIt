@@ -1,9 +1,9 @@
-#include <spentit/diagnostics.hpp>
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/diagnostics.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <openssl/crypto.h>
 #include <algorithm>
 #include <mutex>
-namespace spentit::storage {
+namespace ispentit::storage {
 namespace {
 struct Secret {
     std::string text;
@@ -97,7 +97,7 @@ public:
             const auto result=store_->rekey(public_key.text);
             adopt(public_key.text);
             if(result==ImportStore::RekeyResult::committed_unconfirmed)
-                throw std::runtime_error("The password was changed, but SpentIt could not confirm the file. Close it and open it with the new password before continuing.");
+                throw std::runtime_error("The password was changed, but iSpentIt could not confirm the file. Close it and open it with the new password before continuing.");
             return app::PasswordUpdate::removed;
         }
         Secret next_key{password_key(next)};
@@ -105,7 +105,7 @@ public:
         const auto result=store_->rekey(next_key.text);
         adopt(next_key.text);
         if(result==ImportStore::RekeyResult::committed_unconfirmed)
-            throw std::runtime_error("The password was changed, but SpentIt could not confirm the file. Close it and open it with the new password before continuing.");
+            throw std::runtime_error("The password was changed, but iSpentIt could not confirm the file. Close it and open it with the new password before continuing.");
         return app::PasswordUpdate::changed;
     }
     void create(const std::filesystem::path& p,bool protected_mode,std::string_view password,

@@ -241,10 +241,10 @@ Different currencies appear separately. When comparisons need more
 room across the page, each group repeats the main period so you can
 read it beside those comparisons.
 
-SpentIt suggests the report name with `.pdf` beside your open SpentIt
+iSpentIt suggests the report name with `.pdf` beside your open iSpentIt
 file. Use **Browse…** to pick a different name or folder. Choose
 **Save** and confirm only if you want to replace an existing PDF.
-The PDF is readable by anyone who has it, even if your SpentIt file
+The PDF is readable by anyone who has it, even if your iSpentIt file
 has a password.
 
 ## Keep and change your reports {#keep-and-change-your-reports}
@@ -273,7 +273,7 @@ unfinished report. **Discard all changes** restores the saved reports.
 **Cancel**, and Escape, keep you in Reports. Use the selected report’s
 own **Discard changes** or **Discard draft** to drop only its edits.
 
-Printing a report is not available. **File → SpentIt Export…** can copy
+Printing a report is not available. **File → iSpentIt Export…** can copy
 the saved report. It does not copy the transactions.
 
 ### If the result needs attention {#if-the-result-needs-attention}

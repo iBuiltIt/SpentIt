@@ -1,4 +1,4 @@
-#ifndef SPENTIT_RULES_STORAGE
+#ifndef ISPENTIT_RULES_STORAGE
 app::ReviewReceipt ImportStore::apply_account_rules(std::string_view,const app::AccountRuleRequest&,const app::OperationContext&) {fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset");}
 app::ReviewReceipt ImportStore::save_and_apply_rules(std::string_view,const app::RuleSaveRequest&,std::int64_t,const app::AccountRuleRequest&,const app::OperationContext&) {fail(SQLITE_SCHEMA,"Rules are not enabled for this dataset");}
 bool ImportStore::can_undo_account_rules() const {return false;}

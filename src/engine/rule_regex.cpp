@@ -1,4 +1,4 @@
-#include <spentit/rule_regex.hpp>
+#include <ispentit/rule_regex.hpp>
 #define PCRE2_CODE_UNIT_WIDTH 8
 #include <pcre2.h>
 #include <array>
@@ -7,7 +7,7 @@
 #include <limits>
 #include <utility>
 
-namespace spentit::rules {
+namespace ispentit::rules {
 namespace {
 constexpr std::size_t memory_limit = 8U * 1024U * 1024U;
 struct Budget { std::size_t used = 0; };
@@ -151,4 +151,4 @@ std::string expand_template(std::string_view text,const RegexMatch& match) {
     visit_template(text,static_cast<unsigned>(match.captures.size()-1),append,[&](unsigned n){if(match.captures[n])append(*match.captures[n]);});
     return result;
 }
-} // namespace spentit::rules
+} // namespace ispentit::rules

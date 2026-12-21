@@ -23,13 +23,13 @@ A QIF, OFX, QFX, QBO, or ASO file can start the same import as **Import…**.
 - One statement at a time. Several files, or a second file while an import is
   in progress, stops with a message. A busy window asks you to wait and try
   again. An unsaved edit asks you to save or discard first.
-- If no SpentIt file is open, or it is waiting for a password, the statement
+- If no iSpentIt file is open, or it is waiting for a password, the statement
   waits. Opening, creating, or unlocking the file then starts the import into
   that file. A file that is already open stays open and receives the import.
-- A `.spentit` file still opens that file, or leaves the open file in place.
-  Any other file is refused. `.spentit.json` is not a statement.
+- A `.ispentit` file still opens that file, or leaves the open file in place.
+  Any other file is refused. `.ispentit.json` is not a statement.
 - The command line accepts one statement path and imports it after the
-  remembered file opens. Finder uses the app bundle. macOS lists SpentIt in
+  remembered file opens. Finder uses the app bundle. macOS lists iSpentIt in
   Open With and does not take ownership of these types. Windows and Linux
   installers do not register them.
 

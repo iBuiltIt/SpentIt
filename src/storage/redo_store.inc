@@ -211,7 +211,7 @@ ImportStore::RedoFrame ImportStore::capture_redo(const app::ActionSummary& actio
         if(committed)active=entry_snapshot(id,revision).active;
         else {Statement saved(impl_->db,"SELECT decision,duplicate_batch,duplicate_ordinal FROM versions WHERE batch=? AND ordinal=? AND revision=?");saved.text(1,id.batch);saved.integer(2,integer(id.ordinal));saved.integer(3,revision);if(!saved.row())fail(SQLITE_CORRUPT);decision.disposition=static_cast<imports::Disposition>(saved.integer(0));if(decision.disposition==imports::Disposition::duplicate)decision.duplicate_of=imports::Occurrence{saved.bytes(1),static_cast<std::size_t>(saved.integer(2))};}
         std::optional<std::int64_t> ruleset;
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         Statement marks(impl_->db,committed?"SELECT ruleset_revision FROM entry_rule_fields WHERE batch=? AND ordinal=? AND revision=?":"SELECT ruleset_revision FROM draft_rule_fields WHERE batch=? AND ordinal=? AND revision=?");marks.text(1,id.batch);marks.integer(2,integer(id.ordinal));marks.integer(3,revision);if(marks.row())ruleset=marks.integer(0);
 #endif
         members.push_back({id,std::move(draft),decision,active,ruleset});
@@ -227,7 +227,7 @@ ImportStore::RedoFrame ImportStore::capture_redo(const app::ActionSummary& actio
 
         Atomic transaction(store.impl_->db);const auto generation=store.ledger_edit_generation();
         std::string question="ledger-edit",encoded(operation);
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         if(kind==app::ActionKind::rule_application){
             app::AccountRuleRequest request;request.all_accounts=true;request.generation=generation;request.catalog_revision=catalog_sequence(store.impl_->db);
             for(const auto& member:members)if(member.ruleset)request.ruleset_revision=std::max(request.ruleset_revision,*member.ruleset);

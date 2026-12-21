@@ -1,10 +1,10 @@
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include <cstdlib>
 #include <iostream>
 #include <thread>
 #include <vector>
 #include <new>
-#include <spentit/operation_context.hpp>
+#include <ispentit/operation_context.hpp>
 static std::atomic<bool> failAllocation{
     false
 };
@@ -28,7 +28,7 @@ void operator delete[](void* p) noexcept {
 void operator delete[](void* p, std::size_t) noexcept {
     ::operator delete(p);
 }
-using namespace spentit::diagnostics;
+using namespace ispentit::diagnostics;
 static void check(bool v){
     if(!v){
         std::cerr
@@ -40,7 +40,7 @@ int main(){
     auto& c=Collector::instance();
     check(!c.enabled());
     check(c.admit(Action::open)==0);
-#ifndef SPENTIT_DIAGNOSTICS
+#ifndef ISPENTIT_DIAGNOSTICS
     check(!c.enable());
     return 0;
 #else
@@ -93,7 +93,7 @@ int main(){
     s=c.snapshot();
     check(s.cursor_stale && s.truncated && s.event_count==128 && s.dropped>0);
     check(s.latest.id==second);
-    spentit::app::OperationContext gate;
+    ispentit::app::OperationContext gate;
     gate.observeCancellation=[](auto){
         throw std::runtime_error("CANARY-exception");
     };
@@ -101,11 +101,11 @@ int main(){
     bool cancelled=false;
     try{
         gate.seal();
-    } catch(const spentit::app::OperationCancelled&){
+    } catch(const ispentit::app::OperationCancelled&){
         cancelled=true;
     }
     check(cancelled);
-    spentit::app::OperationContext sealed;
+    ispentit::app::OperationContext sealed;
     sealed.seal();
     check(!sealed.request());
     const auto outcomeBefore=c.snapshot().latest;

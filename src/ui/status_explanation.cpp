@@ -1,6 +1,6 @@
 #include "status_explanation.hpp"
 
-namespace spentit {
+namespace ispentit {
 namespace {
 
 #include "status_explanation_data.inc"

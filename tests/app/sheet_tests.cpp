@@ -1,10 +1,10 @@
-#include <spentit/sheet_session.hpp>
+#include <ispentit/sheet_session.hpp>
 #include <chrono>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
-using namespace spentit;
-using namespace spentit::sheet;
+using namespace ispentit;
+using namespace ispentit::sheet;
 void check(bool pass, const char* message) { if (!pass) throw std::runtime_error(message); }
 template<class F> void rejects(F f) { bool rejected = false; try { f(); } catch (const std::exception&) { rejected = true; } check(rejected,"Expected rejection"); }
 int main() {

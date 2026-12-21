@@ -3,7 +3,7 @@ execute_process(COMMAND git -C "${SOURCE_DIR}" describe --always --dirty --exclu
 if(NOT result EQUAL 0)
   set(revision "source archive")
 endif()
-set(content "#pragma once\n#define SPENTIT_VERSION \"${VERSION}\"\n#define SPENTIT_BUILD \"${revision} (${CONFIG})\"\n")
+set(content "#pragma once\n#define ISPENTIT_VERSION \"${VERSION}\"\n#define ISPENTIT_BUILD \"${revision} (${CONFIG})\"\n")
 set(previous "")
 if(EXISTS "${OUTPUT}")
   file(READ "${OUTPUT}" previous)

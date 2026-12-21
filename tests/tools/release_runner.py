@@ -21,7 +21,7 @@ class ReleaseRunnerTests(unittest.TestCase):
             for label in ("core", "native", "durability"):
                 code = 1 if failing and label == "core" else 0
                 probe = (f"import os; raise SystemExit({code} if "
-                         f"os.environ['SPENTIT_EXHAUSTIVE'] == '{int(exhaustive)}' else 2)")
+                         f"os.environ['ISPENTIT_EXHAUSTIVE'] == '{int(exhaustive)}' else 2)")
                 tests.append(f'add_test({label} "{Path(sys.executable).as_posix()}" "-c" "{probe}")')
                 tests.append(f'set_tests_properties({label} PROPERTIES LABELS "{label}")')
             if skipped:

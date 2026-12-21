@@ -2,7 +2,7 @@
 #include <QThread>
 #include <QScreen>
 #include "import_model.hpp"
-#include <spentit/storage_document_gateway.hpp>
+#include <ispentit/storage_document_gateway.hpp>
 #include <QTest>
 #include <QSignalSpy>
 #include <QMetaProperty>
@@ -26,7 +26,7 @@
 #include <QSet>
 #include <QStyleHints>
 #include <sqlite3.h>
-using namespace spentit;
+using namespace ispentit;
 // Opt-in synthetic-only tracing. Forward every event through the original
 // handler/native bridge: observing notifications must not suppress the crash path.
 class SplitAccessibilityTrace {
@@ -46,7 +46,7 @@ class SplitAccessibilityTrace {
     }
 public:
     SplitAccessibilityTrace() {
-        if(qEnvironmentVariableIsSet("SPENTIT_SPLIT_AX_TRACE")){current=this;previous=QAccessible::installUpdateHandler(observe);}
+        if(qEnvironmentVariableIsSet("ISPENTIT_SPLIT_AX_TRACE")){current=this;previous=QAccessible::installUpdateHandler(observe);}
     }
     ~SplitAccessibilityTrace() {
         if(current!=this)return;
@@ -243,7 +243,7 @@ private slots:
     void unmergeRestoresNewPostingAfterAcceptance() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
         QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
         create(m,dir.path()+"/doc");
         run(m,"import",{{"path",fixture(dir.path(),"D3/1/2026\nT-4\nPRed\n^\nD3/1/2026\nT-4\nPBlue\n^\n")},{"profile","DMY"}});
         const auto batch=selected(m).value("batch").toString();
@@ -269,7 +269,7 @@ private slots:
             QCOMPARE(m.state().value("balance").toString(),QString("-4.00"));
             QVERIFY(m.occurrenceIndex(batch,1)<0);
         }
-        if(qEnvironmentVariableIsSet("SPENTIT_TEST_DIAGNOSTICS")){
+        if(qEnvironmentVariableIsSet("ISPENTIT_TEST_DIAGNOSTICS")){
             const auto observed=diagnostics::Collector::instance().snapshot().latest;
             QCOMPARE(observed.action,diagnostics::Action::unmerge);
             QCOMPARE(observed.persistence,rules?diagnostics::Persistence::confirmed_saved:diagnostics::Persistence::confirmed_unchanged);
@@ -283,7 +283,7 @@ private slots:
     }
     void commonUndoDirtyTargetAndTextUndo() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;
-        engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().front();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-10\nPOriginal\n^\n")},{"profile","DMY"}});
         auto* payee=root->findChild<QQuickItem*>("durablePayee");QVERIFY(payee);
@@ -304,7 +304,7 @@ private slots:
     void statementHeaderRefusalBeforeMapping() {
         QTemporaryDir dir; QVERIFY(dir.isValid()); ImportModel m(storage::document_gateway());
         create(m,dir.path()+"/doc");
-        const auto source=QFileInfo(QString::fromUtf8(SPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
+        const auto source=QFileInfo(QString::fromUtf8(ISPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
         QFile original(source); QVERIFY(original.open(QIODevice::ReadOnly)); const auto bytes=original.readAll();
         const auto accounts=m.state().value("accounts").toList();
         for(bool conflict : {false,true}) {
@@ -329,7 +329,7 @@ private slots:
         QCOMPARE(m.state().value("accounts").toList().size(),0);
         const QByteArray named="!Account\nNSynthetic test\nTBank\n^\n!Type:Bank\nD2026-02-01\nT-4\nPArchived import\n^\n";
         const auto namedPath=fixture(dir.path(),named);
-        const auto refused=QString("There is no active account. This statement file does not name a currency, so SpentIt uses an active account's currency. Reactivate an account, then import the file again. Nothing was imported.");
+        const auto refused=QString("There is no active account. This statement file does not name a currency, so iSpentIt uses an active account's currency. Reactivate an account, then import the file again. Nothing was imported.");
         run(m,"import",{{"path",namedPath},{"account",""}},false);
         QCOMPARE(m.error(),refused);
         QVERIFY(m.state().value("importPlan").toList().isEmpty());
@@ -360,19 +360,19 @@ private slots:
         run(m,"import",{{"path",named},{"account","1"}});QCOMPARE(m.state().value("importPlan").toList().size(),1);run(m,"cancel_import_mapping");
         run(m,"import",{{"path",named},{"account",""}});QVERIFY(m.state().value("importPlan").toList().isEmpty());QCOMPARE(m.state().value("accountId").toString(),"2");QCOMPARE(m.state().value("balance").toString(),"-2.00");
         named=fixture(dir.path(),"!Account\nNUnknown\nTBank\n^\n!Type:Bank\nD2026-02-03\nT-3\nPUnknown\n^\n");run(m,"import",{{"path",named},{"account",""}});QCOMPARE(m.state().value("importPlan").toList().size(),1);run(m,"cancel_import_mapping");
-        const auto ofx=QFileInfo(QString::fromUtf8(SPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
+        const auto ofx=QFileInfo(QString::fromUtf8(ISPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
         run(m,"import",{{"path",ofx},{"account",""}});QCOMPARE(m.state().value("importPlan").toList().size(),1);
         run(m,"map_import",{{"mappings",QVariantList{QVariantMap{{"source",0},{"account","1"},{"create",false}}}}});
         run(m,"import",{{"path",ofx},{"account",""}});QVERIFY(m.state().value("importPlan").toList().isEmpty());QCOMPARE(m.state().value("accountId").toString(),"1");QVERIFY(m.state().value("importFeedback").toString().contains("already present"));
         run(m,"import",{{"path",ofx},{"account","2"}});QCOMPARE(m.state().value("importPlan").toList().size(),1);run(m,"cancel_import_mapping");
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
-        QCOMPARE(window->title(),"SpentIt — "+m.state().value("displayPath").toString());
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QCOMPARE(window->title(),"iSpentIt — "+m.state().value("displayPath").toString());
         QVERIFY(!window->findChild<QObject*>("resumeImport"));QVERIFY(!window->findChild<QObject*>("viewSourceFile"));QVERIFY(!window->findChild<QObject*>("reviewRecord"));QVERIFY(!window->findChild<QObject*>("bulkRemove"));
         QVERIFY(window->findChild<QObject*>("importStatement"));QVERIFY(window->findChild<QObject*>("commitImport"));QVERIFY(window->findChild<QObject*>("discardImport"));QVERIFY(!window->findChild<QObject*>("settingsCheckFile"));
-        run(m,"close");run(m,"probe",{{"path",QDir::homePath()+"/spentit-missing-title-fixture.spentit"}},false);QCOMPARE(m.state().value("displayPath").toString(),"~/spentit-missing-title-fixture.spentit");
+        run(m,"close");run(m,"probe",{{"path",QDir::homePath()+"/ispentit-missing-title-fixture.ispentit"}},false);QCOMPARE(m.state().value("displayPath").toString(),"~/ispentit-missing-title-fixture.ispentit");
     }
     void ledgerDuplicateReview() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPOlder A\n^\nD2026-02-01\nT-10\nPOlder B\n^\nD2026-02-01\nT-2\nPNeighbour\n^\n")}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPNew download\n^\n")}});
@@ -419,7 +419,7 @@ private slots:
         auto* survivor=visualItem(window->contentItem(),"ledgerDuplicateSurvivor");QVERIFY(survivor);
         QCOMPARE(survivor->property("text").toString(),"Keeps the Match row.");
         const auto oldBalance=m.rowRecord(indexOf(old)).value("balance").toString();
-        if(!qEnvironmentVariableIsEmpty("SPENTIT_LEDGER_PREVIEW")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_LEDGER_PREVIEW")));}
+        if(!qEnvironmentVariableIsEmpty("ISPENTIT_LEDGER_PREVIEW")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LEDGER_PREVIEW")));}
         // Revealing a filtered-out candidate is explicit and clears that filter.
         run(m,"query",{{"filter","payee:New"}});
         QCOMPARE(indexOf(old),-1);
@@ -447,7 +447,7 @@ private slots:
         ImportModel m(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&m);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -494,7 +494,7 @@ private slots:
         QTRY_VERIFY(!visualItem(window->contentItem(),keptItem)->property("mergedMark").toBool());
     }
     void ledgerDuplicateViewport() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);window->resize(1200,650);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);window->resize(1200,650);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         QByteArray records;for(int i=1;i<=60;++i)records+="D2026-02-01\nT-"+QByteArray::number(i)+"\nPOlder "+QByteArray::number(i)+"\n^\n";
         run(m,"import",{{"path",fixture(dir.path(),records)}});run(m,"commit");
@@ -526,7 +526,7 @@ private slots:
         }
     }
     void selectedReviewMerge() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         const QByteArray categorized="D2026-02-01\nT6000\nPRepeated deposit\nLMiscellaneous Income: Long complete category name\nMKeep categorized deposit\n^\n";
         const QByteArray uncategorized="D2026-02-01\nT6000\nPRepeated deposit\n^\n";
@@ -544,7 +544,7 @@ private slots:
         auto* description=visualItem(window->contentItem(),"reviewKeepDescription_0");QVERIFY(description);QVERIFY(description->property("text").toString().contains("Miscellaneous Income: Long complete category name"));QVERIFY(description->property("text").toString().contains("Keep categorized deposit"));
         QVERIFY(visualItem(window->contentItem(),"reviewKeepDescription_1")->property("text").toString().contains("Uncategorized"));
         QVERIFY(visualItem(window->contentItem(),"reviewMergeImpact")->property("text").toString().contains("other 2 transactions will remain unchanged"));
-        if(qEnvironmentVariableIsSet("SPENTIT_SELECTED_MERGE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_SELECTED_MERGE_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_SELECTED_MERGE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_SELECTED_MERGE_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(dialog,"reject"));QCOMPARE(m.state().value("balance").toString(),QString("24,000.00"));
         QVERIFY(QMetaObject::invokeMethod(merge,"clicked"));QTRY_VERIFY(dialog->property("visible").toBool());QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewKeep_0"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         QCOMPARE(m.state().value("balance").toString(),QString("18,000.00"));
@@ -555,7 +555,7 @@ private slots:
         run(m,"review_undo");QCOMPARE(m.state().value("balance").toString(),QString("24,000.00"));QCOMPARE(m.state().value("reviewQuestions").toList().first().toMap().value("rows").toList().size(),4);run(m,"close");
     }
     void batchReviewSurvivorSelection() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         for(int pass=0;pass<2;++pass){const QByteArray record="D2026-02-01\nT-10\nP"+QByteArray::number(pass)+" synthetic\n^\n";run(m,"import",{{"path",fixture(dir.path(),record+record)}});}
         QCOMPARE(m.state().value("reviewCount").toInt(),1);QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewNavigation"),"clicked"));QTest::qWait(100);
@@ -573,7 +573,7 @@ private slots:
         run(m,"review_undo");QCOMPARE(m.state().value("balance").toString(),"-40.00");run(m,"close");
     }
     void mergeCheckedPairs() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-04-22\nT-15\nPSynthetic\n^\nD2026-04-22\nT-15\nPSynthetic\n^\n")}});run(m,"commit");
         run(m,"import",{{"path",fixture(dir.path(),"D2026-04-22\nT-15\nPSynthetic\n^\n")}});
@@ -591,7 +591,7 @@ private slots:
         QCOMPARE(visualItem(window->contentItem(),"reviewYes")->property("text").toString(),QString("Merge 2 selected rows"));
         QVERIFY(QMetaObject::invokeMethod(pairs,"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         QCOMPARE(m.state().value("reviewCount").toInt(),0);QCOMPARE(m.state().value("balance").toString(),"-30.00");run(m,"close");
-        QTemporaryDir pairsDir;ImportModel pairsModel(storage::document_gateway());QQmlApplicationEngine pairsEngine;pairsEngine.rootContext()->setContextProperty("workflow",&pairsModel);pairsEngine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!pairsEngine.rootObjects().isEmpty());auto* pairsWindow=qobject_cast<QQuickWindow*>(pairsEngine.rootObjects().first());QVERIFY(pairsWindow);
+        QTemporaryDir pairsDir;ImportModel pairsModel(storage::document_gateway());QQmlApplicationEngine pairsEngine;pairsEngine.rootContext()->setContextProperty("workflow",&pairsModel);pairsEngine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!pairsEngine.rootObjects().isEmpty());auto* pairsWindow=qobject_cast<QQuickWindow*>(pairsEngine.rootObjects().first());QVERIFY(pairsWindow);
         create(pairsModel,pairsDir.path()+"/doc");run(pairsModel,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         const QByteArray repeated="D2026-04-22\nT35000\nPSynthetic deposit\n^\nD2026-04-22\nT35000\nPSynthetic deposit\n^\nD2026-05-15\nT6000\nPSynthetic deposit\n^\nD2026-05-15\nT6000\nPSynthetic deposit\n^\n";
         run(pairsModel,"import",{{"path",fixture(pairsDir.path(),repeated)}});run(pairsModel,"commit");
@@ -617,14 +617,14 @@ private slots:
         run(pairsModel,"close");
     }
     void batchReviewWorkspace() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         for(int pass=0;pass<2;++pass){QString bytes="!Type:Bank\n";for(int i=1;i<=40;++i)bytes+="D2026-02-01\nT-"+QString::number(i)+"\nP"+QString::number(pass)+" synthetic\n^\n";run(m,"import",{{"path",fixture(dir.path(),bytes.toUtf8())}});if(!pass)run(m,"commit");}
         QCOMPARE(m.state().value("reviewCount").toInt(),40);
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewNavigation"),"clicked"));
         auto* status=visualItem(window->contentItem(),"workspaceStatus");auto* list=visualItem(window->contentItem(),"reviewQuestions");QVERIFY(status && list);QTest::qWait(30);const auto statusPosition=status->mapToScene(QPointF());const auto listPosition=list->mapToScene(QPointF());const auto listHeight=list->height();
         const auto select=[&](int index){const auto q=m.state().value("reviewQuestions").toList().at(index).toMap();QVERIFY(QMetaObject::invokeMethod(window,"selectReviewGroup",Q_ARG(QVariant,QVariant(q)),Q_ARG(QVariant,q.value("rows"))));};
-        if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_SCREENSHOT")));}
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"selectAllMerges"),"clicked"));
         QCOMPARE(window->property("reviewBatch").value<QJSValue>().toVariant().toMap().size(),40);
         QVERIFY(!visualItem(window->contentItem(),"selectAllMerges")->property("visible").toBool());
@@ -639,7 +639,7 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"applyReviewDecisions"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QCOMPARE(m.state().value("reviewCount").toInt(),38);QCOMPARE(m.state().value("balance").toString(),"-1,637.00");
         QTest::qWait(50);int restoredIndex=-1;QVERIFY(QMetaObject::invokeMethod(list,"indexAt",Q_RETURN_ARG(int,restoredIndex),Q_ARG(qreal,1),Q_ARG(qreal,list->property("contentY").toDouble()+1)));QVERIFY(restoredIndex>=0);QCOMPARE(m.state().value("reviewQuestions").toList().at(restoredIndex).toMap().value("key"),anchorKey);
         QTRY_COMPARE(status->mapToScene(QPointF()),statusPosition);QCOMPARE(list->mapToScene(QPointF()),listPosition);QCOMPARE(list->height(),listHeight);
-        if(qEnvironmentVariableIsSet("SPENTIT_TEST_DIAGNOSTICS")){const auto observed=diagnostics::Collector::instance().snapshot();QCOMPARE(observed.latest.action,diagnostics::Action::review_batch);QCOMPARE(observed.latest.persistence,diagnostics::Persistence::confirmed_saved);qInfo()<<"Batch UI worker_us"<<observed.latest.ended-observed.latest.started<<"delivery_us"<<observed.latest.delivered-observed.latest.ended;}
+        if(qEnvironmentVariableIsSet("ISPENTIT_TEST_DIAGNOSTICS")){const auto observed=diagnostics::Collector::instance().snapshot();QCOMPARE(observed.latest.action,diagnostics::Action::review_batch);QCOMPARE(observed.latest.persistence,diagnostics::Persistence::confirmed_saved);qInfo()<<"Batch UI worker_us"<<observed.latest.ended-observed.latest.started<<"delivery_us"<<observed.latest.delivered-observed.latest.ended;}
         run(m,"review_undo");QCOMPARE(m.state().value("reviewCount").toInt(),40);QCOMPARE(m.state().value("balance").toString(),"-1,640.00");
         select(0);QVERIFY(QMetaObject::invokeMethod(window->findChild<QObject*>("reviewSheet"),"close"));QTRY_COMPARE(window->property("reviewBatch").value<QJSValue>().toVariant().toMap().size(),0);
         run(m,"review_batch",{{"groups",QVariantList{}}},false);QVERIFY(!m.error().isEmpty());QCOMPARE(status->mapToScene(QPointF()),statusPosition);
@@ -652,7 +652,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -733,7 +733,7 @@ private slots:
         QCOMPARE(model.state().value("linkedRows").toMap().size(),2);
     }
     void unifiedReviewSheet() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPFirst\n^\n")}});run(m,"commit");
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPSecond\n^\n")}});
@@ -741,7 +741,7 @@ private slots:
         QCOMPARE(m.state().value("reviewCount").toInt(),1);const auto question=m.state().value("reviewQuestions").toList().at(0).toMap();const auto rows=question.value("rows").toList();QCOMPARE(rows.size(),2);
         auto* button=visualItem(window->contentItem(),"reviewNavigation");QVERIFY(button && button->isVisible());QVERIFY(QMetaObject::invokeMethod(button,"clicked"));
         auto* dialog=window->findChild<QObject*>("reviewSheet");QVERIFY(dialog);QTRY_VERIFY(dialog->property("visible").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_WORKSPACE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_WORKSPACE_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_WORKSPACE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_WORKSPACE_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(window,"selectReviewGroup",Q_ARG(QVariant,QVariant(question)),Q_ARG(QVariant,question.value("rows"))));
         QCOMPARE(window->property("reviewBatch").value<QJSValue>().toVariant().toMap().size(),1);
         run(m,"query",{{"filter","payee:no-such-row"}});QCOMPARE(m.rowCount(),0);
@@ -775,7 +775,7 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(dialog,"close"));run(m,"close");run(m,"open",{{"path",dir.path()+"/doc"}});QCOMPARE(m.state().value("reviewCount").toInt(),0);
     }
     void linkExclusions() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPTax\n^\n")}});
         run(m,"create_account",{{"id","2"},{"name","Savings"},{"currency","CAD"},{"date","2026-01-01"}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -799,7 +799,7 @@ private slots:
     }
     void reviewMultipleLinkCandidates() {
         QFETCH(QString,firstDate);QFETCH(QString,secondDate);QFETCH(bool,ambiguousSplits);
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Savings"},{"currency","CAD"},{"date","2026-01-01"}});
         run(m,"import",{{"path",fixture(dir.path(),("D"+firstDate+"\nT9\nPFirst\nS\n$-1\nS\n$10\n^\nD"+secondDate+(ambiguousSplits?"\nT8\nPSecond\nS\n$10\nS\n$10\nS\n$-12\n^\n":"\nT8\nPSecond\nS\n$10\nS\n$-2\n^\n")+"D2026-03-01\nT30\nPAnother incoming\n^\n").toUtf8())}});
@@ -834,7 +834,7 @@ private slots:
         QCOMPARE(reviewItem("reviewSplit_1")->property("currentIndex").toInt(),1);
         QVERIFY(QMetaObject::invokeMethod(reviewItem("reviewLinkCandidate_2"),"clicked"));
         QCOMPARE(reviewItem("reviewSplit_2")->property("currentIndex").toInt(),0);
-        if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_SELECTION_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_SELECTION_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_SELECTION_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_SELECTION_CAPTURE")));}
         QVariantList linkedRows;
         for(const auto& value:m.state().value("reviewQuestions").toList())if(value.toMap().value("rows").toList().size()>2)linkedRows=value.toMap().value("rows").toList();
         QCOMPARE(linkedRows.size(),3);
@@ -856,12 +856,12 @@ private slots:
                 QTRY_VERIFY(visualItem(window->contentItem(),"splitCategory_0"));
                 QCOMPARE(visualItem(window->contentItem(),"splitCategory_0")->property("text").toString(),QString("Synthetic test [Account]"));
                 QVERIFY(!visualItem(window->contentItem(),"splitRemainder_0")->isVisible());
-                if(qEnvironmentVariableIsSet("SPENTIT_TRANSFER_EDITOR_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_TRANSFER_EDITOR_CAPTURE")));}
+                if(qEnvironmentVariableIsSet("ISPENTIT_TRANSFER_EDITOR_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_TRANSFER_EDITOR_CAPTURE")));}
             }
         }
     }
     void reviewLinkCardButtons() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         run(m,"create",{{"path",dir.path()+"/doc"},{"protected",false},{"name","Checking"},{"currency","CAD"},{"defaultCategories",true}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Visa"},{"currency","CAD"},{"date","2026-01-01"}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});run(m,"select_account",{{"id","1"}});
         run(m,"import",{{"path",fixture(dir.path(),"!Type:Bank\nD2026-01-01\nT-100.00\nPCard payment\nL[Visa]\n^\n")}});
@@ -885,7 +885,7 @@ private slots:
         auto* hidden=visualItem(window->contentItem(),"acceptMissingMatch");QVERIFY(!hidden || !hidden->isVisible());
     }
     void reviewAcceptWithoutBankMatch() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         window->resize(1300,900);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Savings"},{"currency","CAD"},{"date","2026-01-01"}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -928,7 +928,7 @@ private slots:
     }
     void bankMatchOptionalSettings() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;
-        engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         window->resize(1300,900);
         const auto item=[&](const char* name){return visualItem(window->contentItem(),QString::fromLatin1(name));};
@@ -1021,7 +1021,7 @@ private slots:
         run(m,"close");run(m,"open",{{"path",path}});QVERIFY(!listed());
     }
     void reviewLinkSelected() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         const auto linkQuestions=[&]{
             QVariantList out;const auto questions=m.state().value("reviewQuestions").toList();
             for(const auto& item:questions){const auto question=item.toMap();if(question.value("kind").toString()=="link" && question.value("rows").toList().size()>1)out.push_back(question);}
@@ -1091,7 +1091,7 @@ private slots:
         QCOMPARE(choices().value(middle.value("key").toString()).toMap().value("action").toString(),QString("undecided"));
     }
     void reviewPendingDecisions() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         const auto choices=[&]{return window->property("reviewLinkChoices").value<QJSValue>().toVariant().toMap();};
         const auto questions=[&]{return m.state().value("reviewQuestions").toList();};
         const auto choose=[&](const QVariantMap& q,int index){return QMetaObject::invokeMethod(window,"selectReviewLink",Q_ARG(QVariant,q.value("key")),Q_ARG(QVariant,QVariant(index)));};
@@ -1103,7 +1103,7 @@ private slots:
         run(m,"import",{{"path",fixture(dir.path(),"!Type:Bank\nD2026-02-01\nT-10.00\nPE\n^\nD2026-02-01\nT-10.00\nPF\n^\nD2026-02-01\nT-20.00\nPG\n^\nD2026-02-01\nT-30.00\nPH\n^\n")}});
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewNavigation"),"clicked"));QTRY_COMPARE(window->property("currentPage").toString(),QString("review"));
         QTRY_COMPARE(choices().size(),2);
-        if(qEnvironmentVariableIsSet("SPENTIT_PENDING_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_PENDING_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_PENDING_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_PENDING_CAPTURE")));}
         auto ordered=window->property("orderedReviewRows").value<QJSValue>().toVariant().toList();QCOMPARE(ordered.size(),4);
         const auto single=ordered[0].toMap(), other=ordered[1].toMap(), multi=ordered[2].toMap();
         QCOMPARE(single.value("rows").toList().size(),2);QCOMPARE(other.value("rows").toList().size(),2);QCOMPARE(multi.value("rows").toList().size(),3);
@@ -1138,7 +1138,7 @@ private slots:
         QVERIFY(candidate(mirrorKey,2)->isEnabled()); // Checked partner can still be unchecked.
         QVERIFY(candidate(multiKey,2)->isEnabled()); // An inferred mirror does not block a switch.
         QCOMPARE(candidate(multiKey,2)->opacity(),1.0);
-        if(qEnvironmentVariableIsSet("SPENTIT_DISABLED_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_DISABLED_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_DISABLED_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_DISABLED_CAPTURE")));}
         QVERIFY(choose(multi,2)); // Directly replace the partner claimed by the inferred mirror.
         QCOMPARE(choices().value(multiKey).toMap().value("index").toInt(),2);
         QCOMPARE(choices().value(mirrorKey).toMap().value("index").toInt(),1);
@@ -1198,7 +1198,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -1281,7 +1281,7 @@ private slots:
         QCOMPARE(model.state().value("balance").toString(),QString("200.00"));
     }
     void ledgerSamePayment() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         const auto path=dir.path()+"/doc";
         run(m,"create",{{"path",path},{"protected",false},{"name","Checking"},{"currency","CAD"},{"defaultCategories",true}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Visa"},{"currency","CAD"},{"date","2026-01-01"}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});run(m,"select_account",{{"id","1"}});
@@ -1337,7 +1337,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -1442,7 +1442,7 @@ private slots:
         QVERIFY(card("Outgoing 3").isEmpty());
     }
     void unifiedReviewLinkDifference() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         run(m,"create",{{"path",dir.path()+"/doc"},{"protected",false},{"name","Checking"},{"currency","CAD"},{"defaultCategories",true}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10.40\nPTransfer\nL[Wise]\n^\n")}});
         run(m,"create_account",{{"id","2"},{"name","Wise"},{"currency","CAD"},{"date","2026-01-01"}});run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT10.00\nPTransfer\n^\n")}});
@@ -1453,13 +1453,13 @@ private slots:
         auto* warning=visualItem(window->contentItem(),"reviewAmountDifference_1");QVERIFY(warning);QVERIFY(warning->isVisible());
         QCOMPARE(warning->property("text").toString(),QString("Amounts differ — review before linking"));
         QVariant groups;QVERIFY(QMetaObject::invokeMethod(window,"linkSelectedGroups",Q_RETURN_ARG(QVariant,groups)));QVERIFY(groups.toList().isEmpty());
-        if(qEnvironmentVariableIsSet("SPENTIT_DIFFERENCE_CHOICE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_DIFFERENCE_CHOICE_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_DIFFERENCE_CHOICE_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_DIFFERENCE_CHOICE_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewLinkCandidate_1"),"clicked"));
         QTRY_VERIFY(visualItem(window->contentItem(),"reviewLinkCandidate_1")->property("checked").toBool());QTRY_VERIFY(visualItem(window->contentItem(),"reviewYes")->isEnabled());
         QTRY_VERIFY(visualItem(window->contentItem(),"reviewNo"));QCOMPARE(visualItem(window->contentItem(),"reviewNo")->property("text").toString(),QString("Not this transfer"));
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewYes"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         auto* popup=window->findChild<QObject*>("reviewDifference");QVERIFY(popup);QTRY_VERIFY(popup->property("visible").toBool());QCOMPARE(m.state().value("reviewLinkPreview").toMap().value("common").toString(),"10.00");QCOMPARE(m.state().value("reviewLinkPreview").toMap().value("remainder").toString(),"0.40");
-        if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewDifferenceNo"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY(!popup->property("visible").toBool());QCOMPARE(m.state().value("reviewCount").toInt(),1);
         QTRY_VERIFY(visualItem(window->contentItem(),"reviewLinkCandidate_1"));QTRY_VERIFY(visualItem(window->contentItem(),"reviewLinkCandidate_1")->property("checked").toBool());QTRY_VERIFY(visualItem(window->contentItem(),"reviewYes")->isEnabled());QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewYes"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QTRY_VERIFY(popup->property("visible").toBool());
         auto* category=visualItem(window->contentItem(),"reviewRemainderCategory");QVERIFY(category);QVERIFY(category->property("count").toInt()>1);category->setProperty("currentIndex",1);
@@ -1467,7 +1467,7 @@ private slots:
         visualItem(window->contentItem(),"reviewQuestions")->forceActiveFocus();QTest::keySequence(window,QKeySequence::Undo);QVERIFY(QMetaObject::invokeMethod(window->findChild<QObject*>("confirmActionUndo"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QCOMPARE(m.state().value("reviewCount").toInt(),1);
     }
     void undoSelectedImport() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT1\nPFirst\n^\n")}});
         run(m,"create_account",{{"id","2"},{"name","Savings"},{"currency","CAD"},{"date","2026-01-01"}});
@@ -1509,7 +1509,7 @@ private slots:
         auto* confirm=window->findChild<QObject*>("importUndoConfirm");QVERIFY(confirm);
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"importUndoChoice_1"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QTRY_VERIFY(confirm->property("visible").toBool());
         QCOMPARE(m.state().value("importUndoPreview").toMap().value("transactions").toInt(),1);
-        if(qEnvironmentVariableIsSet("SPENTIT_UNDO_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_UNDO_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_UNDO_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_UNDO_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(window->findChild<QObject*>("confirmImportUndo"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QCOMPARE(m.state().value("balance").toString(),"3.00");
         run(m,"commit");QVERIFY(m.state().value("undoableImports").toList().isEmpty());
     }
@@ -1544,8 +1544,8 @@ private slots:
         }
     }
     void reviewCleanup() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
-        const auto capture=[&](const QString& name){if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_CAPTURE_DIR")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_CAPTURE_DIR")+"/"+name+".png"));}};
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
+        const auto capture=[&](const QString& name){if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_CAPTURE_DIR")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_CAPTURE_DIR")+"/"+name+".png"));}};
         create(m,dir.path()+"/doc");
         QVERIFY(root->setProperty("currentPage","review"));
         for(const auto& name:{"chooseImportUndo","commitImport","selectAllMerges","applyReviewDecisions","clearReviewSelection","resolveMappedTransfers"}) {
@@ -1556,7 +1556,7 @@ private slots:
         QVERIFY(!root->findChild<QObject*>("reviewIgnoreCommit"));QVERIFY(!root->findChild<QObject*>("reviewImportedCategories"));
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT1\nPFirst\n^\n")}});
         QVERIFY(root->setProperty("currentPage","review"));QCOMPARE(m.state().value("reviewCount").toInt(),0);
-        if(qEnvironmentVariableIsSet("SPENTIT_EMPTY_REVIEW_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_EMPTY_REVIEW_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_EMPTY_REVIEW_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_EMPTY_REVIEW_CAPTURE")));}
         capture("review-ready");
         window->resize(720,560);QTest::qWait(100);capture("review-narrow");
         auto* acceptButton=visualItem(window->contentItem(),"commitImport");QVERIFY(acceptButton->mapToScene(QPointF(acceptButton->width(),acceptButton->height())).x()<=window->width());
@@ -1580,20 +1580,20 @@ private slots:
         run(m,"close");
     }
     void mappedTransferConfirmation() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);create(m,dir.path()+"/doc");
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);create(m,dir.path()+"/doc");
         run(m,"import",{{"path",fixture(dir.path(),"!Account\nNChecking\nTBank\n^\n!Type:Bank\nD2026-01-02\nT-10\nL[Unknown account]\n^\n")},{"profile","DMY"}});
         run(m,"map_import",{{"mappings",QVariantList{QVariantMap{{"source",0},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}}}}});
         QVERIFY(m.state().value("importGroup").toMap().value("unresolvedTransfers").toInt()>0);
         QVERIFY(root->setProperty("currentPage","review"));const auto balance=m.state().value("balance");const auto generation=m.state().value("reviewGeneration");
         auto* button=visualItem(window->contentItem(),"resolveMappedTransfers");QVERIFY(button);QTRY_VERIFY(button->isVisible());QVERIFY(QMetaObject::invokeMethod(button,"clicked"));
         auto* dialog=root->findChild<QObject*>("mappedTransferConfirm");QVERIFY(dialog);QTRY_VERIFY(dialog->property("visible").toBool());QVERIFY(!m.busy());QCOMPARE(m.state().value("reviewGeneration"),generation);
-        if(qEnvironmentVariableIsSet("SPENTIT_REVIEW_CAPTURE_DIR")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REVIEW_CAPTURE_DIR")+"/mapped-transfer-confirmation.png"));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_REVIEW_CAPTURE_DIR")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REVIEW_CAPTURE_DIR")+"/mapped-transfer-confirmation.png"));}
         QVERIFY(QMetaObject::invokeMethod(dialog,"reject"));QCOMPARE(m.state().value("balance"),balance);
         QVERIFY(QMetaObject::invokeMethod(button,"clicked"));QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"confirmMappedTransfers"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         QCOMPARE(m.state().value("balance"),balance);QVERIFY(m.state().value("importGroup").toMap().value("unresolvedTransfers").toInt()>0);run(m,"close");
     }
     void datasetAcceptanceAndRollback() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT1\nPFirst\n^\nD2026-02-02\nTbad\nPFailure\n^\n")}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-03\nT2\nPSecond\n^\n")}});
@@ -1620,7 +1620,7 @@ private slots:
         ImportModel m(std::move(gateway));
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&m);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -1673,7 +1673,7 @@ private slots:
     }
     void warningAndQuitAcceptance() {
         QTemporaryDir dir;auto gateway=std::make_unique<OutcomeGateway>();auto* injected=gateway.get();ImportModel m(std::move(gateway));
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nTbad\nPRepair\n^\n")}});
         auto edit=selected(m).value("draft").toMap();edit["total"]="1.00";auto splits=edit.value("splits").toList();auto split=splits[0].toMap();split["amount"]="1.00";splits[0]=split;edit["splits"]=splits;run(m,"save",edit);
@@ -1687,7 +1687,7 @@ private slots:
     }
     void automaticImportDates() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         create(m,dir.path()+"/doc");
         auto* button=engine.rootObjects().first()->findChild<QObject*>("importStatement");
@@ -1716,7 +1716,7 @@ private slots:
         QVERIFY(m.state().value("importDateQuestion").toMap().isEmpty());
         QCOMPARE(selected(m).value("draft").toMap().value("date").toString(),QString("2026-10-08"));
         run(m,"close");create(m,dir.path()+"/ofx");
-        const auto ofx=QFileInfo(QString::fromUtf8(SPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
+        const auto ofx=QFileInfo(QString::fromUtf8(ISPENTIT_REVIEW_FIXTURE)).absoluteDir().filePath("../statements/bank-sgml.ofx");
         run(m,"import",{{"path",ofx}});
         QVERIFY(m.state().value("importDateQuestion").toMap().isEmpty());
         QVERIFY(!m.state().value("importPlan").toList().isEmpty());
@@ -1736,7 +1736,7 @@ private slots:
     }
     void qifTransferResolution() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         const auto path=dir.path()+"/doc";create(m,path);run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Visa"},{"currency","CAD"},{"date","2026-01-01"}});
@@ -1811,7 +1811,7 @@ private slots:
         QTRY_COMPARE(arrowBackground->property("color").value<QColor>().alpha(),0);
         auto* splitBackground=toggle->property("background").value<QObject*>();QVERIFY(splitBackground);
         QTRY_COMPARE(splitBackground->property("color").value<QColor>().alpha(),0);
-        if(qEnvironmentVariableIsSet("SPENTIT_SPLIT_ARROW_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_SPLIT_ARROW_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_SPLIT_ARROW_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_SPLIT_ARROW_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(rowArrow,"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);
         QCOMPARE(m.state().value("accountId").toString(),QString("2"));
         QCOMPARE(selected(m).value("batch").toString(),rowDestination.value("counterpartBatch").toString());
@@ -1834,7 +1834,7 @@ private slots:
     }
     void unmatchedTransferAcceptanceSummary() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         run(m,"create_account",{{"id","2"},{"name","Visa"},{"currency","CAD"},{"date","2026-01-01"}});
@@ -1881,7 +1881,7 @@ private slots:
     }
     void transferWorkflow() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         const auto path=dir.path()+"/doc";create(m,path);
         run(m,"opening",{{"date","2026-01-01"},{"amount","200.00"}});
@@ -1919,7 +1919,7 @@ private slots:
     }
     void contextCategoryTransfer() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         create(m,dir.path()+"/doc");
         run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -1971,7 +1971,7 @@ private slots:
     }
     void transferManagementUi() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* shortcut=root->findChild<QObject*>("mergeShortcut");QVERIFY(shortcut);
         QCOMPARE(shortcut->property("sequence").toString(),QString("Alt+L"));
@@ -2014,7 +2014,7 @@ private slots:
         QTRY_VERIFY(findArrow(incomingName));
         QTRY_VERIFY(findArrow(incomingName)->isVisible());
         QCOMPARE(findArrow(incomingName)->property("text").toString(),QString("→"));
-        if(qEnvironmentVariableIsSet("SPENTIT_TRANSFER_CAPTURE")){QTest::qWait(150);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("SPENTIT_TRANSFER_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_TRANSFER_CAPTURE")){QTest::qWait(150);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("ISPENTIT_TRANSFER_CAPTURE")));}
         QVERIFY(QMetaObject::invokeMethod(findArrow(incomingName),"clicked"));
         QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);
         QCOMPARE(m.state().value("accountId").toString(),QString("1"));
@@ -2060,7 +2060,7 @@ private slots:
     }
     void committedMergePreview() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         const auto path=dir.path()+"/doc";
         run(m,"create",{{"path",path},{"protected",false},{"name","Checking"},{"currency","CAD"}});
@@ -2120,7 +2120,7 @@ private slots:
     }
     void accounts() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         const auto path=dir.path()+"/doc";create(m,path);
         run(m,"opening",{{"date","2026-01-01"},{"amount","100.00"}});
@@ -2144,7 +2144,7 @@ private slots:
         run(m,"commit");run(m,"select_account",{{"id","2"}});QCOMPARE(m.state().value("committed").toString(),QString("490"));QCOMPARE(m.state().value("newTransactions").toInt(),0);
         run(m,"close");run(m,"open",{{"path",path}});QCOMPARE(m.state().value("committed").toString(),QString("90.00"));
         run(m,"select_account",{{"id","2"}});QCOMPARE(m.state().value("committed").toString(),QString("490"));
-        if(qEnvironmentVariableIsSet("SPENTIT_ACCOUNTS_SCREENSHOT")){QTest::qWait(150);auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_ACCOUNTS_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_ACCOUNTS_SCREENSHOT")){QTest::qWait(150);auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_ACCOUNTS_SCREENSHOT")));}
         auto* add=root->findChild<QObject*>("newAccount");QVERIFY(add);QVERIFY(QMetaObject::invokeMethod(add,"clicked"));
         auto* name=root->findChild<QObject*>("newAccountName");QVERIFY(name);QTRY_VERIFY(name->property("visible").toBool());name->setProperty("text","Savings");
         QVERIFY(QMetaObject::invokeMethod(name,"accepted"));QTRY_VERIFY(!m.busy());QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
@@ -2155,7 +2155,7 @@ private slots:
         {const Currency cad("CAD");auto seed=storage::document_gateway();seed->create(path.toStdString(),true,"test","Checking",cad,"2026-01-01");auto& store=seed->repository();store.create_account(2,"Savings",cad,"2026-01-01");store.ingest("out","!Type:Bank\nD01/01/2026\nT-10\nPPayment\n^\n",qif::DateOrder::dmy);
         const auto row=store.row({"out",0});app::TransferRequest r{};r.action=app::TransferAction::retarget;r.mode=1;r.link="link";r.kept="kept";r.expected_sequence=store.transfer_sequence();r.batch_revision=store.batches().front().revision;
         r.left=transfers::AllocationFact{{1,{"out",0},row.draft->transaction.allocations().front().identity},Money(-1000,cad),row.draft->date,transfers::State::draft,true};r.generated=transfers::Endpoint{2,{"~transfer-link",0},"generated"};r.generated_currency=cad.definition_id();app::OperationContext c;store.assign_transfer_batch("assign",{r},c);store.ingest("spend","!Type:Bank\nD02/01/2026\nT-4.00\nPCoffee\n^\n",qif::DateOrder::dmy);store.accept_all("accept",true);}
-        ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
+        ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         run(m,"unlock",{{"path",path},{"password","test"}});QCOMPARE(m.state().value("balance").toString(),QString("-14.00"));
         int payment=-1;for(int i=0;i<m.rowCount();++i)if(m.rowRecord(i).value("payee").toString()=="Payment")payment=i;QVERIFY(payment>=0);
         run(m,"select",{{"row",payment}});
@@ -2201,7 +2201,7 @@ private slots:
     }
     void selectionShortcuts() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");QVERIFY(QTest::qWaitForWindowExposed(window));
         auto* ledger=root->findChild<QQuickItem*>("durableLedger");QVERIFY(ledger);
@@ -2269,7 +2269,7 @@ private slots:
     }
     void largeSelection() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         create(m,dir.path()+"/doc");QVERIFY(QTest::qWaitForWindowExposed(window));
         QByteArray rows="!Type:Bank\n";
@@ -2292,7 +2292,7 @@ private slots:
     }
     void bulkInteractions() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);if(!m.state().value("bulkSupported").toBool())QSKIP("Bulk format is not enabled");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         const auto source=fixture(dir.path(),"D1/5/2026\nT-10.00\nPSplit\nSFood\nERefund\n$2.00\nSTravel\nEFare\n$-12.00\n^\nD2/5/2026\nT20.00\nPIncome\n^\n");
@@ -2313,7 +2313,7 @@ private slots:
         run(m,"cancel_bulk");QCOMPARE(m.state().value("committed").toString(),"10.00");
         run(m,"preview_bulk",{{"kind","category"},{"category",""}});run(m,"apply_bulk",{{"preview",m.state().value("bulkPreview").toMap().value("id")}});QCOMPARE(m.state().value("committed").toString(),"10.00");
         run(m,"preview_bulk",{{"kind","remove"}});QTest::qWait(100);
-        if(qEnvironmentVariableIsSet("SPENTIT_BULK_SCREENSHOT"))QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_BULK_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_BULK_SCREENSHOT"))QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_BULK_SCREENSHOT")));
         run(m,"apply_bulk",{{"preview",m.state().value("bulkPreview").toMap().value("id")}});const auto operation=m.state().value("bulkReceipt").toMap().value("operation");
         QCOMPARE(m.state().value("committed").toString(),"0.00");QCOMPARE(m.state().value("selectionCount").toInt(),0);
         run(m,"entry_history",{{"batch",batch},{"ordinal",0}});
@@ -2346,11 +2346,11 @@ private slots:
         run(m,"close");create(m,dir.path()+"/second");QCOMPARE(m.state().value("selectionCount").toInt(),0);
     }
     void initTestCase() {
-        if(qEnvironmentVariableIsSet("SPENTIT_TEST_DIAGNOSTICS"))QVERIFY(spentit::diagnostics::Collector::instance().enable());
-        QCoreApplication::setOrganizationName("SpentItTests");QCoreApplication::setApplicationName("ImportUi");
+        if(qEnvironmentVariableIsSet("ISPENTIT_TEST_DIAGNOSTICS"))QVERIFY(ispentit::diagnostics::Collector::instance().enable());
+        QCoreApplication::setOrganizationName("iSpentItTests");QCoreApplication::setApplicationName("ImportUi");
         QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,settings.path());
     }
-    void init() {QSettings().clear();QSettings().setValue("datasetPath",settings.path()+"/missing.spentit");QTest::failOnWarning(QRegularExpression(".*DelegateModel::cancel.*"));}
+    void init() {QSettings().clear();QSettings().setValue("datasetPath",settings.path()+"/missing.ispentit");QTest::failOnWarning(QRegularExpression(".*DelegateModel::cancel.*"));}
     void windowPositionPreference() {
         ImportModel m(storage::document_gateway());QQuickWindow window;window.resize(400,300);window.show();QTRY_VERIFY(window.isVisible());
         const auto area=window.screen()->availableGeometry();const QPoint first=area.topLeft()+QPoint(40,50);
@@ -2392,14 +2392,14 @@ private slots:
     }
     void windowPositionSettingsAndQuit() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());create(m,dir.path()+"/doc");
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         window->setProperty("currentPage","settings");auto* option=visualItem(window->contentItem(),"rememberWindowPosition");QVERIFY(option);QVERIFY(!option->property("checked").toBool());
         option->setProperty("checked",true);QVERIFY(QMetaObject::invokeMethod(option,"toggled"));QVERIFY(m.rememberWindowPosition());
         const QPoint position=window->screen()->availableGeometry().topLeft()+QPoint(15,20);window->setFramePosition(position);QTRY_COMPARE(window->framePosition(),position);
         QVERIFY(QMetaObject::invokeMethod(window,"beginQuit",Q_ARG(QVariant,QVariant(false))));QCOMPARE(QSettings().value("Window/position").toPoint(),position);QVERIFY(window->isVisible());QTRY_VERIFY(!m.busy() && !m.state().value("active").toBool());
     }
     void cachedStartupTiming() {
-        QTemporaryDir dir;const auto path=dir.path()+"/doc";int count=qEnvironmentVariableIntValue("SPENTIT_STARTUP_ROWS");if(count<=0)count=120;
+        QTemporaryDir dir;const auto path=dir.path()+"/doc";int count=qEnvironmentVariableIntValue("ISPENTIT_STARTUP_ROWS");if(count<=0)count=120;
         {ImportModel seed(storage::document_gateway());create(seed,path);run(seed,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
         QByteArray records;for(int i=0;i<count;++i)records+="D"+QDate(2026,2,1).addDays(i).toString(Qt::ISODate).toUtf8()+"\nT-1.00\nPSynthetic "+QByteArray::number(i)+"\n^\n";
         run(seed,"import",{{"path",fixture(dir.path(),records)}});run(seed,"commit");run(seed,"close");}
@@ -2414,7 +2414,7 @@ private slots:
     void visibleShutdownProgress() {
         QTemporaryDir dir;auto gateway=std::make_unique<OutcomeGateway>();gateway->delayClose=true;
         ImportModel m(std::move(gateway));create(m,dir.path()+"/doc");
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         auto* dialog=window->findChild<QObject*>("shutdownProgressDialog");QVERIFY(dialog);
@@ -2422,7 +2422,7 @@ private slots:
         QSignalSpy completed(&m,&ImportModel::completed);
         window->close();QVERIFY(window->isVisible());QVERIFY(m.busy());
         QVERIFY(dialog->property("visible").toBool());QVERIFY(dialog->property("modal").toBool());
-        QCOMPARE(dialog->property("title").toString(),QString("Closing SpentIt…"));
+        QCOMPARE(dialog->property("title").toString(),QString("Closing iSpentIt…"));
         QCOMPARE(dialog->property("standardButtons").toInt(),0);
         auto* phase=window->findChild<QObject*>("operationPhase");QVERIFY(phase);
         QTRY_COMPARE(phase->property("text").toString(),QString("Checking file"));
@@ -2454,7 +2454,7 @@ private slots:
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-01\nT-10\nPB\n^\n")}});
         QCOMPARE(m.state().value("reviewCount").toInt(),1);run(m,"close");run(m,"open",{{"path",path}});
         QVERIFY(m.state().value("reviewReady").toBool());QCOMPARE(m.state().value("balance").toString(),"-20.00");
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QMetaObject::invokeMethod(window,"requestCommit"));QTRY_VERIFY(!m.busy() && m.state().value("reviewReady").toBool());
         QTRY_VERIFY(window->findChild<QObject*>("acceptanceDialog")->property("visible").toBool());QVERIFY(QMetaObject::invokeMethod(window->findChild<QObject*>("acceptanceDialog"),"close"));QCOMPARE(m.state().value("reviewCount").toInt(),1);QCOMPARE(m.state().value("newTransactions").toInt(),1);
         run(m,"close");run(m,"open",{{"path",path}});QVERIFY(m.state().value("reviewReady").toBool());
@@ -2469,7 +2469,7 @@ private slots:
     void closingApprovalFailure() {
         QTemporaryDir dir;const auto cache=dir.path()+"/blocked";QFile file(cache);QVERIFY(file.open(QIODevice::WriteOnly));file.write("occupied");file.close();
         auto gateway=std::make_unique<OutcomeGateway>();gateway->failClose=true;ImportModel m(std::move(gateway));create(m,dir.path()+"/doc");
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QMetaObject::invokeMethod(window,"beginQuit",Q_ARG(QVariant,QVariant(false))));QVERIFY(window->isVisible());
         QVERIFY(m.busy());QVERIFY(window->findChild<QObject*>("activityIndicator")->property("running").toBool());
         QCOMPARE(window->findChild<QObject*>("operationPhase")->property("text").toString(),QString("Closing file…"));
@@ -2488,7 +2488,7 @@ private slots:
     }
     void startupDataset() {
         QFETCH(QString,kind);
-        QTemporaryDir dir;const auto path=dir.path()+"/startup.spentit";
+        QTemporaryDir dir;const auto path=dir.path()+"/startup.ispentit";
         ImportModel owner(storage::document_gateway());
         if(kind=="public" || kind=="protected" || kind=="locked") {
             run(owner,"create",{{"path",path},{"name","Startup test"},{"currency","CAD"},{"protected",kind=="protected"},{"password","synthetic"},{"confirmation","synthetic"}});
@@ -2499,7 +2499,7 @@ private slots:
         QSettings().setValue("datasetPath",path);
         ImportModel m(storage::document_gateway());
         QSignalSpy startupCommands(&m,&ImportModel::completed);
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* close=root->findChild<QObject*>("fileCloseDataset");QVERIFY(close);
         QTRY_VERIFY(!root->property("startupPending").toBool());QTRY_VERIFY(!m.busy());
@@ -2544,7 +2544,7 @@ private slots:
         QFETCH(QString,kind);
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const auto path=dir.filePath("selected file.spentit");
+        const auto path=dir.filePath("selected file.ispentit");
         const auto remembered=QSettings().value("datasetPath");
         ImportModel owner(storage::document_gateway());
         run(owner,"create",{{"path",path},{"name","Picked file"},{"currency","CAD"},{"protected",kind=="protected"},{"password","synthetic"},{"confirmation","synthetic"}});
@@ -2554,7 +2554,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -2622,35 +2622,36 @@ private slots:
 
     void launchDocumentArgument() {
         QString error;
-        QCOMPARE(ImportModel::launchDocumentPath({"SpentIt.exe","--smoke-create"},&error),QString());
+        QCOMPARE(ImportModel::launchDocumentPath({"iSpentIt.exe","--smoke-create"},&error),QString());
         QVERIFY(error.isEmpty());
-        QCOMPARE(ImportModel::launchDocumentPath({"SpentIt.exe","--diagnostics","Household.spentit"},&error),QFileInfo("Household.spentit").absoluteFilePath());
+        QCOMPARE(ImportModel::launchDocumentPath({"iSpentIt.exe","Household.spentit"},&error),QFileInfo("Household.spentit").absoluteFilePath());
+        QCOMPARE(ImportModel::launchDocumentPath({"iSpentIt.exe","--diagnostics","Household.ispentit"},&error),QFileInfo("Household.ispentit").absoluteFilePath());
         QVERIFY(error.isEmpty());
-        QVERIFY(ImportModel::launchDocumentPath({"SpentIt.exe","a.spentit","b.spentit"},&error).isEmpty());
-        QCOMPARE(error,QString("Open one SpentIt file at a time."));
+        QVERIFY(ImportModel::launchDocumentPath({"iSpentIt.exe","a.ispentit","b.ispentit"},&error).isEmpty());
+        QCOMPARE(error,QString("Open one iSpentIt file at a time."));
         error.clear();
-        QVERIFY(ImportModel::launchDocumentPath({"SpentIt.exe","--not-a-command"},&error).isEmpty());
-        QCOMPARE(error,QString("SpentIt does not recognize that command."));
+        QVERIFY(ImportModel::launchDocumentPath({"iSpentIt.exe","--not-a-command"},&error).isEmpty());
+        QCOMPARE(error,QString("iSpentIt does not recognize that command."));
         error.clear();
-        QVERIFY(ImportModel::launchDocumentPath({"SpentIt.exe","Statement.qif"},&error).isEmpty());
+        QVERIFY(ImportModel::launchDocumentPath({"iSpentIt.exe","Statement.qif"},&error).isEmpty());
         QVERIFY(error.isEmpty());
-        QCOMPARE(ImportModel::launchStatementPath({"SpentIt.exe","Statement.QIF"},&error),QFileInfo("Statement.QIF").absoluteFilePath());
+        QCOMPARE(ImportModel::launchStatementPath({"iSpentIt.exe","Statement.QIF"},&error),QFileInfo("Statement.QIF").absoluteFilePath());
         QVERIFY(error.isEmpty());
-        QCOMPARE(ImportModel::launchStatementPath({"SpentIt.exe","card.ofx"},&error),QFileInfo("card.ofx").absoluteFilePath());
-        QCOMPARE(ImportModel::launchDocumentPath({"SpentIt.exe","notes.txt"},&error),QFileInfo("notes.txt").absoluteFilePath());
-        QVERIFY(ImportModel::launchStatementPath({"SpentIt.exe","exchange.spentit.json"},&error).isEmpty());
-        QVERIFY(ImportModel::launchDocumentPath({"SpentIt.exe","a.qif","b.ofx"},&error).isEmpty());
-        QCOMPARE(error,QString("SpentIt imports one statement at a time."));
+        QCOMPARE(ImportModel::launchStatementPath({"iSpentIt.exe","card.ofx"},&error),QFileInfo("card.ofx").absoluteFilePath());
+        QCOMPARE(ImportModel::launchDocumentPath({"iSpentIt.exe","notes.txt"},&error),QFileInfo("notes.txt").absoluteFilePath());
+        QVERIFY(ImportModel::launchStatementPath({"iSpentIt.exe","exchange.ispentit.json"},&error).isEmpty());
+        QVERIFY(ImportModel::launchDocumentPath({"iSpentIt.exe","a.qif","b.ofx"},&error).isEmpty());
+        QCOMPARE(error,QString("iSpentIt imports one statement at a time."));
         error.clear();
-        QVERIFY(ImportModel::launchStatementPath({"SpentIt.exe","Household.spentit","card.qif"},&error).isEmpty());
-        QCOMPARE(error,QString("SpentIt imports one statement at a time."));
+        QVERIFY(ImportModel::launchStatementPath({"iSpentIt.exe","Household.ispentit","card.qif"},&error).isEmpty());
+        QCOMPARE(error,QString("iSpentIt imports one statement at a time."));
     }
     void statementFileOpen() {
         QTemporaryDir dir;
-        const auto spentit=QFileInfo(dir.path()+"/household.spentit").absoluteFilePath();
+        const auto ispentit=QFileInfo(dir.path()+"/household.ispentit").absoluteFilePath();
         const auto statement=QFileInfo(dir.path()+"/january.qif").absoluteFilePath();
         const auto second=QFileInfo(dir.path()+"/february.qif").absoluteFilePath();
-        const auto other=QFileInfo(dir.path()+"/notes.spentit.json").absoluteFilePath();
+        const auto other=QFileInfo(dir.path()+"/notes.ispentit.json").absoluteFilePath();
         QFile source(statement);
         QVERIFY(source.open(QIODevice::WriteOnly));
         source.write("D15/01/2026\nT-3.50\nPDropped\n^\n");
@@ -2661,7 +2662,9 @@ private slots:
         again.close();
         ImportModel cold(storage::document_gateway());
         QCOMPARE(cold.launchFileKind(statement),QString("statement"));
-        QCOMPARE(cold.launchFileKind(spentit),QString("document"));
+        QCOMPARE(cold.launchFileKind("Household.SPENTIT"),QString("document"));
+        QCOMPARE(cold.datasetFilename("Household.spentit"),QString("Household.spentit"));
+        QCOMPARE(cold.launchFileKind(ispentit),QString("document"));
         QCOMPARE(cold.launchFileKind(other),QString("other"));
         QCOMPARE(cold.launchFileKind("Card.OFX"),QString("statement"));
         const auto remembered=cold.state().value("path").toString();
@@ -2674,10 +2677,10 @@ private slots:
         QSignalSpy refused(&cold,&ImportModel::statementNoticeChanged);
         QCOMPARE(int(cold.deliverLaunchStatement(second)),int(ImportModel::LaunchDelivery::attention));
         QCOMPARE(cold.pendingStatement(),statement);
-        QCOMPARE(cold.statementNotice(),QString("SpentIt imports one statement at a time."));
+        QCOMPARE(cold.statementNotice(),QString("iSpentIt imports one statement at a time."));
         QVERIFY(refused.count()>0);
         ImportModel openFile(storage::document_gateway());
-        create(openFile,spentit);
+        create(openFile,ispentit);
         const auto first=openFile.state().value("accountId").toString();
         const auto firstName=openFile.state().value("name").toString();
         const auto savings=openFile.state().value("nextAccountId").toString();
@@ -2687,11 +2690,11 @@ private slots:
         const auto archived=openFile.state().value("archivedAccounts").toList();
         QVERIFY2(!archived.isEmpty(), qPrintable(openFile.state().value("name").toString()));
         QCOMPARE(archived.front().toMap().value("id").toString(), savings);
-        QCOMPARE(int(openFile.deliverLaunchDocument(dir.path()+"/other.spentit")),int(ImportModel::LaunchDelivery::attention));
-        QCOMPARE(openFile.state().value("path").toString(),spentit);
+        QCOMPARE(int(openFile.deliverLaunchDocument(dir.path()+"/other.ispentit")),int(ImportModel::LaunchDelivery::attention));
+        QCOMPARE(openFile.state().value("path").toString(),ispentit);
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&openFile);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();
         auto invoke=[&](const QVariantList& files,const QString& account){
@@ -2711,10 +2714,10 @@ private slots:
         QCOMPARE(root->property("ledgerStatementAccount").toString(),QString());
         QTRY_VERIFY_WITH_TIMEOUT(!openFile.busy(),30000);
         QVERIFY(invoke(QVariantList{other},QString()));
-        QCOMPARE(openFile.statementNotice(),QString("SpentIt imports QIF, OFX, QFX, QBO, and ASO statements."));
+        QCOMPARE(openFile.statementNotice(),QString("iSpentIt imports QIF, OFX, QFX, QBO, and ASO statements."));
         QCOMPARE(root->property("workspaceFeedback").toString(),openFile.statementNotice());
         QVERIFY(invoke(QVariantList{statement,second},first));
-        QCOMPARE(openFile.statementNotice(),QString("SpentIt imports one statement at a time."));
+        QCOMPARE(openFile.statementNotice(),QString("iSpentIt imports one statement at a time."));
         QVERIFY(invoke(QVariantList{QUrl::fromLocalFile(statement)},savings));
         QCOMPARE(openFile.statementNotice(),QString("This account is archived. Reactivate it before importing."));
         QVERIFY(!openFile.state().value("importDestination").toBool());
@@ -2738,15 +2741,15 @@ private slots:
         QCOMPARE(int(waiting.deliverLaunchStatement(statement)),int(ImportModel::LaunchDelivery::open));
         QQmlApplicationEngine welcome;
         welcome.rootContext()->setContextProperty("workflow",&waiting);
-        welcome.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        welcome.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!welcome.rootObjects().isEmpty());
         auto* welcomeRoot=welcome.rootObjects().first();
         QTRY_VERIFY(welcomeRoot->findChild<QObject*>("welcomeScreen")->property("visible").toBool());
         auto* notice=welcomeRoot->findChild<QObject*>("pendingStatementNotice");
         QVERIFY(notice);
         QTRY_VERIFY(notice->property("visible").toBool());
-        QCOMPARE(notice->property("text").toString(),QString("Open or create a file. SpentIt will then import january.qif."));
-        const auto created=QFileInfo(dir.path()+"/created.spentit").absoluteFilePath();
+        QCOMPARE(notice->property("text").toString(),QString("Open or create a file. iSpentIt will then import january.qif."));
+        const auto created=QFileInfo(dir.path()+"/created.ispentit").absoluteFilePath();
         create(waiting,created);
         QTRY_VERIFY_WITH_TIMEOUT(!waiting.busy(),30000);
         QVERIFY(welcomeRoot->findChild<QObject*>("importDestinationDialog")->property("visible").toBool());
@@ -2759,8 +2762,8 @@ private slots:
     void launchDocument() {
         QFETCH(QString,kind);
         QTemporaryDir dir;
-        const auto remembered=dir.path()+"/remembered.spentit";
-        const auto launched=dir.path()+"/launched.spentit";
+        const auto remembered=dir.path()+"/remembered.ispentit";
+        const auto launched=dir.path()+"/launched.ispentit";
         ImportModel owner(storage::document_gateway());
         run(owner,"create",{{"path",remembered},{"name","Remembered"},{"currency","CAD"},{"protected",false}});
         run(owner,"close");
@@ -2771,13 +2774,13 @@ private slots:
         QSettings().setValue("datasetPath",remembered);
         ImportModel m(storage::document_gateway());
         QString error;
-        const auto requested=ImportModel::launchDocumentPath({"SpentIt.exe",launched},&error);
+        const auto requested=ImportModel::launchDocumentPath({"iSpentIt.exe",launched},&error);
         QVERIFY(error.isEmpty());
         m.setLaunchDocument(requested);
         QCOMPARE(m.state().value("path").toString(),QFileInfo(launched).absoluteFilePath());
         QVERIFY(m.state().value("startup").toBool());
         QSignalSpy startupCommands(&m,&ImportModel::completed);
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         QTRY_VERIFY(!root->property("startupPending").toBool());QTRY_VERIFY(!m.busy());
         QCOMPARE(startupCommands.size(),1);
@@ -2800,8 +2803,8 @@ private slots:
 
     void externalDocumentChoice() {
         QTemporaryDir dir;
-        const auto first=QFileInfo(dir.path()+"/first.spentit").absoluteFilePath();
-        const auto second=QFileInfo(dir.path()+"/second.spentit").absoluteFilePath();
+        const auto first=QFileInfo(dir.path()+"/first.ispentit").absoluteFilePath();
+        const auto second=QFileInfo(dir.path()+"/second.ispentit").absoluteFilePath();
         ImportModel m(storage::document_gateway());
         QCOMPARE(int(m.deliverLaunchDocument(first)),int(ImportModel::LaunchDelivery::open));
         QCOMPARE(m.state().value("path").toString(),first);
@@ -2825,8 +2828,8 @@ private slots:
     void externalDocument() {
         QFETCH(QString,kind);
         QTemporaryDir dir;
-        const auto remembered=dir.path()+"/remembered.spentit";
-        const auto launched=dir.path()+"/launched.spentit";
+        const auto remembered=dir.path()+"/remembered.ispentit";
+        const auto launched=dir.path()+"/launched.ispentit";
         ImportModel owner(storage::document_gateway());
         run(owner,"create",{{"path",remembered},{"name","Remembered"},{"currency","CAD"},{"protected",false}});
         run(owner,"close");
@@ -2838,7 +2841,7 @@ private slots:
         ImportModel m(storage::document_gateway());
         m.holdLaunch();
         QSignalSpy startupCommands(&m,&ImportModel::completed);
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         QVERIFY(m.launchHeld());
         QTest::qWait(100);
@@ -2870,11 +2873,11 @@ private slots:
     }
 
     void configuredDatesAndCategories() {
-        QTemporaryDir dir;const auto path=dir.path()+"/dates.spentit";
+        QTemporaryDir dir;const auto path=dir.path()+"/dates.ispentit";
         ImportModel m(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&m);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();
         run(m,"create",{{"path",path},{"name","Dates"},{"currency","CAD"},{"protected",false},{"dateFormat","DD/MM/YYYY"},{"defaultCategories",true}});
@@ -2956,7 +2959,7 @@ private slots:
         ImportModel model(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow", &model);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -3028,13 +3031,13 @@ private slots:
         QCOMPARE(date->property("currentText").toString(), QString("YYYY-MM-DD"));
     }
     void welcomeFlow() {
-        QTemporaryDir dir;const auto missing=dir.path()+"/missing.spentit";
+        QTemporaryDir dir;const auto missing=dir.path()+"/missing.ispentit";
         QSettings().setValue("datasetPath",missing);
         ImportModel m(storage::document_gateway());
-        QCOMPARE(QFileInfo(m.suggestedPath()).fileName(),QString("spentit.spentit"));
-        QCOMPARE(m.datasetFilename("Stefan.0001"),QString("Stefan.0001.spentit"));
-        QCOMPARE(m.datasetFilename("Stefan.SPENTIT"),QString("Stefan.SPENTIT"));
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QCOMPARE(QFileInfo(m.suggestedPath()).fileName(),QString("iSpentIt.ispentit"));
+        QCOMPARE(m.datasetFilename("Stefan.0001"),QString("Stefan.0001.ispentit"));
+        QCOMPARE(m.datasetFilename("Stefan.ISPENTIT"),QString("Stefan.ISPENTIT"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         QTRY_VERIFY(m.error().contains("not found"));QVERIFY(!m.state().value("active").toBool());
         auto find=[&](const char* name){return root->findChild<QObject*>(name);};
@@ -3047,17 +3050,17 @@ private slots:
         if(QGuiApplication::platformName() == "cocoa") {
             auto* hints=QGuiApplication::styleHints();
             hints->setColorScheme(Qt::ColorScheme::Dark);
-            QTRY_VERIFY(logo->property("source").toUrl().path().endsWith("SpentIt_dark_256.png"));
+            QTRY_VERIFY(logo->property("source").toUrl().path().endsWith("iSpentIt_dark_256.png"));
             QTRY_COMPARE(logo->property("status").toInt(),1);
-            if(qEnvironmentVariableIsSet("SPENTIT_WELCOME_DARK_SCREENSHOT")){QTest::qWait(100);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("SPENTIT_WELCOME_DARK_SCREENSHOT")));}
+            if(qEnvironmentVariableIsSet("ISPENTIT_WELCOME_DARK_SCREENSHOT")){QTest::qWait(100);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("ISPENTIT_WELCOME_DARK_SCREENSHOT")));}
             hints->setColorScheme(Qt::ColorScheme::Light);
-            QTRY_VERIFY(logo->property("source").toUrl().path().endsWith("SpentIt_light_256.png"));
+            QTRY_VERIFY(logo->property("source").toUrl().path().endsWith("iSpentIt_light_256.png"));
             QTRY_COMPARE(logo->property("status").toInt(),1);
             hints->unsetColorScheme();
         }
-        if(qEnvironmentVariableIsSet("SPENTIT_WELCOME_SCREENSHOT")){QTest::qWait(100);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("SPENTIT_WELCOME_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_WELCOME_SCREENSHOT")){QTest::qWait(100);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("ISPENTIT_WELCOME_SCREENSHOT")));}
         QVERIFY(click("newDataset"));QTRY_VERIFY(!m.busy());
-        QCOMPARE(find("initialAccountName")->property("text").toString(),QString("SpentIt"));
+        QCOMPARE(find("initialAccountName")->property("text").toString(),QString("iSpentIt"));
         QCOMPARE(find("setupCurrency")->property("currentText").toString(),QString("CAD"));
         QVERIFY(find("passwordProtection")->property("checked").toBool());
         QVERIFY(find("defaultCategories")->property("checked").toBool());
@@ -3077,14 +3080,14 @@ private slots:
         QTest::mouseMove(window,bar->mapToScene(QPointF(bar->width()/2,bar->height()*0.8)).toPoint(),30);
         QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,bar->mapToScene(QPointF(bar->width()/2,bar->height()*0.8)).toPoint());
         QTRY_VERIFY(bar->property("position").toDouble()!=oldPosition);
-        if(qEnvironmentVariableIsSet("SPENTIT_SETUP_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_SETUP_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_SETUP_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_SETUP_SCREENSHOT")));}
         QVERIFY(QMetaObject::invokeMethod(popup,"close"));
-        if(qEnvironmentVariableIsSet("SPENTIT_SETUP_SCREENSHOT")){
+        if(qEnvironmentVariableIsSet("ISPENTIT_SETUP_SCREENSHOT")){
             auto* flick=find("welcomeScreen")->property("contentItem").value<QObject*>();QVERIFY(flick);
             flick->setProperty("contentY",std::max(0.0,flick->property("contentHeight").toDouble()-flick->property("height").toDouble()));
-            QTest::qWait(200);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("SPENTIT_SETUP_SCREENSHOT")));
+            QTest::qWait(200);QVERIFY(qobject_cast<QQuickWindow*>(root)->grabWindow().save(qEnvironmentVariable("ISPENTIT_SETUP_SCREENSHOT")));
         }
-        const auto path=dir.path()+"/created.spentit";find("datasetPath")->setProperty("text",path);
+        const auto path=dir.path()+"/created.ispentit";find("datasetPath")->setProperty("text",path);
         QVERIFY(click("createDataset"));QTRY_VERIFY(!m.busy());QVERIFY(m.error().contains("Enter a password"));QVERIFY(!QFile::exists(path));
         find("newDatasetPassword")->setProperty("text","synthetic-password");find("confirmDatasetPassword")->setProperty("text","synthetic-password");
         QVERIFY(click("createDataset"));QTRY_VERIFY(!m.busy());QVERIFY2(m.state().value("active").toBool(),qPrintable(m.error()));
@@ -3127,7 +3130,7 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(find("overwriteDatasetDialog"),"reject"));
         QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),before);file.close();
         QVERIFY(click("createDataset"));QTRY_VERIFY(!m.busy());QVERIFY(click("confirmOverwriteDataset"));QTRY_VERIFY(!m.busy());
-        QVERIFY2(m.state().value("active").toBool(),qPrintable(m.error()));QCOMPARE(m.state().value("name").toString(),QString("SpentIt"));
+        QVERIFY2(m.state().value("active").toBool(),qPrintable(m.error()));QCOMPARE(m.state().value("name").toString(),QString("iSpentIt"));
         run(m,"close");QTRY_VERIFY(m.state().value("canOpen").toBool());QVERIFY(!m.state().value("unlockRequired").toBool());
         QVERIFY(!m.state().value("active").toBool());QVERIFY(click("openPublicDataset"));QTRY_VERIFY(!m.busy());QVERIFY(m.state().value("active").toBool());
     }
@@ -3238,7 +3241,7 @@ private slots:
         const auto file=fixture(dir.path(),"!Account\nNSynthetic retained\nTBank\n^\n!Type:Bank\nD1/1/2026\nT1\n^\n");run(m,"import",{{"path",file},{"profile","DMY"}});QCOMPARE(m.state().value("importPlan").toList()[0].toMap().value("currency").toString(),"CAD");
         seam->cancelGroupResume=true;run(m,"map_import",{{"mappings",QVariantList{QVariantMap{{"source",0},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}}}}},false);QVERIFY(m.error().contains("Import cancelled"));QVERIFY(!m.state().value("pending").toMap().value("processingIncomplete").toBool());QCOMPARE(m.state().value("accounts").toList().size(),2);
         seam->cancelGroupResume=false;run(m,"import",{{"path",file},{"profile","DMY"}});run(m,"map_import",{{"mappings",QVariantList{QVariantMap{{"source",0},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}}}}});QCOMPARE(m.state().value("accounts").toList().size(),3);run(m,"group_abort",{{"group",m.state().value("importGroup").toMap().value("id")}});QCOMPARE(m.state().value("accounts").toList().size(),3);
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QByteArray list;for(int i=0;i<20;++i)list+="!Account\nNSynthetic list "+QByteArray::number(i)+"\nTBank\n^\n";run(m,"import",{{"path",fixture(dir.path(),list)},{"profile","DMY"}});
         QTRY_VERIFY(visualItem(window->contentItem(),"sourceAccountChoice_0"));auto* choice=visualItem(window->contentItem(),"sourceAccountChoice_0");choice->setProperty("currentIndex",1);QVERIFY(QMetaObject::invokeMethod(choice,"activated",Q_ARG(int,1)));
         QTRY_VERIFY(visualItem(window->contentItem(),"sourceCurrency_0"));auto* currency=visualItem(window->contentItem(),"sourceCurrency_0");const int yen=static_cast<int>(m.currencies().indexOf("JPY"));currency->setProperty("currentIndex",yen);QVERIFY(QMetaObject::invokeMethod(currency,"activated",Q_ARG(int,yen)));
@@ -3246,7 +3249,7 @@ private slots:
     }
     void mappedTransferBlockers() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);create(m,dir.path()+"/doc");
         QByteArray input="!Account\nNA\nTBank\n^\n!Type:Bank\n";
         for(int i=0;i<41;++i)input+="D2026-01-01\nT-1\nPOrdinary\n^\n";
@@ -3301,7 +3304,7 @@ private slots:
         mapping["useReportedOpening"]=false;run(m,"map_import",{{"mappings",QVariantList{mapping}}});QCOMPARE(m.state().value("opening").toString(),"0.00");QVERIFY(m.state().value("groupOpeningFixed").toBool());QVERIFY(m.state().value("importGroup").toMap().value("unresolved").toInt()>0);
     }
     void mappingOpeningChoices() {
-        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);create(m,dir.path()+"/doc");run(m,"opening",{{"date","2000-01-01"},{"amount","7.00"}});
+        QTemporaryDir dir;ImportModel m(storage::document_gateway());QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);create(m,dir.path()+"/doc");run(m,"opening",{{"date","2000-01-01"},{"amount","7.00"}});
         const QByteArray input="!Account\nNNew account\nTBank\nB100\n^\n!Type:Bank\nD2010-01-01\nT10\n^\nD2009-01-01\nT20\n^\n!Account\nNEmpty account\nTBank\nB0\n^\n!Type:Bank\n!Account\nNExisting export\nTBank\n^\n!Type:Bank\nD2001-01-01\nT1\n^\n";
         run(m,"import",{{"path",fixture(dir.path(),input)},{"profile","DMY"}});const auto plan=m.state().value("importPlan").toList();QCOMPARE(plan.size(),3);QCOMPARE(plan[0].toMap().value("openingDate").toString(),"2008-12-31");QCOMPARE(plan[1].toMap().value("openingDate").toString(),"1900-01-01");QVERIFY(plan[0].toMap().value("offerReportedOpening").toBool());QVERIFY(!plan[1].toMap().value("offerReportedOpening").toBool());QVERIFY(!plan[2].toMap().value("offerReportedOpening").toBool());
         auto* dialog=window->findChild<QObject*>("importAccountMapping");
@@ -3324,7 +3327,7 @@ private slots:
         QCOMPARE(balance->property("currentIndex").toInt(),0);
         QVERIFY(balance->setProperty("currentIndex",1));
         QVERIFY(QMetaObject::invokeMethod(balance,"activated",Q_ARG(int,1)));
-        if(qEnvironmentVariableIsSet("SPENTIT_MAPPING_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_MAPPING_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_MAPPING_CAPTURE")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_MAPPING_CAPTURE")));}
         auto* confirm=visualItem(window->contentItem(),"confirmImportMappings");
         QTRY_VERIFY(confirm && confirm->isEnabled());
         QVERIFY(QMetaObject::invokeMethod(confirm,"clicked"));
@@ -3336,7 +3339,7 @@ private slots:
     }
     void mappedTransferImport() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);create(m,dir.path()+"/doc");
         run(m,"import",{{"path",fixture(dir.path(),"!Type:Cat\nNA\nE\n^\nNFees\nE\n^\n!Account\nNA\nTBank\n^\n!Type:Bank\nD2026-01-02\nT-10.25\nSB\n$-10\nSFees\n$-0.25\n^\nD2026-01-02\nT-10.25\nSB\n$-10\nSFees\n$-0.25\n^\n!Account\nNB\nTBank\n^\n!Type:Bank\nD2026-01-02\nT10\nL[A]\n^\nD2026-01-02\nT10\nL[A]\n^\n")},{"profile","DMY"}});
         QVariantList mappings{QVariantMap{{"source",0},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}},QVariantMap{{"source",1},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}}};
@@ -3352,17 +3355,17 @@ private slots:
     }
     void multiAccountImport() {
         QTemporaryDir dir;const auto path=dir.path()+"/document";ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));QVERIFY(!engine.rootObjects().isEmpty());
         auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);create(m,path);
         const auto file=fixture(dir.path(),"!Type:Cat\nNFood\nE\nDImported source description\n^\nNUnused/Category\nI\n^\n!Account\nNSynthetic wallet\nTCash\nB50\n^\n!Type:Cash\nD2026-01-01\nTbad\nPSynthetic shop\rRepeated text\rTnot-an-amount\nLFood/Class\n^\n!Account\nNSynthetic card\nTCCard\nB-10\n^\n!Type:CCard\nD2026-01-02\nT-10\n^\n");
         run(m,"import",{{"path",file},{"profile","DMY"}});QCOMPARE(m.state().value("importPlan").toList().size(),2);QCOMPARE(m.state().value("accounts").toList().size(),1);
         auto* popup=root->findChild<QObject*>("importAccountMapping");QVERIFY(popup);QTRY_VERIFY(popup->property("visible").toBool());
         QVariantList mappings{QVariantMap{{"source",0},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}},QVariantMap{{"source",1},{"create",true},{"useReportedOpening",false},{"currency","CAD"},{"date","2026-01-01"}}};
         for(int i=0;i<2;++i){const auto name="sourceAccountChoice_"+QString::number(i);QTRY_VERIFY(visualItem(window->contentItem(),name));auto* choice=visualItem(window->contentItem(),name);QVERIFY(choice->setProperty("currentIndex",1));QVERIFY(QMetaObject::invokeMethod(choice,"activated",Q_ARG(int,1)));}
-        if(qEnvironmentVariableIsSet("SPENTIT_GROUP_MAPPING_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_GROUP_MAPPING_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_GROUP_MAPPING_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_GROUP_MAPPING_SCREENSHOT")));}
         QTRY_VERIFY(visualItem(window->contentItem(),"confirmImportMappings"));QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"confirmImportMappings"),"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QCOMPARE(m.state().value("accounts").toList().size(),3);QVERIFY(m.state().value("importPlan").toList().isEmpty());
         QTRY_VERIFY(visualItem(window->contentItem(),"groupRepairProgress"));QVERIFY(visualItem(window->contentItem(),"groupRepairProgress")->property("text").toString().contains("0 / 1"));QCOMPARE(visualItem(window->contentItem(),"durableDate")->property("text").toString(),QString("2026-01-01"));
-        if(qEnvironmentVariableIsSet("SPENTIT_GROUP_REVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_GROUP_REVIEW_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_GROUP_REVIEW_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_GROUP_REVIEW_SCREENSHOT")));}
         QCOMPARE(m.state().value("categories").toList().size(),0);
         QCOMPARE(m.state().value("importGroup").toMap().value("categories").toList().size(),2);
         QVERIFY(!root->findChild<QObject*>("reviewImportedCategories"));
@@ -3397,7 +3400,7 @@ private slots:
     }
     void durableWorkflow() {
         QTemporaryDir dir;const auto path=dir.path()+"/document";
-        QFile walkthrough(QString::fromUtf8(SPENTIT_REVIEW_FIXTURE));QVERIFY(walkthrough.open(QIODevice::ReadOnly));
+        QFile walkthrough(QString::fromUtf8(ISPENTIT_REVIEW_FIXTURE));QVERIFY(walkthrough.open(QIODevice::ReadOnly));
         const auto source=fixture(dir.path(),walkthrough.readAll());
         ImportModel m(storage::document_gateway());create(m,path);
         run(m,"opening",{{"date","2026-08-01"},{"amount","100.00"}});
@@ -3459,7 +3462,7 @@ private slots:
     void reviewRepeatedPayeeInLedger() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
         m.holdLaunch();
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         const auto path=dir.path()+"/doc";create(m,path);
@@ -3562,7 +3565,7 @@ private slots:
     void reviewUnsupportedRecordShowsSource() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
         m.holdLaunch();
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));create(m,dir.path()+"/doc");
         const QByteArray raw="D2026-09-27\nT-10.38\nPTEST SHOP\nTEXT DIFFERS\n^\n";
@@ -3583,7 +3586,7 @@ private slots:
     void reviewActionsResumeAndChooseCategories() {
         QTemporaryDir dir;auto gateway=std::make_unique<OutcomeGateway>();auto* seam=gateway.get();
         ImportModel m(std::move(gateway));m.holdLaunch();
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));create(m,dir.path()+"/doc");
         const QByteArray raw="!Account\nNImported account\nTBank\n^\n!Type:Bank\nD2026-09-27\nT-10.38\nLExample food\n^\n";
@@ -3617,7 +3620,7 @@ private slots:
     }
     void recordRepair() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());create(m,dir.path()+"/doc");
         run(m,"opening",{{"date","2026-01-01"},{"amount","100.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D31/02/2026\nT-10\nPDate repair\n^\nD1/3/2026\nT-20\nSFood\n$-19\n^\n")},{"profile","DMY"}});
@@ -3632,7 +3635,7 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"reviewIssue_repair"),"clicked"));
         QTRY_VERIFY(!m.busy());QCOMPARE(window->property("currentPage").toString(),"ledger");
         QTRY_VERIFY(window->findChild<QObject*>("durableDate")->property("visible").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_REPAIR_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_REPAIR_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_REPAIR_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_REPAIR_SCREENSHOT")));
         auto edit=selected(m).value("draft").toMap();edit["date"]="2026-02-28";
         run(m,"save",edit);QVERIFY(!selected(m).value("repair").toBool());
         QVERIFY(QMetaObject::invokeMethod(window,"restoreImportedValues"));
@@ -3719,7 +3722,7 @@ private slots:
         for(int attempt=0;attempt<2;++attempt){
             const auto cursor=collector.snapshot().sequence;
             run(model,"redo_action",pending,false);
-            QCOMPARE(model.error(),QString("SpentIt couldn’t redo the opening balance change because it couldn’t verify the file’s rule history. The Undo is still in effect."));
+            QCOMPARE(model.error(),QString("iSpentIt couldn’t redo the opening balance change because it couldn’t verify the file’s rule history. The Undo is still in effect."));
             QCOMPARE(model.state().value("opening"),previousOpening);
             QCOMPARE(model.state().value("actionUndo"),previousUndo);
             QCOMPARE(model.state().value("actionRedo").toMap(),pending);
@@ -3768,7 +3771,7 @@ private slots:
         ImportModel m(storage::document_gateway());
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("workflow",&m);
-        engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
@@ -3858,7 +3861,7 @@ private slots:
     }
     void inlineRecycling() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -3886,7 +3889,7 @@ private slots:
     }
     void ledgerPageKeys() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -3937,7 +3940,7 @@ private slots:
     void accessibilityAndKeyboard() {
         QAccessible::setActive(true);
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2025-12-31"},{"amount","0.00"}});
@@ -3980,11 +3983,11 @@ private slots:
         QTest::keyClick(window,Qt::Key_Return);QTRY_VERIFY(!m.busy());QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QVERIFY(!root->property("dirty").toBool());
         search->forceActiveFocus();for(char c:QByteArray("no-result"))QTest::keyClick(window,c);QTest::keyClick(window,Qt::Key_Return);QTRY_VERIFY(!m.busy());QCOMPARE(m.rowCount(),0);
         QTest::keyClick(window,Qt::Key_Escape);QTRY_VERIFY(!m.busy());QCOMPARE(m.rowCount(),3);QVERIFY(search->hasActiveFocus());
-        if(qEnvironmentVariableIsSet("SPENTIT_ACCESSIBILITY_HOLD"))QTest::qWait(240000);
+        if(qEnvironmentVariableIsSet("ISPENTIT_ACCESSIBILITY_HOLD"))QTest::qWait(240000);
     }
     void searchReturnNavigation() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -4048,7 +4051,7 @@ private slots:
     }
     void splitLineOpensEditor() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -4098,7 +4101,7 @@ private slots:
     }
     void readOnlySplitViews() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -4123,7 +4126,7 @@ private slots:
         QTRY_VERIFY(item("splitToggle_1"));
         QVERIFY(QMetaObject::invokeMethod(item("splitToggle_1"),"clicked"));
         QTRY_VERIFY(item("splitPreview_1") && item("splitPreview_1")->height()>0);
-        if(qEnvironmentVariableIsSet("SPENTIT_SPLITS_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_SPLITS_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_SPLITS_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_SPLITS_SCREENSHOT")));
         QCOMPARE(selected(m).value("ordinal").toInt(),79);
         QCOMPARE(payee->property("text").toString(),"Unsaved editor");QVERIFY(root->property("dirty").toBool());
         QCOMPARE(m.state().value("projected").toString(),"-800.00");
@@ -4150,7 +4153,7 @@ private slots:
     }
     void inlineSourceRestore() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -4218,11 +4221,11 @@ private slots:
         QTRY_VERIFY(visualItem(window->contentItem(),"restoreImportedValues"));
         QVERIFY(visualItem(window->contentItem(),"restoreImportedValues")->property("enabled").toBool());
         flick->setProperty("contentY",toggle->y());QTest::qWait(100);
-        if(qEnvironmentVariableIsSet("SPENTIT_INLINE_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_INLINE_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_INLINE_SCREENSHOT")) QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_INLINE_SCREENSHOT")));
     }
     void qmlEditorNavigation() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         create(m,dir.path()+"/doc");
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-1\nPSynthetic\n^\n")},{"profile","DMY"}});
@@ -4245,7 +4248,7 @@ private slots:
         QCOMPARE(selected(m).value("draft").toMap().value("payee").toString(),"Edited through QML");
         QTest::qWait(100);
         const auto image=window->grabWindow();QVERIFY(!image.isNull());
-        if(qEnvironmentVariableIsSet("SPENTIT_TEST_SCREENSHOT")) QVERIFY(image.save(qEnvironmentVariable("SPENTIT_TEST_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_TEST_SCREENSHOT")) QVERIFY(image.save(qEnvironmentVariable("ISPENTIT_TEST_SCREENSHOT")));
         payee->setProperty("text","Discard me");QVERIFY(QMetaObject::invokeMethod(payee,"textEdited"));
         QVERIFY(!window->close());auto* discard=root->findChild<QObject*>("guardDiscard");QVERIFY(discard);QVERIFY(QMetaObject::invokeMethod(discard,"clicked"));
         QTRY_VERIFY(!m.busy());QTRY_VERIFY(root->findChild<QObject*>("quitCommitDialog")->property("visible").toBool());QVERIFY(QMetaObject::invokeMethod(visualItem(window->contentItem(),"quitCommitNo"),"clicked"));QTRY_VERIFY(!window->isVisible());QTRY_VERIFY(!m.busy() && !m.state().value("active").toBool());
@@ -4261,7 +4264,7 @@ private slots:
     void accountDialogKeyboard() {
         QFETCH(int,key);
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");QVERIFY(QTest::qWaitForWindowExposed(window));
@@ -4305,7 +4308,7 @@ private slots:
 
     void accountContextMenu() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
@@ -4363,7 +4366,7 @@ private slots:
         QCOMPARE(importBackground->property("color").value<QColor>().alpha(),0);
         auto* reactivateText=reactivate->property("contentItem").value<QObject*>();QVERIFY(reactivateText);
         QCOMPARE(reactivateText->property("color"),theme->property("text"));
-        if(qEnvironmentVariableIsSet("SPENTIT_ACCOUNT_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_ACCOUNT_SCREENSHOT")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_ACCOUNT_SCREENSHOT")){QTest::qWait(100);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_ACCOUNT_SCREENSHOT")));}
         QVERIFY(QMetaObject::invokeMethod(reactivate,"triggered"));
         QTRY_VERIFY(!m.busy());QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         QVERIFY(!m.state().value("archived").toBool());
@@ -4371,7 +4374,7 @@ private slots:
 
     void selectionDoesNotFlash() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");run(m,"opening",{{"date","2025-12-31"},{"amount","0.00"}});
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-1\nPFirst\n^\nD2/1/2026\nT-2\nPSecond\n^\nD3/1/2026\nT-3\nPThird\n^\n")},{"profile","DMY"}});
@@ -4413,7 +4416,7 @@ private slots:
         QAccessible::setActive(true);
         SplitAccessibilityTrace trace;
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);
         QByteArray bytes="D1/1/2026\nT-7.35\nPSynthetic split purchase\nMFixture memo\nS\nEFixture fee\n$-0.04\nS\nEFixture purchase\n$-7.31\n^\n";
@@ -4430,7 +4433,7 @@ private slots:
         auto* phase=item("operationPhase");QVERIFY(phase);QSignalSpy updates(phase,phase->metaObject()->property(phase->metaObject()->indexOfProperty("text")).notifySignal());QVERIFY(updates.isValid());
         const auto splits=[&]{return selected(m).value("draft").toMap().value("splits").toList();};
         const auto waitSaved=[&]{QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));QVERIFY(!root->property("dirty").toBool());};
-        const int cycles=qEnvironmentVariableIntValue("SPENTIT_SPLIT_REPRO_CYCLES")>0?qMin(100,qEnvironmentVariableIntValue("SPENTIT_SPLIT_REPRO_CYCLES")):12;
+        const int cycles=qEnvironmentVariableIntValue("ISPENTIT_SPLIT_REPRO_CYCLES")>0?qMin(100,qEnvironmentVariableIntValue("ISPENTIT_SPLIT_REPRO_CYCLES")):12;
         for(int cycle=0;cycle<cycles;++cycle) {
             QVERIFY(QMetaObject::invokeMethod(item("addSplit"),"clicked"));
             QTRY_VERIFY(item("editSplitAmount_2"));QTest::qWait(100);auto* amount=item("editSplitAmount_2");
@@ -4466,7 +4469,7 @@ private slots:
     }
     void existingSplitRemainder() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-10.00\nPSynthetic purchase\nS\nEFee\n$-0.25\nS\nEPurchase\n$-9.75\n^\n")},{"profile","DMY"}});
@@ -4494,7 +4497,7 @@ private slots:
     }
     void removedInitialRemainder() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT-10\nPSynthetic removal\nS\n$-1\nS\n$-9\n^\n")},{"profile","DMY"}});
@@ -4532,7 +4535,7 @@ private slots:
     }
     void automaticReviewSettings() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);window->show();
         const auto path=dir.path()+"/doc";
         {
@@ -4619,7 +4622,7 @@ private slots:
     }
     void automaticReviewCancelStopsBeforeNextPair() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);window->show();
         const auto path=dir.path()+"/doc";create(m,path);
         run(m,"automatic_review_settings",{{"kind","merge"},{"enabled",true}});
@@ -4642,7 +4645,7 @@ private slots:
     }
     void amountFormatting() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());QVERIFY(window);window->show();
         const auto path=dir.path()+"/doc";create(m,path);
         QVERIFY(m.state().value("amountFormatting").toBool());
@@ -4685,7 +4688,7 @@ private slots:
         auto* checkbox=visualItem(window->contentItem(),"amountFormatting");auto* style=visualItem(window->contentItem(),"amountFormatStyle");
         QVERIFY(checkbox);QVERIFY(style);QVERIFY(checkbox->property("checked").toBool());
         QCOMPARE(style->property("currentIndex").toInt(),2);
-        if(qEnvironmentVariableIsSet("SPENTIT_AMOUNT_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_AMOUNT_CAPTURE")));}
+        if(qEnvironmentVariableIsSet("ISPENTIT_AMOUNT_CAPTURE")){QTest::qWait(150);QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_AMOUNT_CAPTURE")));}
         checkbox->setProperty("checked",false);QVERIFY(QMetaObject::invokeMethod(checkbox,"toggled"));
         QTRY_VERIFY_WITH_TIMEOUT(!m.busy(),30000);QVERIFY(m.error().isEmpty());
         QVERIFY(!m.state().value("amountFormatting").toBool());QVERIFY(!style->property("enabled").toBool());
@@ -4728,7 +4731,7 @@ private slots:
     }
     void splitAmountEditing() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);
         run(m,"import",{{"path",fixture(dir.path(),"D1/1/2026\nT1000\nPSplits\n^\n")},{"profile","DMY"}});
@@ -4764,7 +4767,7 @@ private slots:
     }
     void immediateEditor() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);run(m,"opening",{{"date","2025-12-31"},{"amount","0.00"}});
         QByteArray bytes;for(int i=0;i<100;++i)bytes+="D1/1/2026\nT-10\nPRow "+QByteArray::number(i)+"\n^\n";
@@ -4785,7 +4788,7 @@ private slots:
         QVERIFY(m.state().value("canUndoEdit").toBool());
         QTRY_VERIFY(payee->hasActiveFocus());QTRY_VERIFY(qAbs(editor->mapToScene(QPointF(0,0)).y()-y)<2);QCOMPARE(payee->property("cursorPosition").toInt(),13);
         QCOMPARE(m.state().value("selectionIndex").toInt(),m.occurrenceIndex(batch,40));QVERIFY(m.state().value("canUndoEdit").toBool());
-        if(qEnvironmentVariableIsSet("SPENTIT_EDITOR_SCREENSHOT"))QVERIFY(window->grabWindow().save(qEnvironmentVariable("SPENTIT_EDITOR_SCREENSHOT")));
+        if(qEnvironmentVariableIsSet("ISPENTIT_EDITOR_SCREENSHOT"))QVERIFY(window->grabWindow().save(qEnvironmentVariable("ISPENTIT_EDITOR_SCREENSHOT")));
         payee->setProperty("text","Second edit");QVERIFY(QMetaObject::invokeMethod(payee,"textEdited"));QTest::keyClick(window,Qt::Key_Return);QTRY_VERIFY(!m.busy());QVERIFY(m.error().isEmpty());
         QVERIFY(QMetaObject::invokeMethod(root,"undoEdit"));QVERIFY(!root->findChild<QObject*>("actionUndoConfirm")->property("visible").toBool());QTRY_VERIFY(!m.busy());QTRY_COMPARE(payee->property("text").toString(),QString("Row 40 Stefan"));
         QVERIFY(QMetaObject::invokeMethod(root,"undoEdit"));QVERIFY(!root->findChild<QObject*>("actionUndoConfirm")->property("visible").toBool());QTRY_VERIFY(!m.busy());QTRY_COMPARE(payee->property("text").toString(),QString("Row 40"));QVERIFY(m.state().value("canUndoEdit").toBool()); // The import remains the common head.
@@ -4800,7 +4803,7 @@ private slots:
     }
     void ledgerInteractions() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();
         auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         const auto path=dir.path()+"/doc";create(m,path);
@@ -4909,9 +4912,9 @@ private slots:
     }
     void passwordChange() {
         QTemporaryDir dir;ImportModel m(storage::document_gateway());
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
-        const auto path=dir.path()+"/protected.spentit";
+        const auto path=dir.path()+"/protected.ispentit";
         run(m,"create",{{"path",path},{"protected",true},{"password","synthetic-password"},{"confirmation","synthetic-password"},{"name","Synthetic"},{"currency","CAD"}});
         QVERIFY(m.state().value("passwordProtected").toBool());QVERIFY(m.passwordMatches("synthetic-password"));QVERIFY(!m.passwordMatches("wrong"));
         run(m,"opening",{{"date","2026-01-01"},{"amount","12.34"}});
@@ -4971,7 +4974,7 @@ private slots:
         QVERIFY(m.saveLedgerColumnWidths(true,reportWidths));
         QStringList remembered;
         {
-        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("workflow",&m);engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());auto* root=engine.rootObjects().first();auto* window=qobject_cast<QQuickWindow*>(root);QVERIFY(window);
         create(m,dir.path()+"/doc");
         run(m,"opening",{{"date","2026-01-01"},{"amount","0.00"}});
@@ -5108,7 +5111,7 @@ private slots:
         QVERIFY(qAbs(payeeCol->width()-finalPayee)<0.5);
         remembered=QSettings().value("Ledger/accountColumns").toStringList();
         }
-        QQmlApplicationEngine reopened;reopened.rootContext()->setContextProperty("workflow",&m);reopened.load(QUrl("qrc:/spentit/ImportMain.qml"));
+        QQmlApplicationEngine reopened;reopened.rootContext()->setContextProperty("workflow",&m);reopened.load(QUrl("qrc:/ispentit/ImportMain.qml"));
         QVERIFY(!reopened.rootObjects().isEmpty());auto* again=reopened.rootObjects().first();auto* againWindow=qobject_cast<QQuickWindow*>(again);QVERIFY(againWindow);
         QVERIFY(QTest::qWaitForWindowExposed(againWindow));
         auto* restoredCategory=visualItem(againWindow->contentItem(),"ledgerColumn_2");
@@ -5123,7 +5126,7 @@ private slots:
     }
 };
 int main(int argc,char** argv) {
-    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applySpentItControlsStyle();
+    QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();
     ImportUiTests tests;return QTest::qExec(&tests,argc,argv);
 }
 #include "import_model_tests.moc"

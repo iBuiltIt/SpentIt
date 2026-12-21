@@ -11,7 +11,7 @@ setup uses Ubuntu 24.04 LTS, Qt 6.8.3 and PCRE2 10.49. For installers, see
 - Distro pkg-config `libpcre2-8` was 10.42
 - Distro Qt packages present were 6.4.2 runtime pieces. apt's `qt6-base-dev` candidate was 6.4.2 and `libpcre2-dev` was 10.42
 
-The application configure requires PCRE2 exactly 10.49 (`libpcre2-8=10.49`) and Qt 6.8 or newer. Those apt packages do not satisfy that, so both were installed under `$HOME/.local/spentit-deps` and the distro copies were left in place.
+The application configure requires PCRE2 exactly 10.49 (`libpcre2-8=10.49`) and Qt 6.8 or newer. Those apt packages do not satisfy that, so both were installed under `$HOME/.local/ispentit-deps` and the distro copies were left in place.
 
 ## Packages
 
@@ -34,16 +34,16 @@ OpenSSL 3.x was discovered from these Ubuntu headers. No `OPENSSL_ROOT_DIR` was 
 ## PCRE2 10.49
 
 ```sh
-DEPS="$HOME/.local/spentit-deps"
-mkdir -p /tmp/spentit-deps
+DEPS="$HOME/.local/ispentit-deps"
+mkdir -p /tmp/ispentit-deps
 curl --fail --location \
   https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2 \
-  -o /tmp/spentit-deps/pcre2-10.49.tar.bz2
-echo "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384  /tmp/spentit-deps/pcre2-10.49.tar.bz2" \
+  -o /tmp/ispentit-deps/pcre2-10.49.tar.bz2
+echo "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384  /tmp/ispentit-deps/pcre2-10.49.tar.bz2" \
   | sha256sum -c
-rm -rf /tmp/spentit-deps/pcre2-10.49
-tar -xjf /tmp/spentit-deps/pcre2-10.49.tar.bz2 -C /tmp/spentit-deps
-cd /tmp/spentit-deps/pcre2-10.49
+rm -rf /tmp/ispentit-deps/pcre2-10.49
+tar -xjf /tmp/ispentit-deps/pcre2-10.49.tar.bz2 -C /tmp/ispentit-deps
+cd /tmp/ispentit-deps/pcre2-10.49
 ./configure --prefix="$DEPS/pcre2-10.49" \
   --enable-pcre2-8 --enable-unicode --enable-shared --disable-static \
   --disable-pcre2-16 --disable-pcre2-32
@@ -58,11 +58,11 @@ After install, `PKG_CONFIG_PATH="$DEPS/pcre2-10.49/lib/pkgconfig" pkg-config --m
 Run from any directory. The helper writes into the checkout.
 
 ```sh
-REPO="/path/to/SpentIt"
+REPO="/path/to/iSpentIt"
 curl --fail --location \
   https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v4.19.0.tar.gz \
-  -o /tmp/spentit-sqlcipher-4.19.0.tar.gz
-python3 "$REPO/tools/prepare_sqlcipher.py" /tmp/spentit-sqlcipher-4.19.0.tar.gz
+  -o /tmp/ispentit-sqlcipher-4.19.0.tar.gz
+python3 "$REPO/tools/prepare_sqlcipher.py" /tmp/ispentit-sqlcipher-4.19.0.tar.gz
 ```
 
 The helper printed `Pinned SQLCipher generated sources verified: .../build/dependencies/sqlcipher-build`. `sqlite3.c` was present there afterward. Tcl is required because `make sqlite3.c` generates the amalgamation.
@@ -78,13 +78,13 @@ The apt packages, the PCRE2 build, and the SQLCipher helper are the same on x86_
 | `x86_64` | `linux desktop 6.8.3 linux_gcc_64` | `$DEPS/qt/6.8.3/gcc_64` |
 | `aarch64` | `linux_arm64 desktop 6.8.3 linux_gcc_arm64` | `$DEPS/qt/6.8.3/gcc_arm64` |
 
-`gcc_64` is the x86_64 Qt. On an aarch64 machine its QML scanner cannot run. Configure then stops with `Syntax error: word unexpected (expecting ")")` and `Failed to scan target spentit_import_experiment for QML imports`, from `gcc_64/lib/cmake/Qt6Qml/Qt6QmlMacros.cmake`. Use `gcc_arm64` on that machine.
+`gcc_64` is the x86_64 Qt. On an aarch64 machine its QML scanner cannot run. Configure then stops with `Syntax error: word unexpected (expecting ")")` and `Failed to scan target ispentit_import_experiment for QML imports`, from `gcc_64/lib/cmake/Qt6Qml/Qt6QmlMacros.cmake`. Use `gcc_arm64` on that machine.
 
 After installation, `file` names the architecture of the tool that will run:
 
 ```sh
-file "$HOME/.local/spentit-deps/qt/6.8.3/gcc_64/bin/qmake"
-file "$HOME/.local/spentit-deps/qt/6.8.3/gcc_arm64/bin/qmake"
+file "$HOME/.local/ispentit-deps/qt/6.8.3/gcc_64/bin/qmake"
+file "$HOME/.local/ispentit-deps/qt/6.8.3/gcc_arm64/bin/qmake"
 ```
 
 The x86_64 tool is reported as x86-64. The aarch64 tool is reported as ARM aarch64.
@@ -92,7 +92,7 @@ The x86_64 tool is reported as x86-64. The aarch64 tool is reported as ARM aarch
 ### x86_64 Qt
 
 ```sh
-DEPS="$HOME/.local/spentit-deps"
+DEPS="$HOME/.local/ispentit-deps"
 pipx install aqtinstall
 "$HOME/.local/bin/aqt" install-qt --outputdir "$DEPS/qt" \
   linux desktop 6.8.3 linux_gcc_64 -m qtshadertools
@@ -101,7 +101,7 @@ pipx install aqtinstall
 ### aarch64 Qt
 
 ```sh
-DEPS="$HOME/.local/spentit-deps"
+DEPS="$HOME/.local/ispentit-deps"
 pipx install aqtinstall
 "$HOME/.local/bin/aqt" install-qt --outputdir "$DEPS/qt" \
   linux_arm64 desktop 6.8.3 linux_gcc_arm64 -m qtshadertools
@@ -114,7 +114,7 @@ one was configured with a different architecture or toolchain. Keep the
 SQLCipher amalgamation in `build/dependencies`.
 
 ```sh
-DEPS="$HOME/.local/spentit-deps"
+DEPS="$HOME/.local/ispentit-deps"
 QT_ARCH=gcc_64  # Use gcc_arm64 on aarch64.
 QT_ROOT="$DEPS/qt/6.8.3/$QT_ARCH"
 
@@ -124,15 +124,15 @@ export LD_LIBRARY_PATH="$DEPS/pcre2-10.49/lib:$QT_ROOT/lib"
 cmake -S . -B build/import-ui-rules-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$QT_ROOT" \
   -DCMAKE_BUILD_RPATH="$DEPS/pcre2-10.49/lib;$QT_ROOT/lib" \
-  -DSPENTIT_STORAGE_PROTOTYPE=ON \
-  -DSPENTIT_IMPORT_WORKFLOW=ON \
-  -DSPENTIT_IMPORT_UI=ON \
-  -DSPENTIT_RULES=ON \
-  -DSPENTIT_SQLCIPHER_SOURCE="$PWD/build/dependencies/sqlcipher-build" \
-  -DSPENTIT_APPLICATION_OUTPUT_DIRECTORY="$PWD/build"
+  -DISPENTIT_STORAGE_PROTOTYPE=ON \
+  -DISPENTIT_IMPORT_WORKFLOW=ON \
+  -DISPENTIT_IMPORT_UI=ON \
+  -DISPENTIT_RULES=ON \
+  -DISPENTIT_SQLCIPHER_SOURCE="$PWD/build/dependencies/sqlcipher-build" \
+  -DISPENTIT_APPLICATION_OUTPUT_DIRECTORY="$PWD/build"
 
-cmake --build build/import-ui-rules-release --target spentit_import_experiment -j"$(nproc)"
-./build/SpentIt
+cmake --build build/import-ui-rules-release --target ispentit_import_experiment -j"$(nproc)"
+./build/iSpentIt
 ```
 
 Use the current test registrations and [build guide](building.md) to verify

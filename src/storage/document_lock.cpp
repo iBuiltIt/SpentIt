@@ -1,5 +1,5 @@
 #include "document_lock.hpp"
-#include <spentit/import_store.hpp>
+#include <ispentit/import_store.hpp>
 #include <sqlite3.h>
 #include <openssl/evp.h>
 #include <cstdlib>
@@ -24,15 +24,15 @@
 #endif
 #endif
 
-namespace spentit::storage {
+namespace ispentit::storage {
 namespace {
 namespace fs = std::filesystem;
 [[noreturn]] void unavailable() {
-    throw ImportError(SQLITE_CANTOPEN,"Cannot protect this file from simultaneous use. Check access to the file and SpentIt's application-data folder.");
+    throw ImportError(SQLITE_CANTOPEN,"Cannot protect this file from simultaneous use. Check access to the file and iSpentIt's application-data folder.");
 }
 #ifndef _WIN32
 [[noreturn]] void busy() {
-    throw ImportError(SQLITE_BUSY,"File is already open or unavailable. Close its other SpentIt window and try again.");
+    throw ImportError(SQLITE_BUSY,"File is already open or unavailable. Close its other iSpentIt window and try again.");
 }
 #endif
 std::string digest(std::string_view value) {

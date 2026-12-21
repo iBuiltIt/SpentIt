@@ -33,7 +33,7 @@ Click a row to select it without opening its editor.
   rows before changing or deleting them.
 - Select the rows you want to delete. Press **Delete** on Windows and Linux
   or **Forward Delete (⌦)** on a Mac. If your Mac keyboard has only a
-  **Delete** key, press **Fn+Delete**. SpentIt asks before deleting anything.
+  **Delete** key, press **Fn+Delete**. iSpentIt asks before deleting anything.
 
 [More about selection](find-transactions.md#select-without-editing).
 
@@ -124,11 +124,11 @@ Choosing a date fills the field. Save the surrounding edit when ready.
   Windows and Linux, press **Alt+Left Arrow** or **Alt+Right Arrow**.
   On a Mac, press **Command+[** or **Command+]**. **Command+Left Arrow**
   and **Command+Right Arrow** also work. The buttons look faded when
-  there’s nowhere to go in that direction or while SpentIt is busy. If
-  SpentIt asks about an unfinished edit, choose **Save**, **Discard** or
+  there’s nowhere to go in that direction or while iSpentIt is busy. If
+  iSpentIt asks about an unfinished edit, choose **Save**, **Discard** or
   **Stay** before you move on.
 - **Settings:** press **Command+,** on a Mac, or **Ctrl+,** on Windows
-  and Linux. On a Mac, **Settings** is in the SpentIt menu. On Windows
+  and Linux. On a Mac, **Settings** is in the iSpentIt menu. On Windows
   and Linux it is in the File menu.
 - To show or hide the left sidebar, press **Ctrl+Shift+B** on Windows
   and Linux or **Command+Shift+B** on a Mac.
@@ -144,7 +144,7 @@ Choosing a date fills the field. Save the surrounding edit when ready.
 
 ## Read Help
 
-Choose **Help → SpentIt Help** to return to your reading. For help with
+Choose **Help → iSpentIt Help** to return to your reading. For help with
 what you’re doing, press **F1** on Windows and Linux or **Command+?** on
 a Mac. You can also choose **Help for this screen** from the Help menu
 or click **Help** on the screen or dialog. **Search help** beside ledger
@@ -181,5 +181,5 @@ Escape in a Save / Discard / Stay dialog means Stay. In the Rules or
 Reports leave dialog, Escape means **Cancel**. Closing Help does not
 choose a button for you.
 
-If you’re reading the license or notices in **About SpentIt**, press
+If you’re reading the license or notices in **About iSpentIt**, press
 **Escape** to go back. Press **Escape** from the first page to close the window.

@@ -1,4 +1,4 @@
-# Releasing SpentIt
+# Releasing iSpentIt
 
 Use the Mac to coordinate the release. Push the tag first so the owner can
 build Windows and Linux while the Mac package is being signed. **Publishing
@@ -20,7 +20,7 @@ and DMG to Apple**. Publication needs separate approval after review.
 ```sh
 version=X.Y.Z
 tag="v$version"
-repo=iBuiltIt/SpentIt
+repo=iBuiltIt/iSpentIt
 git status -sb
 git remote get-url origin
 git fetch origin --tags
@@ -32,7 +32,7 @@ Start on a clean `main`. Review any difference from `origin/main`. If the
 tag or release exists, inspect it before proceeding. Never move a published
 tag. Resume an interrupted release from the same commit or use a new version.
 
-- Set `project(SpentIt VERSION …)` in [CMakeLists.txt](../CMakeLists.txt).
+- Set `project(iSpentIt VERSION …)` in [CMakeLists.txt](../CMakeLists.txt).
   Update the application version in [building](building.md),
   [release schema](release-schema.md) and the opening of [status](status.md).
   Keep the last published release section until the new downloads are live.
@@ -47,7 +47,7 @@ tag. Resume an interrupted release from the same commit or use a new version.
   checks, replacement and relaunch. Check that rejection and an unavailable
   verifier leave the original app intact. An older installed app runs its
   own helper. If it cannot install the fix, lead the notes with manual steps
-  as in [1.0.6](https://github.com/iBuiltIt/SpentIt/releases/tag/v1.0.6).
+  as in [1.0.6](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.6).
 
 ## 2. Commit, tag and notify the owner
 
@@ -58,7 +58,7 @@ The example stages the four version files for a version-only commit.
 git add CMakeLists.txt doc/building.md doc/release-schema.md doc/status.md
 git diff --cached --check
 git diff --cached
-git commit -m "Bump SpentIt version to $version."
+git commit -m "Bump iSpentIt version to $version."
 git status -sb
 commit=$(git rev-parse HEAD)
 git tag "$tag" "$commit"
@@ -89,9 +89,9 @@ of the repository and logs. Give the package command desktop access for
 the smoke launch. A plain package command produces a development ZIP.
 
 ```sh
-mac="SpentIt-$version-macos-arm64.dmg"
-win="SpentIt-$version-windows-x64-setup.exe"
-linux="SpentIt-$version-linux-x64-setup.run"
+mac="iSpentIt-$version-macos-arm64.dmg"
+win="iSpentIt-$version-windows-x64-setup.exe"
+linux="iSpentIt-$version-linux-x64-setup.run"
 out="dist/$version"
 APPLE_NOTARY_PROFILE=machines-notary python3 tools/package.py --dist "$out" --sign --smoke
 ```
@@ -115,7 +115,7 @@ missed the 1.0.4 and 1.0.5 bug.
   mountpoint=$(mktemp -d)
   hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$mac"
   trap 'hdiutil detach "$mountpoint" && rmdir "$mountpoint"' EXIT
-  app="$mountpoint/SpentIt.app"
+  app="$mountpoint/iSpentIt.app"
   test "$(readlink "$mountpoint/Applications")" = /Applications
   test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
   codesign --verify --deep --strict "$app"
@@ -142,7 +142,7 @@ Use `--sign` only when configured for Authenticode.
 
 ```powershell
 python tools/package.py
-$file = Get-Item 'dist/SpentIt-X.Y.Z-windows-x64-setup.exe'
+$file = Get-Item 'dist/iSpentIt-X.Y.Z-windows-x64-setup.exe'
 $file.Length
 Get-FileHash -Algorithm SHA256 $file.FullName
 ```
@@ -154,8 +154,8 @@ Use the [Linux setup](linux-development-setup.md) and
 
 ```sh
 python3 tools/package.py
-wc -c dist/SpentIt-X.Y.Z-linux-x64-setup.run
-sha256sum dist/SpentIt-X.Y.Z-linux-x64-setup.run
+wc -c dist/iSpentIt-X.Y.Z-linux-x64-setup.run
+sha256sum dist/iSpentIt-X.Y.Z-linux-x64-setup.run
 ```
 
 After each native package succeeds, send its filename, byte count and
@@ -201,7 +201,7 @@ Upload only the three installers and `SHA256SUMS`. Never upload all of
 
 ```sh
 gh release create "$tag" --repo "$repo" --verify-tag --draft \
-  --title "SpentIt $version" --notes-file "build/release-$version/notes.md" \
+  --title "iSpentIt $version" --notes-file "build/release-$version/notes.md" \
   "dist/$mac" "dist/$win" "dist/$linux" dist/SHA256SUMS
 gh api "repos/$repo/releases" --jq ".[] | select(.tag_name == \"$tag\") |
   {id, tag_name, name, draft, prerelease, body, assets: [.assets[] | {name, state, size, digest}]}"

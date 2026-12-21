@@ -1,9 +1,9 @@
-#include <spentit/transfer.hpp>
+#include <ispentit/transfer.hpp>
 #include <iostream>
 #include <limits>
 #include <source_location>
-using namespace spentit;
-using namespace spentit::transfers;
+using namespace ispentit;
+using namespace ispentit::transfers;
 namespace {
 const Currency cad("CAD");
 void check(bool value,const std::source_location at=std::source_location::current()) {

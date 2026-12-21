@@ -57,7 +57,7 @@ def main():
         parser.error("CTest selected no tests")
 
     runs = test_runs(args, base, ctest, tests)
-    env = dict(os.environ, SPENTIT_EXHAUSTIVE="1" if args.exhaustive else "0")
+    env = dict(os.environ, ISPENTIT_EXHAUSTIVE="1" if args.exhaustive else "0")
     combined = ET.Element("testsuites")
     phases = []
     started = time.monotonic()

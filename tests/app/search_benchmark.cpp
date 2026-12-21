@@ -1,8 +1,8 @@
-#include <spentit/import_view.hpp>
+#include <ispentit/import_view.hpp>
 #include <chrono>
 #include <iostream>
-using namespace spentit;
-using namespace spentit::app;
+using namespace ispentit;
+using namespace ispentit::app;
 int main(int argc,char** argv){try{
     const std::size_t count=argc>1?std::stoul(argv[1]):100000;if(count>200000)throw std::invalid_argument("Use up to 200000 synthetic benchmark rows");
     const Currency cad("CAD");const Money amount(-100,cad);Account account{"Synthetic search workload",cad,"2026-01-01",Money(0,cad),false,0,true};

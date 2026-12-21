@@ -128,7 +128,7 @@ longer fits. Double-click that edge to fit the longest text in the current
 list. A search can make that a smaller set of transactions.
 
 Rest the pointer on cut-off text to read it in full, including category and
-memo text in an expanded split. SpentIt remembers your column widths on
+memo text in an expanded split. iSpentIt remembers your column widths on
 this computer.
 
 Use **Back** and **Forward** to return to an account or page you’ve visited.
@@ -136,7 +136,7 @@ On Windows and Linux, press **Alt+Left Arrow** or **Alt+Right Arrow**. On a
 Mac, press **Command+[** or **Command+]**. **Command+Left Arrow** and
 **Command+Right Arrow** also work.
 
-You can also choose the account again in the sidebar. SpentIt keeps
+You can also choose the account again in the sidebar. iSpentIt keeps
 your place in each account during the session; if that row is no
 longer visible, it returns nearby.
 
@@ -157,7 +157,7 @@ undo the newest saved answer. You can answer the same questions in Review.
 
 A blue edge means a payment appears twice in this account. Select the two
 rows and choose **Merge**, or press **Alt+M** on Windows and Linux or
-**Option+M** on a Mac. After a merge, the entry SpentIt kept has an indigo
+**Option+M** on a Mac. After a merge, the entry iSpentIt kept has an indigo
 edge. A green edge marks a linked transfer. Rest the
 pointer on the green mark to see the other account. These result marks
 remain until **Accept transactions**. Automatic Merge or Link can also

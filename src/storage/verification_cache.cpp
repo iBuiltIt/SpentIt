@@ -6,7 +6,7 @@
 #include "windows_files.hpp"
 #endif
 
-namespace spentit::storage::verification_cache {
+namespace ispentit::storage::verification_cache {
 // Recovery-sidecar detection only: clean sessions never use file fingerprints
 // or disposable audit approvals. Inspection errors conservatively require recovery.
 #ifndef _WIN32

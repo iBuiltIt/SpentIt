@@ -8,24 +8,24 @@ For agent operation and profiling, start with the [agent diagnostics guide](agen
 
 ## Build and launch
 
-Configure the normal application build with `-DSPENTIT_DIAGNOSTICS=ON`, then rebuild. The option defaults to OFF. The standard-C++ `spentit_diagnostics` target has no Qt, SQLCipher or engine dependency; OFF builds retain inert observation calls and disabled collector code; the IPC server and reader CLI are excluded, and collection cannot be enabled. The owner accepted this separation as sufficient for now on 2026-10-29; fully stripping inert code and packaging two editions remain future work. Both variants share financial behavior and document format, with no dataset conversion. Storage and UI adapters link it; the engine does not.
+Configure the normal application build with `-DISPENTIT_DIAGNOSTICS=ON`, then rebuild. The option defaults to OFF. The standard-C++ `ispentit_diagnostics` target has no Qt, SQLCipher or engine dependency; OFF builds retain inert observation calls and disabled collector code; the IPC server and reader CLI are excluded, and collection cannot be enabled. The owner accepted this separation as sufficient for now on 2026-10-29; fully stripping inert code and packaging two editions remain future work. Both variants share financial behavior and document format, with no dataset conversion. Storage and UI adapters link it; the engine does not.
 
 ```sh
-cmake -S . -B build/import-ui-rules-release -DSPENTIT_DIAGNOSTICS=ON
+cmake -S . -B build/import-ui-rules-release -DISPENTIT_DIAGNOSTICS=ON
 cmake --build build/import-ui-rules-release -j 3
-./build/SpentIt --diagnostics
+./build/iSpentIt --diagnostics
 ```
 
 Normal launch has no diagnostic listener or sampling timer. Enablement is never saved in Settings or a dataset. An OFF build rejects `--diagnostics` with exit 2. An enabled window shows “Diagnostics enabled”. Endpoint startup failure exits 2 without relaxing permissions or opening a dataset.
 
-The enabled application prints its endpoint to stderr. Pass that exact endpoint to the reader built at `build/import-ui-rules-release/src/ui/spentit-diagnostics`:
+The enabled application prints its endpoint to stderr. Pass that exact endpoint to the reader built at `build/import-ui-rules-release/src/ui/ispentit-diagnostics`:
 
 ```text
-spentit-diagnostics ENDPOINT status
-spentit-diagnostics ENDPOINT events 0
-spentit-diagnostics ENDPOINT wait-operation OPERATION_ID 10000
-spentit-diagnostics ENDPOINT wait-generation VIEW_GENERATION 10000
-spentit-diagnostics ENDPOINT wait-ui UI_REVISION 10000
+ispentit-diagnostics ENDPOINT status
+ispentit-diagnostics ENDPOINT events 0
+ispentit-diagnostics ENDPOINT wait-operation OPERATION_ID 10000
+ispentit-diagnostics ENDPOINT wait-generation VIEW_GENERATION 10000
+ispentit-diagnostics ENDPOINT wait-ui UI_REVISION 10000
 ```
 
 `events` accepts the last consumed event sequence as its cursor. Read the last event's sequence, not the snapshot's newest sequence, when `truncated` is true. `wait-operation` waits for a retained terminal outcome; `wait-generation` requires that exact generation's interaction readiness. `wait-ui` instead targets an exact semantic UI revision. None waits for physical presentation. A superseded/evicted generation or outcome can time out. Waits default to 10 seconds, cap at 60 seconds, and poll at 100 ms. Exit codes: 0 observed, 2 invalid invocation, 3 disconnected/rejected/invalid response, 4 observation timeout, 5 output failure. Disconnect and timeout do not establish a financial result.
@@ -40,7 +40,7 @@ Requests are newline-terminated JSON objects: `{"method":"status"}` or `{"method
 
 ## Schema 1
 
-The authoritative vocabulary is in [the contract](../src/diagnostics/include/spentit/diagnostics.hpp). Only fixed enum names and numeric/boolean fields enter serialization. Unknown command/surface strings map to `unclassified`/`unknown`; arguments, labels, paths, SQL/bindings, financial values/dates, source records, search/regex text, exception messages, credentials and hashes of those values are excluded. No persisted account, transaction or operation identifier is exported.
+The authoritative vocabulary is in [the contract](../src/diagnostics/include/ispentit/diagnostics.hpp). Only fixed enum names and numeric/boolean fields enter serialization. Unknown command/surface strings map to `unclassified`/`unknown`; arguments, labels, paths, SQL/bindings, financial values/dates, source records, search/regex text, exception messages, credentials and hashes of those values are excluded. No persisted account, transaction or operation identifier is exported.
 
 `session` distinguishes the collector's process session; operation IDs are monotonic within it. `document` increments at lifecycle application; `view` increments for each applied command snapshot, including failed attempts. `ui.revision` separately increments when the observed surface, modal state, controls, pending work or readiness changes. `now_us` and all times use `steady_clock` microseconds. GUI and worker ages/known flags are separate. These observations are not an atomic financial snapshot. Counts in `ui` belong to its view generation; duration and statement counters are process-cumulative. Unsupported page/GPU/physical-display metrics are explicit.
 
@@ -160,9 +160,9 @@ Model application, logical interaction readiness and native presentation are dis
 
 ## Workloads and verification
 
-The synthetic import benchmark opts in with `SPENTIT_BENCHMARK_DIAGNOSTICS=1`. It checks the exact operation's delivered outcome and its applied generation, then observes logical readiness. When the existing close/startup-probe chain replaces a generation it explicitly prints `readiness=superseded`, rather than accepting the newer generation as evidence for the old one. Existing independent money, evidence, transfer multiplicity, commit/reopen and edit assertions remain in place. Scroll loops still measure a prescribed interaction duration; their sampling sleeps are not operation-completion criteria.
+The synthetic import benchmark opts in with `ISPENTIT_BENCHMARK_DIAGNOSTICS=1`. It checks the exact operation's delivered outcome and its applied generation, then observes logical readiness. When the existing close/startup-probe chain replaces a generation it explicitly prints `readiness=superseded`, rather than accepting the newer generation as evidence for the old one. Existing independent money, evidence, transfer multiplicity, commit/reopen and edit assertions remain in place. Scroll loops still measure a prescribed interaction duration; their sampling sleeps are not operation-completion criteria.
 
-UI and selected storage test runners accept `SPENTIT_TEST_DIAGNOSTICS=1`; normal execution leaves collection disabled. Diagnostics-specific tests cover fixed vocabulary, disabled builds, bounds/eviction, serialization allocation failure, cancellation-observer exceptions, stale generations/frames, concurrent writers/readers, retained outcomes, saved-but-failed-refresh, semantic privacy, deferred replacement/busy rejection, malformed/oversized IPC, instance isolation, permissions, stalled clients, orderly shutdown and interrupted reader processes. Use the diagnostics tests in the [application build](building.md).
+UI and selected storage test runners accept `ISPENTIT_TEST_DIAGNOSTICS=1`; normal execution leaves collection disabled. Diagnostics-specific tests cover fixed vocabulary, disabled builds, bounds/eviction, serialization allocation failure, cancellation-observer exceptions, stale generations/frames, concurrent writers/readers, retained outcomes, saved-but-failed-refresh, semantic privacy, deferred replacement/busy rejection, malformed/oversized IPC, instance isolation, permissions, stalled clients, orderly shutdown and interrupted reader processes. Use the diagnostics tests in the [application build](building.md).
 
 ## Known coverage limits
 

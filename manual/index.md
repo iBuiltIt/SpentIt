@@ -11,13 +11,13 @@ You remember the groceries, a few meals out, and that bill you paid.
 But looking at what’s left at the end of the month, you might still
 wonder: where did it all go?
 
-SpentIt helps you understand where your money goes. You bring in your
+**iSpentIt™** helps you understand where your money goes. You bring in your
 transactions, organize them into categories that make sense to you,
 and explore where your money went.
 
 Perhaps you want to understand why this month cost more than last
 month. Perhaps you’re simply curious about how much you spend on
-groceries. SpentIt can help you make sense of it all.
+groceries. iSpentIt can help you make sense of it all.
 
 ## Making sense of everyday spending
 
@@ -47,7 +47,7 @@ the credit card.
 You’ve already counted the groceries. Paying the card moves money
 between your own accounts; it doesn’t mean you bought them again.
 
-In SpentIt, you record that payment as a **transfer**. Reports leave
+In iSpentIt, you record that payment as a **transfer**. Reports leave
 transfers out of spending, so the groceries count just once.
 
 Three entries, and a grocery cost of **36.18**. Understanding how
@@ -59,7 +59,7 @@ your chosen date and amount settings. This example uses one currency.*
 
 ## Start with your own accounts
 
-Your SpentIt **file** keeps your accounts and transactions together.
+Your iSpentIt **file** keeps your accounts and transactions together.
 An account can represent a bank account, a credit card, or cash.
 
 Create a file once and add accounts yourself, or create the accounts
@@ -73,7 +73,7 @@ There are two ways to add transactions:
 
 Once you have some transactions, take a look through them. Do you
 recognize the purchases? Is there anything that needs correcting?
-SpentIt can match straightforward duplicates and transfers as you
+iSpentIt can match straightforward duplicates and transfers as you
 import, unless you turn those choices off in Settings. Open **Review**
 for matches that still need your attention.
 

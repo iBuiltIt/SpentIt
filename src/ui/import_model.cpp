@@ -4,20 +4,20 @@
 #include <QGuiApplication>
 #include <QWindow>
 #include <QTimer>
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 #include "import_model.hpp"
 #include "file_exchange_codec.hpp"
 #include "report_pdf.hpp"
 #include "status_explanation.hpp"
-#include <spentit/import_view.hpp>
-#include <spentit/split_editor.hpp>
-#include <spentit/statements.hpp>
-#include <spentit/import_review.hpp>
+#include <ispentit/import_view.hpp>
+#include <ispentit/split_editor.hpp>
+#include <ispentit/statements.hpp>
+#include <ispentit/import_review.hpp>
 #include <QThread>
 #include <QtConcurrent>
 #include <QFutureWatcher>
 #include <QDate>
-#include <spentit/date_format.hpp>
+#include <ispentit/date_format.hpp>
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
@@ -34,8 +34,8 @@
 #include <thread>
 #include <map>
 #include <set>
-using namespace spentit;
-QString ImportModel::statusExplanation(const QString& message) const { return spentit::statusExplanation(message); }
+using namespace ispentit;
+QString ImportModel::statusExplanation(const QString& message) const { return ispentit::statusExplanation(message); }
 namespace {
 QVariantList sidebarAccounts(const QVariantList& accounts,const QString& key) {
     auto remaining=accounts;QVariantList ordered;
@@ -296,7 +296,7 @@ QString phaseFor(const QString& action){
     if(action=="exchange_import")return "Importing definitions";
     if(action.startsWith("report_pdf_"))return "Preparing PDF…";
     if(action=="exchange_qif_export")return "Exporting QIF…";
-    if(action=="exchange_export")return "Exporting SpentIt definitions…";
+    if(action=="exchange_export")return "Exporting iSpentIt definitions…";
     if(action.startsWith("exchange_"))return "Preparing file exchange…";
     if(action=="review_answer")return "Saving Review decision";
     if(action=="review_rejected_merge_preview")return "Checking the selected payment";
@@ -444,7 +444,7 @@ std::map<std::tuple<std::int64_t,imports::Occurrence,std::string>,std::string> t
 }
 
 }
-namespace diag = spentit::diagnostics;
+namespace diag = ispentit::diagnostics;
 struct ImportModel::Worker {
     bool diagnosticSaved=false,diagnosticUnchanged=false,diagnosticPresentationFailed=false;
     struct PresentationRead {
@@ -560,7 +560,7 @@ struct ImportModel::Worker {
     bool reportsLoaded=false;
     std::optional<reports::Snapshot> reportSnapshot;
     QVariantMap reportResult,reportDetails;
-    std::optional<spentit::ui::pdf::Document> reportPdf;
+    std::optional<ispentit::ui::pdf::Document> reportPdf;
     QVariantMap reportPdfState;
     QVariantList reportDefinitions;
     bool reportLedgerActive=false;
@@ -809,7 +809,7 @@ struct ImportModel::Worker {
     std::string reapplyOperation;
     std::int64_t ruleRevision=0;bool rulesLoaded=false;
     std::optional<app::ImportGroup> durableGroup(std::string_view id) {
-        try{return gateway->repository().import_group_outcome(id);}catch(...){gateway->close();active=false;selected.clear();selectedBatch.clear();preparedImport.reset();preparedMappings.reset();importPlan.clear();throw std::runtime_error("SpentIt could not confirm whether the import was saved. Reopen the file and check the imported transactions before trying again.");}
+        try{return gateway->repository().import_group_outcome(id);}catch(...){gateway->close();active=false;selected.clear();selectedBatch.clear();preparedImport.reset();preparedMappings.reset();importPlan.clear();throw std::runtime_error("iSpentIt could not confirm whether the import was saved. Reopen the file and check the imported transactions before trying again.");}
     }
     app::ImportGroup resumeGroup(std::string_view id,app::OperationContext& context) {
         try{return gateway->repository().resume_import_group(id,context);}catch(...){const auto failure=std::current_exception();const auto saved=durableGroup(id);if(saved && (saved->state==app::GroupState::reviewing || saved->state==app::GroupState::started))return *saved;try{std::rethrow_exception(failure);}catch(const app::OperationCancelled&){try{gateway->repository().cleanup_incomplete_imports(id);}catch(...){gateway->close();active=false;throw std::runtime_error("Interrupted import cleanup failed. Reopen to retry cleanup before making further changes.");}throw app::OperationCancelled("Import cancelled. You can import the file again.");}}
@@ -1828,7 +1828,7 @@ struct ImportModel::Worker {
                 ui::exchange::publish(a.value("path").toString(),QByteArray::fromStdString(bytes),path,true,context);observedSaved();exchangeMessage="QIF export saved.";
             } else if(action=="exchange_export") {
                 const auto bytes=ui::exchange::encode(repo,a.value("rules").toBool(),a.value("reports").toBool(),a.value("categories").toBool());
-                ui::exchange::publish(a.value("path").toString(),bytes,path,false,context);observedSaved();exchangeMessage="SpentIt export saved.";
+                ui::exchange::publish(a.value("path").toString(),bytes,path,false,context);observedSaved();exchangeMessage="iSpentIt export saved.";
             } else if(action=="exchange_read") {
                 exchangeDocument={};exchangePreview.clear();
                 QFile file(a.value("path").toString());if(!file.open(QIODevice::ReadOnly))throw std::runtime_error("Cannot open the export file.");
@@ -1836,7 +1836,7 @@ struct ImportModel::Worker {
                 exchangeDocument=ui::exchange::decode(file.read(16*1024*1024+1));
                 exchangePreview=ui::exchange::preview(repo,exchangeDocument);exchangeToken=repo.action_token();
             } else if(action=="exchange_import") {
-                if(exchangeDocument.isEmpty())throw std::invalid_argument("Open a SpentIt export file first.");
+                if(exchangeDocument.isEmpty())throw std::invalid_argument("Open an iSpentIt export file first.");
                 const auto request=ui::exchange::plan(repo,exchangeDocument,a,exchangeToken);
                 if(request.rules || request.reports || !request.categories.empty()) {
                     const auto operation=identity();
@@ -1861,21 +1861,21 @@ struct ImportModel::Worker {
                 auto source=reportResult;
                 const auto failures=repo.acceptance_review().failed_records;
                 if(failures)source["warning"]=QString("This file has %1 imported records needing repair. They have no reportable amount.").arg(failures);
-                auto document=spentit::ui::pdf::layout(source,a,[&]{context.checkpoint();});
-                auto image=spentit::ui::pdf::preview(document,0);context.checkpoint();
+                auto document=ispentit::ui::pdf::layout(source,a,[&]{context.checkpoint();});
+                auto image=ispentit::ui::pdf::preview(document,0);context.checkpoint();
                 reportPdfState={{"count",document.pages.size()},{"page",0},{"image",image},{"smallText",document.scale<0.8},
-                    {"path",spentit::ui::pdf::suggestedFile(path,reportResult.value("name").toString())}};
+                    {"path",ispentit::ui::pdf::suggestedFile(path,reportResult.value("name").toString())}};
                 reportPdf=std::move(document);return;
             }
             if(!reportPdf)throw std::runtime_error("Preview the report before saving it.");
             if(action=="report_pdf_page") {
-                const int page=a.value("page").toInt();auto image=spentit::ui::pdf::preview(*reportPdf,page);context.checkpoint();reportPdfState["image"]=image;reportPdfState["page"]=page;return;
+                const int page=a.value("page").toInt();auto image=ispentit::ui::pdf::preview(*reportPdf,page);context.checkpoint();reportPdfState["image"]=image;reportPdfState["page"]=page;return;
             }
             if(action=="report_pdf_save") {
                 const auto destination=a.value("path").toString();const QFileInfo target(destination),source(path);
-                if(target.absoluteFilePath()==source.absoluteFilePath() || (!target.canonicalFilePath().isEmpty() && target.canonicalFilePath()==source.canonicalFilePath()))throw std::runtime_error("Choose a different filename. This is the open SpentIt file.");
+                if(target.absoluteFilePath()==source.absoluteFilePath() || (!target.canonicalFilePath().isEmpty() && target.canonicalFilePath()==source.canonicalFilePath()))throw std::runtime_error("Choose a different filename. This is the open iSpentIt file.");
                 if(target.exists() && !a.value("overwrite").toBool())throw std::runtime_error("That file already exists. Confirm Replace or choose another filename.");
-                spentit::ui::pdf::save(destination,*reportPdf,[&]{context.checkpoint();},[&]{context.seal();});
+                ispentit::ui::pdf::save(destination,*reportPdf,[&]{context.checkpoint();},[&]{context.seal();});
                 reportPdfState["saved"]=destination;return;
             }
             throw std::runtime_error("Unknown PDF action.");
@@ -2030,8 +2030,8 @@ struct ImportModel::Worker {
                     try {std::rethrow_exception(failure);}
                     catch(const app::RedoRuleHistoryError&){
                         throw std::runtime_error(preview.action.kind==app::ActionKind::opening
-                            ?"SpentIt couldn’t redo the opening balance change because it couldn’t verify the file’s rule history. The Undo is still in effect."
-                            :"SpentIt couldn’t redo the change because it couldn’t verify the file’s rule history. The Undo is still in effect.");
+                            ?"iSpentIt couldn’t redo the opening balance change because it couldn’t verify the file’s rule history. The Undo is still in effect."
+                            :"iSpentIt couldn’t redo the change because it couldn’t verify the file’s rule history. The Undo is still in effect.");
                     }
                 }
             }
@@ -2490,7 +2490,7 @@ struct ImportModel::Worker {
             catch(...) {
                 const auto failure=std::current_exception();
                 try {result=repo.committed_change_outcome(preparedOperation);}
-                catch(...) {gateway->close();active=false;selected.clear();selectedBatch.clear();clearChanges();throw std::runtime_error("SpentIt could not confirm whether your change was saved. Reopen the file and check the transaction before trying again.");}
+                catch(...) {gateway->close();active=false;selected.clear();selectedBatch.clear();clearChanges();throw std::runtime_error("iSpentIt could not confirm whether your change was saved. Reopen the file and check the transaction before trying again.");}
                 if(!result)std::rethrow_exception(failure);
             }
             changeReceipt={{"operation",text(result->operation)},{"summary",changeName(result->kind)+" applied · "+balanceImpact(result->before,result->change,result->after,amountFormat)}};observedSaved();
@@ -2623,8 +2623,8 @@ struct ImportModel::Worker {
                 }
             }
             dateImport.reset();importDateQuestion.clear();if(action=="confirm_import_destination")preparedImport.reset();
-            // A QIF file does not name a currency. SpentIt uses an active account's currency. An empty code is not a bad currency in the file.
-            if(document.format=="qif" && repo.accounts().empty()) throw std::invalid_argument("There is no active account. This statement file does not name a currency, so SpentIt uses an active account's currency. Reactivate an account, then import the file again. Nothing was imported.");
+            // A QIF file does not name a currency. iSpentIt uses an active account's currency. An empty code is not a bad currency in the file.
+            if(document.format=="qif" && repo.accounts().empty()) throw std::invalid_argument("There is no active account. This statement file does not name a currency, so iSpentIt uses an active account's currency. Reactivate an account, then import the file again. Nothing was imported.");
             std::optional<std::int64_t> destination;
             const bool unnamed=document.accounts.size()<=1 && !document.explicit_accounts;
             if(document.accounts.size()==1 || unnamed) {
@@ -2905,7 +2905,7 @@ struct ImportModel::Worker {
             catch(...) {
                 const auto failure=std::current_exception();
                 try {result=repo.acceptance_outcome(operation);}
-                catch(...) {gateway->close();active=false;selected.clear();receipt.clear();selectedBatch.clear();throw std::runtime_error("SpentIt could not confirm whether the transactions were accepted. Reopen the file and check them before trying again.");}
+                catch(...) {gateway->close();active=false;selected.clear();receipt.clear();selectedBatch.clear();throw std::runtime_error("iSpentIt could not confirm whether the transactions were accepted. Reopen the file and check them before trying again.");}
                 if(!result)std::rethrow_exception(failure);
             }
             receipt={{"operation",text(result->operation)},{"summary",QString("Accepted %1 new transactions across all accounts. %2 import problems remain.").arg(result->transactions).arg(result->failed_records)}};observedSaved();
@@ -2922,7 +2922,7 @@ struct ImportModel::Worker {
             const auto operation="undo-import-"+identity();std::optional<app::RollbackReceipt> result;
             diagnosticUnchanged=false;
             try{result=repo.undo_import(operation,source,a.value("token").toString().toLongLong());}
-            catch(...){const auto failure=std::current_exception();try{result=repo.import_undo_outcome(operation,source);}catch(...){gateway->close();active=false;selected.clear();selectedBatch.clear();throw std::runtime_error("SpentIt could not confirm whether the import was undone. Reopen the file and check the transactions before trying again.");}if(!result){diagnosticUnchanged=true;std::rethrow_exception(failure);}}
+            catch(...){const auto failure=std::current_exception();try{result=repo.import_undo_outcome(operation,source);}catch(...){gateway->close();active=false;selected.clear();selectedBatch.clear();throw std::runtime_error("iSpentIt could not confirm whether the import was undone. Reopen the file and check the transactions before trying again.");}if(!result){diagnosticUnchanged=true;std::rethrow_exception(failure);}}
             observedSaved();importUndoPreview.clear();selected.clear();selectedBatch.clear();selection.clear();selectionAnchor.reset();selectionFocus.reset();
             receipt={{"operation",text(result->operation)},{"summary",QString("Import undone. Removed %1 new transactions and %2 import problems.").arg(result->transactions).arg(result->failures)}};
         } else if(action=="discard") {
@@ -3011,7 +3011,7 @@ struct ImportModel::Worker {
                 rulePrefill=ruleMap(rule);
             } else if(action=="rules_preview") {
                 preparedApply.reset();preparedAccountApply.reset();rulePreview.clear();ruleApplyOperation.clear();
-                if(qEnvironmentVariableIsSet("SPENTIT_RULE_CANCEL_WINDOW"))
+                if(qEnvironmentVariableIsSet("ISPENTIT_RULE_CANCEL_WINDOW"))
                     for(int i=0;i<200 && context.state.load()==app::OperationContext::available;++i) std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 app::RulePreviewRequest request;
                 request.batch=str(a.value("batch"));
@@ -3067,7 +3067,7 @@ struct ImportModel::Worker {
                     :QVariantMap{{"operation",text(result->operation)},{"unchanged",false},{"summary","Rules saved"}};
                 rulePreview.clear();preparedApply.reset();preparedAccountApply.reset();ruleApplyOperation.clear();
                 try {
-                    if(qEnvironmentVariableIsSet("SPENTIT_RULE_REFRESH_FAIL")) throw std::runtime_error("refresh");
+                    if(qEnvironmentVariableIsSet("ISPENTIT_RULE_REFRESH_FAIL")) throw std::runtime_error("refresh");
                     loadRules();if(!selectedBatch.empty()) inspect(selectedBatch,selectedOrdinal,context);
                 } catch(...) {const auto saved=ruleReceipt.value("operation").toString();refreshFailed(saved.isEmpty()?QString("The screen could not update. Close and reopen the file before continuing."):ruleSaveRefreshFailure(saved));}
             } else if(action=="rules_account_apply" || action=="rules_account_undo") {
@@ -3087,7 +3087,7 @@ struct ImportModel::Worker {
                 const auto where=preparedAccountApply && preparedAccountApply->all_accounts?QString(" in all accounts"):QString();
                 ruleReceipt={{"operation",text(result.operation)},{"summary",undo?QString("Rule application undone."):QString("%1 transaction%2 updated%3.").arg(changed).arg(changed==1?"":"s").arg(where)}};
                 preparedAccountApply.reset();rulePreview.clear();ruleApplyOperation.clear();
-                try {if(qEnvironmentVariableIsSet("SPENTIT_RULE_REFRESH_FAIL"))throw std::runtime_error("refresh");if(historyLoaded)listHistory();if(!selectedBatch.empty())inspect(selectedBatch,selectedOrdinal,context);}
+                try {if(qEnvironmentVariableIsSet("ISPENTIT_RULE_REFRESH_FAIL"))throw std::runtime_error("refresh");if(historyLoaded)listHistory();if(!selectedBatch.empty())inspect(selectedBatch,selectedOrdinal,context);}
                 catch(...) {refreshFailed(ruleApplyRefreshFailure(text(result.operation)));}
             } else if(action=="rules_apply") {
                 ruleReceipt.clear();
@@ -3109,7 +3109,7 @@ struct ImportModel::Worker {
                     :QVariantMap{{"operation",text(result->operation)},{"summary","Rule application "+text(result->operation)+" changed "+QString::number(result->changed)+" draft(s)"}};
                 rulePreview.clear();preparedApply.reset();preparedAccountApply.reset();ruleApplyOperation.clear();
                 try {
-                    if(qEnvironmentVariableIsSet("SPENTIT_RULE_REFRESH_FAIL")) throw std::runtime_error("refresh");
+                    if(qEnvironmentVariableIsSet("ISPENTIT_RULE_REFRESH_FAIL")) throw std::runtime_error("refresh");
                     if(!selectedBatch.empty()) inspect(selectedBatch,selectedOrdinal,context);
                 } catch(...) {const auto saved=ruleReceipt.value("operation").toString();refreshFailed(saved.isEmpty()?QString("The screen could not update. Close and reopen the file before continuing."):ruleApplyRefreshFailure(saved));}
             }
@@ -3133,12 +3133,12 @@ bool statementExtension(const QString& path) {
     const auto suffix=QFileInfo(path).suffix().toLower();
     return suffix==QLatin1String("qif") || suffix==QLatin1String("ofx") || suffix==QLatin1String("qfx") || suffix==QLatin1String("qbo") || suffix==QLatin1String("aso");
 }
-QString oneStatementMessage() { return QStringLiteral("SpentIt imports one statement at a time."); }
+QString oneStatementMessage() { return QStringLiteral("iSpentIt imports one statement at a time."); }
 QString statementRefusalText(const QString& reason) {
     if(reason==QLatin1String("busy")) return QStringLiteral("Wait until the current action finishes, then import this statement again.");
     if(reason==QLatin1String("several")) return oneStatementMessage();
     if(reason==QLatin1String("archived")) return QStringLiteral("This account is archived. Reactivate it before importing.");
-    if(reason==QLatin1String("type")) return QStringLiteral("SpentIt imports QIF, OFX, QFX, QBO, and ASO statements.");
+    if(reason==QLatin1String("type")) return QStringLiteral("iSpentIt imports QIF, OFX, QFX, QBO, and ASO statements.");
     return {};
 }
 struct ParsedLaunch { QString document; QString statement; QString error; };
@@ -3149,12 +3149,12 @@ ParsedLaunch parseLaunchArguments(const QStringList& arguments) {
     for(int i=1;i<arguments.size();++i) {
         const auto arg=arguments.at(i);
         if(arg=="--diagnostics" || arg=="--smoke" || arg=="--smoke-create") continue;
-        if(arg.startsWith('-')) { parsed.error=QStringLiteral("SpentIt does not recognize that command."); return parsed; }
+        if(arg.startsWith('-')) { parsed.error=QStringLiteral("iSpentIt does not recognize that command."); return parsed; }
         if(arg.isEmpty()) continue;
         const auto path=QFileInfo(arg).absoluteFilePath();
         const bool statement=statementExtension(path);
         if(!found.isEmpty()) {
-            parsed.error=(foundStatement || statement) ? oneStatementMessage() : QStringLiteral("Open one SpentIt file at a time.");
+            parsed.error=(foundStatement || statement) ? oneStatementMessage() : QStringLiteral("Open one iSpentIt file at a time.");
             return parsed;
         }
         found=path;
@@ -3207,7 +3207,8 @@ ImportModel::LaunchDelivery ImportModel::deliverLaunchDocument(const QString& re
 }
 QString ImportModel::launchFileKind(const QString& path) const {
     if(statementExtension(path)) return QStringLiteral("statement");
-    if(QFileInfo(path).suffix().compare(QLatin1String("spentit"),Qt::CaseInsensitive)==0) return QStringLiteral("document");
+    const auto suffix=QFileInfo(path).suffix().toLower();
+    if(suffix=="ispentit" || suffix=="spentit") return QStringLiteral("document");
     return QStringLiteral("other");
 }
 QString ImportModel::pendingStatementName() const { return QFileInfo(pendingStatement_).fileName(); }
@@ -3267,14 +3268,14 @@ void ImportModel::restoreWindowPosition(QObject* object) {
     if(!window)return;
     // Track normal placement in memory, including while the preference is off.
     // Deferred sampling avoids recording maximized/full-screen transition geometry.
-    if(!window->property("spentitGeometryObserved").toBool()) {
-        window->setProperty("spentitGeometryObserved",true);
+    if(!window->property("ispentitGeometryObserved").toBool()) {
+        window->setProperty("ispentitGeometryObserved",true);
         const auto sample=[window]{
             if(!window->isVisible() || window->windowState()==Qt::WindowMinimized)return;
-            window->setProperty("spentitLastWindowState",int(window->windowState()));
+            window->setProperty("ispentitLastWindowState",int(window->windowState()));
             if(window->windowState()==Qt::WindowNoState){
-                window->setProperty("spentitNormalPosition",window->framePosition());
-                window->setProperty("spentitNormalSize",window->size());
+                window->setProperty("ispentitNormalPosition",window->framePosition());
+                window->setProperty("ispentitNormalSize",window->size());
             }
         };
         const auto schedule=[window,sample]{QTimer::singleShot(0,window,sample);};
@@ -3306,7 +3307,7 @@ void ImportModel::restoreWindowPosition(QObject* object) {
         }
         state=settings.value("Window/state",int(Qt::WindowNoState)).toInt();
     }
-    window->setProperty("spentitNormalPosition",window->framePosition());window->setProperty("spentitNormalSize",window->size());
+    window->setProperty("ispentitNormalPosition",window->framePosition());window->setProperty("ispentitNormalSize",window->size());
     if(state==int(Qt::WindowMaximized))window->showMaximized();
     else if(state==int(Qt::WindowFullScreen))window->showFullScreen();
     else window->showNormal(); // A minimized application must reopen visibly.
@@ -3315,9 +3316,9 @@ bool ImportModel::saveWindowPosition(QObject* object) {
     auto* window=qobject_cast<QWindow*>(object);
     if(!rememberWindowPosition_ || !window)return true;
     const bool normal=window->windowState()==Qt::WindowNoState;
-    const auto position=normal?QVariant(window->framePosition()):window->property("spentitNormalPosition");
-    const auto size=normal?QVariant(window->size()):window->property("spentitNormalSize");
-    const int state=window->windowState()==Qt::WindowMinimized?window->property("spentitLastWindowState").toInt():int(window->windowState());
+    const auto position=normal?QVariant(window->framePosition()):window->property("ispentitNormalPosition");
+    const auto size=normal?QVariant(window->size()):window->property("ispentitNormalSize");
+    const int state=window->windowState()==Qt::WindowMinimized?window->property("ispentitLastWindowState").toInt():int(window->windowState());
     QSettings settings;bool preferencesChanged=false;
     const auto store=[&](const char* key,const QVariant& value){if(value.isValid() && settings.value(key)!=value){settings.setValue(key,value);preferencesChanged=true;}};
     store("Window/position",position);store("Window/size",size);store("Window/state",state);
@@ -3364,10 +3365,10 @@ bool ImportModel::saveLedgerColumnWidths(bool report,const QVariantList& widths)
     return true;
 }
 QStringList ImportModel::currencies() const {QStringList out;for(const auto& c:supported_currencies())out<<text(c.code);return out;}
-QString ImportModel::suggestedPath() const {return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)+"/spentit.spentit";}
+QString ImportModel::suggestedPath() const {return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)+"/iSpentIt.ispentit";}
 QUrl ImportModel::documentsFolder() const {return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));}
 QUrl ImportModel::suggestedFile() const {return QUrl::fromLocalFile(suggestedPath());}
-QString ImportModel::datasetFilename(const QString& path) const {return path.endsWith(".spentit",Qt::CaseInsensitive)?path:path+".spentit";}
+QString ImportModel::datasetFilename(const QString& path) const {return path.endsWith(".ispentit",Qt::CaseInsensitive) || path.endsWith(".spentit",Qt::CaseInsensitive)?path:path+".ispentit";}
 QString ImportModel::localPath(const QUrl& url) const {return url.toLocalFile();}
 QString ImportModel::newIdentity() const {return QUuid::createUuid().toString(QUuid::WithoutBraces);}
 int ImportModel::selectedRowIndex() const {return state_.value("selectedIndex",-1).toInt();}
@@ -3620,7 +3621,7 @@ void ImportModel::command(const QString& action,const QVariantMap& args) {
             worker->invalidate();
             const auto ruleOperation=worker->ruleReceipt.value("operation").toString();
             const auto reapplyOperationText=worker->reapplyReceipt.value("operation").toString();
-            result.error=(action=="report_pdf_save" && result.success)?"The PDF was saved, but the screen could not update. Reopen the SpentIt file before continuing."
+            result.error=(action=="report_pdf_save" && result.success)?"The PDF was saved, but the screen could not update. Reopen the iSpentIt file before continuing."
                 :((action=="save_manual" || action=="save" || action=="accept_edit" || action=="undo_edit" || action=="rename_payee_selection" || action=="set_memo_selection" || action=="restore_imported_selection") && worker->diagnosticSaved)?"Edit was saved, but its view could not be refreshed. Reopen and inspect the transaction before retrying."
                 :((action=="undo_action" || action=="redo_action") && worker->diagnosticSaved)?"The change was saved, but the screen could not update. Reopen the file before continuing."
                 :(action=="delete_selection" && worker->diagnosticSaved)?"The transactions were deleted, but the screen could not update. Reopen the file before continuing."
@@ -3656,7 +3657,7 @@ bool ImportModel::passwordMatches(const QString& password) const {
 }
 bool ImportModel::accountNameMatches(const QString& name,const QString& selected) { return app::account_name_matches(str(name),str(selected)); }
 bool ImportModel::categoryNameMatches(const QString& name,const QString& selected,bool includeChildren) {
-    try {return spentit::app::category_name_matches(name.toStdString(),selected.toStdString(),includeChildren);}
+    try {return ispentit::app::category_name_matches(name.toStdString(),selected.toStdString(),includeChildren);}
     catch(const std::invalid_argument&) {return false;} // Incomplete text is not yet a selectable category name.
     catch(const std::exception& error) {error_=QString::fromUtf8(error.what());emit changed();return false;}
 }

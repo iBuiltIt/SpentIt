@@ -1,5 +1,5 @@
 # Called at the end of each directory that owns CTest registrations.
-function(spentit_test_defaults)
+function(ispentit_test_defaults)
   get_property(tests DIRECTORY PROPERTY TESTS)
   foreach(test IN LISTS tests)
     get_property(timeout TEST "${test}" PROPERTY TIMEOUT SET)

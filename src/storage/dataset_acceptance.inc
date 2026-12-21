@@ -136,7 +136,7 @@ void ImportStore::accept_local(std::string_view operation,const app::TransferReq
     Statement event(impl_->db,"INSERT INTO transfer_events VALUES(?,?,?,?,?)");event.text(1,operation);event.integer(2,owner.identity);event.blob(3,transfer_codec::encode(request));event.integer(4,accepting?1:0);event.integer(5,change.units());event.done();
     store_transfer(impl_->db,*found,sequence,false);
     append_financial(impl_->db,operation,app::ChangeKind::transfer,{"",0},-1,0,before,change,before+change,"",request.expected_sequence,catalog_sequence(impl_->db));
-    if(accepting)exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=spentit_account()");
+    if(accepting)exec(impl_->db,"UPDATE account SET frozen=1 WHERE singleton=ispentit_account()");
 }
 app::AcceptanceReceipt ImportStore::accept_all(std::string_view operation,bool ignore_warnings,const std::set<std::int64_t>& accounts_without_bank_matches) {
     identifier(operation);if(operation.size()>80)fail(SQLITE_MISUSE,"Acceptance operation identifier is too long");

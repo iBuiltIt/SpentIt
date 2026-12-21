@@ -1,15 +1,15 @@
 #pragma once
-#include <spentit/document_gateway.hpp>
+#include <ispentit/document_gateway.hpp>
 #include "about/about_info.hpp"
 #include "update_controller.hpp"
-#include <spentit/import_view.hpp>
+#include <ispentit/import_view.hpp>
 #include <QAbstractListModel>
 #include <QStringList>
 #include <QThreadPool>
 #include <QVariantMap>
 #include <QUrl>
 #include <functional>
-#include <spentit/diagnostics.hpp>
+#include <ispentit/diagnostics.hpp>
 class ImportModel final : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(AboutInfo* aboutInformation READ aboutInformation CONSTANT)
@@ -43,13 +43,13 @@ public:
     // ledger is still using its default ratios. Report columns are separate.
     Q_INVOKABLE QVariantList ledgerColumnWidths(bool report) const;
     Q_INVOKABLE bool saveLedgerColumnWidths(bool report, const QVariantList& widths);
-    bool diagnosticsEnabled() const { return spentit::diagnostics::Collector::instance().enabled(); }
-    qulonglong diagnosticGeneration() const { return spentit::diagnostics::Collector::instance().generation(); }
+    bool diagnosticsEnabled() const { return ispentit::diagnostics::Collector::instance().enabled(); }
+    qulonglong diagnosticGeneration() const { return ispentit::diagnostics::Collector::instance().generation(); }
     Q_INVOKABLE void observeUi(const QVariantMap&);
-    explicit ImportModel(std::unique_ptr<spentit::app::DocumentGateway>,QObject* parent=nullptr);
-    // A .spentit file passed on the command line. A QIF, OFX, QFX, QBO, or ASO
+    explicit ImportModel(std::unique_ptr<ispentit::app::DocumentGateway>,QObject* parent=nullptr);
+    // A .ispentit file passed on the command line. A QIF, OFX, QFX, QBO, or ASO
     // file is reported by launchStatementPath and is not a document path.
-    // Empty with no error means no document argument. A message means SpentIt must not start.
+    // Empty with no error means no document argument. A message means iSpentIt must not start.
     static QString launchDocumentPath(const QStringList& arguments, QString* error);
     static QString launchStatementPath(const QStringList& arguments, QString* error);
     void setLaunchDocument(const QString& path);
@@ -61,7 +61,7 @@ public:
     void releaseLaunchHold();
     LaunchDelivery deliverLaunchDocument(const QString& path);
     // A statement delivered by Finder, the Dock, or the command line. The open
-    // SpentIt file stays open. The statement waits until that file is open.
+    // iSpentIt file stays open. The statement waits until that file is open.
     LaunchDelivery deliverLaunchStatement(const QString& path);
     Q_INVOKABLE QString launchFileKind(const QString& path) const;
     QString pendingStatement() const { return pendingStatement_; }
@@ -79,8 +79,8 @@ public:
     bool openingDocument() const {return busy_ && (activeAction_=="open" || activeAction_=="unlock" || activeAction_=="probe");}
     bool selecting() const { return busy_ && activeAction_=="select"; }
     QString phase() const { return phase_; }
-    bool canCancel() const { return busy_ && operation_ && operation_->state.load()==spentit::app::OperationContext::available; }
-    bool cancellationRequested() const { return busy_ && operation_ && operation_->state.load()==spentit::app::OperationContext::requested; }
+    bool canCancel() const { return busy_ && operation_ && operation_->state.load()==ispentit::app::OperationContext::available; }
+    bool cancellationRequested() const { return busy_ && operation_ && operation_->state.load()==ispentit::app::OperationContext::requested; }
     Q_INVOKABLE void requestCancel();
     Q_INVOKABLE bool reorderAccounts(const QStringList& ids);
     QString error() const { return error_; }
@@ -122,8 +122,8 @@ private:
     std::shared_ptr<Worker> worker_;
     QThreadPool pool_;
     QVariantMap state_;
-    std::shared_ptr<const spentit::app::LedgerView> rows_;
-    spentit::diagnostics::Id diagnosticOperation_=0, deferredDiagnostic_=0, resumedDiagnostic_=0, diagnosticFrameRequested_=UINT64_MAX;
+    std::shared_ptr<const ispentit::app::LedgerView> rows_;
+    ispentit::diagnostics::Id diagnosticOperation_=0, deferredDiagnostic_=0, resumedDiagnostic_=0, diagnosticFrameRequested_=UINT64_MAX;
     bool rememberWindowPosition_=false;
     bool launchHeld_=false;
     QString pendingLaunchPath_;
@@ -133,6 +133,6 @@ private:
     QString error_,phase_;
     QString activeAction_;
     std::optional<QVariantMap> pendingInspection_;
-    std::shared_ptr<spentit::app::OperationContext> operation_;
+    std::shared_ptr<ispentit::app::OperationContext> operation_;
     UpdateController updates_;
 };

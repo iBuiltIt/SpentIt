@@ -8,12 +8,12 @@
 #include <QUuid>
 #include <algorithm>
 #include <set>
-namespace spentit::ui::exchange {
+namespace ispentit::ui::exchange {
 namespace {
 QString q(std::string_view s){return QString::fromUtf8(s.data(),static_cast<qsizetype>(s.size()));}
 std::string s(const QString& v){return v.toUtf8().toStdString();}
 std::string id(){return s(QUuid::createUuid().toString(QUuid::WithoutBraces));}
-[[noreturn]] void invalid(){throw std::invalid_argument("This is not a supported SpentIt export file.");}
+[[noreturn]] void invalid(){throw std::invalid_argument("This is not a supported iSpentIt export file.");}
 QString string(const QJsonObject& o,const QString& key){if(!o.value(key).isString() || o.value(key).toString().size()>65536)invalid();return o.value(key).toString();}
 bool boolean(const QJsonObject& o,const QString& key){if(!o.value(key).isBool())invalid();return o.value(key).toBool();}
 QJsonArray array(const QJsonObject& o,const QString& key,qsizetype max=4096){if(!o.value(key).isArray())invalid();auto a=o.value(key).toArray();if(a.size()>max)invalid();return a;}
@@ -66,7 +66,7 @@ QByteArray encode(app::ImportRepository& repo,bool rules,bool reports,bool categ
     if(static_cast<std::size_t>(cr.size())!=categoryRefs.size())throw std::invalid_argument("An exported definition refers to a missing category. Edit it before exporting.");
     for(const auto& a:accounts(repo))if(accountRefs.contains(a.identity))ar.append(QJsonObject{{"key",QString::number(a.identity)},{"name",q(a.name)},{"currency",q(a.currency.definition_id())}});
     if(static_cast<std::size_t>(ar.size())!=accountRefs.size())throw std::invalid_argument("An exported report refers to a missing account. Edit it before exporting.");
-    const auto bytes=QJsonDocument(QJsonObject{{"format","SpentIt"},{"version",1},{"rules",rs},{"reports",ps},{"categories",cs},{"categoryReferences",cr},{"accountReferences",ar}}).toJson();
+    const auto bytes=QJsonDocument(QJsonObject{{"format","iSpentIt"},{"version",1},{"rules",rs},{"reports",ps},{"categories",cs},{"categoryReferences",cr},{"accountReferences",ar}}).toJson();
     (void)decode(bytes);return bytes;
 }
 QJsonObject decode(const QByteArray& bytes){
@@ -74,7 +74,8 @@ QJsonObject decode(const QByteArray& bytes){
     QJsonParseError error;const auto doc=QJsonDocument::fromJson(bytes,&error);if(error.error!=QJsonParseError::NoError || !doc.isObject())invalid();
     uniqueKeys(bytes);unicode(doc.object());
     const auto o=doc.object();keys(o,{"format","version","rules","reports","categories","categoryReferences","accountReferences"});
-    if(string(o,"format")!="SpentIt" || o.value("version")!=QJsonValue(1))invalid();
+    const auto format=string(o,"format");
+    if((format!="iSpentIt" && format!="SpentIt") || o.value("version")!=QJsonValue(1))invalid();
     std::set<QString> cats,acs,defined;std::map<QString,QString> catNames;
     for(const auto& v:array(o,"categoryReferences")){const auto c=object(v);keys(c,{"key","name"});const auto key=string(c,"key"),name=string(c,"name");validate_category_name(s(name));if(key.isEmpty() || !cats.insert(key).second)invalid();catNames[key]=name;}
     for(const auto& v:array(o,"accountReferences",10000)){const auto a=object(v);keys(a,{"key","name","currency"});const auto key=string(a,"key");if(key.isEmpty() || string(a,"name").isEmpty() || !acs.insert(key).second)invalid();(void)Currency::from_definition(s(string(a,"currency")));}
@@ -149,11 +150,11 @@ void publish(const QString& path,const QByteArray& bytes,const QString& activePa
     const QFileInfo target(path),active(activePath);
     if(path.isEmpty() || target.isSymLink() || target.isDir())throw std::invalid_argument("Choose a regular export file.");
     const auto resolved=target.absolutePath()+"/"+target.fileName();const auto live=active.canonicalFilePath();
-    if(target.canonicalFilePath()==live || resolved==active.absoluteFilePath() || resolved.startsWith(active.absoluteFilePath()+"-"))throw std::invalid_argument("Choose a destination other than the open SpentIt file or its working files.");
-    if(qif?!path.endsWith(".qif",Qt::CaseInsensitive):!path.endsWith(".spentit.json",Qt::CaseInsensitive))throw std::invalid_argument(qif?"Use a .qif filename.":"Use a .spentit.json filename.");
+    if(target.canonicalFilePath()==live || resolved==active.absoluteFilePath() || resolved.startsWith(active.absoluteFilePath()+"-"))throw std::invalid_argument("Choose a destination other than the open iSpentIt file or its working files.");
+    if(qif?!path.endsWith(".qif",Qt::CaseInsensitive):!path.endsWith(".ispentit.json",Qt::CaseInsensitive))throw std::invalid_argument(qif?"Use a .qif filename.":"Use an .ispentit.json filename.");
     if(target.exists()){
         QFile old(path);if(!old.open(QIODevice::ReadOnly))throw std::runtime_error("Cannot read the existing export file.");const auto header=old.read(64);
-        if(qif){if(!header.startsWith("!Account\n") && !header.startsWith("!Type:Cat\n"))throw std::invalid_argument("Choose a new filename; the existing file is not a SpentIt QIF export.");}
+        if(qif){if(!header.startsWith("!Account\n") && !header.startsWith("!Type:Cat\n"))throw std::invalid_argument("Choose a new filename; the existing file is not an iSpentIt QIF export.");}
         else {if(old.size()>16*1024*1024)invalid();old.seek(0);(void)decode(old.readAll());}
     }
     context.checkpoint();QSaveFile output(path);output.setDirectWriteFallback(false);

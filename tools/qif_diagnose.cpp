@@ -1,5 +1,5 @@
 // Read-only local diagnostic. Never print paths, exception text or field values.
-#include <spentit/qif.hpp>
+#include <ispentit/qif.hpp>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -7,14 +7,14 @@
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/resource.h>
 #endif
-using namespace spentit;
+using namespace ispentit;
 int main(int argc,char** argv) {
 #if defined(__unix__) || defined(__APPLE__)
     const rlimit core_limit{0,0};
     if(setrlimit(RLIMIT_CORE,&core_limit)!=0){std::cerr<<"Cannot disable process core dumps. Stopped.\n";return 2;}
 #endif
     try {
-        if(argc!=3 && argc!=4){std::cerr<<"Usage: spentit_qif_diagnose CURRENCY dmy|mdy [--synthetic]\nEnter the private path only at the local prompt, without quotes.\n";return 2;}
+        if(argc!=3 && argc!=4){std::cerr<<"Usage: ispentit_qif_diagnose CURRENCY dmy|mdy [--synthetic]\nEnter the private path only at the local prompt, without quotes.\n";return 2;}
         const Currency currency(argv[1]);
         const std::string_view order_arg(argv[2]);
         if(order_arg!="dmy" && order_arg!="mdy"){std::cerr<<"Choose dmy or mdy.\n";return 2;}

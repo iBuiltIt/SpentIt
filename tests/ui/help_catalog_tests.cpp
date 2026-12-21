@@ -41,7 +41,7 @@ private slots:
     }
     void searchPrefersTitlesAndRejectsOutsideLinks() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(SPENTIT_HELP_MANIFEST)));
+        QVERIFY(catalog.load(QStringLiteral(ISPENTIT_HELP_MANIFEST)));
         QVERIFY(catalog.loaded());
         QVERIFY(catalog.sample());
         QCOMPARE(catalog.topics().size(), 2);
@@ -62,7 +62,7 @@ private slots:
         QCOMPARE(section.value("title").toString(), QStringLiteral("Wide table"));
         const auto image = catalog.resolveLink(QStringLiteral("sample-start"), QStringLiteral("help-image:sample-mark.png"));
         QVERIFY(image.value("ok").toBool());
-        QCOMPARE(image.value("source").toString(), QStringLiteral("qrc:/spentit/help/images/sample-mark.png"));
+        QCOMPARE(image.value("source").toString(), QStringLiteral("qrc:/ispentit/help/images/sample-mark.png"));
         for (const char* rejected : {"https://example.com", "file:///tmp/x", "/tmp/x", "../secret.png", "javascript:alert(1)", "help:missing#wide-table", "help-image:missing.png"}) {
             const auto result = catalog.resolveLink(QStringLiteral("sample-start"), QString::fromLatin1(rejected));
             QVERIFY2(!result.value("ok").toBool(), rejected);
@@ -71,7 +71,7 @@ private slots:
     }
     void introductionIsTheShippedTopic() {
         HelpCatalog catalog;
-        QVERIFY(catalog.load(QStringLiteral(SPENTIT_HELP_MANUAL_MANIFEST)));
+        QVERIFY(catalog.load(QStringLiteral(ISPENTIT_HELP_MANUAL_MANIFEST)));
         QVERIFY(catalog.loaded());
         QVERIFY(!catalog.sample());
         QVERIFY(catalog.banner().isEmpty());
@@ -114,7 +114,7 @@ private slots:
         const auto reports = catalog.search(QStringLiteral("grouped periods"));
         QVERIFY(!reports.isEmpty());
         QCOMPARE(reports.front().toMap().value("topicId").toString(), QStringLiteral("answer-with-reports"));
-        const auto recovery = catalog.search(QStringLiteral("household-backup-2026-02-28.spentit"));
+        const auto recovery = catalog.search(QStringLiteral("household-backup-2026-02-28.ispentit"));
         QVERIFY(!recovery.isEmpty());
         QCOMPARE(recovery.front().toMap().value("topicId").toString(), QStringLiteral("look-after-your-work"));
         const auto problem = catalog.search(QStringLiteral("Unclosed search quote"));

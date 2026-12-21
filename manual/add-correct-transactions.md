@@ -43,7 +43,7 @@ name with no matches does not create a category.
 
 If a later import contains this purchase too, use
 [Review Merge](review-duplicates-transfers.md#is-it-the-same-purchase)
-to keep one transaction. SpentIt does not silently remove your manual entry.
+to keep one transaction. iSpentIt does not silently remove your manual entry.
 
 ### Record money moved between your accounts
 
@@ -56,7 +56,7 @@ the same currency.
 ![Unsaved Credit card payment in Chequing, with Credit card offered in Category.](images/editing-new-transfer.png)
 *Choose Credit card for the payment leaving Chequing.*
 
-Press **Enter** in the date, payee, amount or memo to save. SpentIt puts
+Press **Enter** in the date, payee, amount or memo to save. iSpentIt puts
 **+36.18** in Credit card at the same time. One **Undo Add transaction**
 removes both entries. If both entries are already in your accounts,
 [link them in Review](review-duplicates-transfers.md#is-it-a-payment-between-accounts).
@@ -95,11 +95,11 @@ use a different grouping or decimal mark. With amount formatting off,
 use ungrouped numbers with a decimal point.
 
 Amount fields also accept `+`, `-`, `*`, `/` and parentheses. For example,
-`-12-8` gives `-20.00`. SpentIt saves the answer, not the calculation.
+`-12-8` gives `-20.00`. iSpentIt saves the answer, not the calculation.
 
 The answer must fit the currency exactly. In CAD, `10/3` cannot be saved
 because it gives a fraction of a cent. Check the calculation rather than
-expecting SpentIt to round it. Invalid dates, grouping or amounts stay in
+expecting iSpentIt to round it. Invalid dates, grouping or amounts stay in
 the editor for correction and do not replace the saved transaction.
 
 ## Divide a purchase into splits {#divide-a-purchase-into-splits}
@@ -128,7 +128,7 @@ split’s category in the account ledger or the report transaction list.
 Choose an ordinary category or **Uncategorized** to record it without a
 transfer. Choose an account when the split should go to that account.
 
-SpentIt initially chooses the largest eligible split for the remainder,
+iSpentIt initially chooses the largest eligible split for the remainder,
 preferring one with the same sign as the total. That split stays chosen
 even if another becomes larger. Transfer splits are not used for this.
 
@@ -187,7 +187,7 @@ choose **Delete selected…**. You can also select the row and press
 **Delete** on Windows and Linux or **Forward Delete (⌦)** on a Mac. If
 your Mac keyboard has only a **Delete** key, press **Fn+Delete**.
 
-If you select several rows, SpentIt shows how many will be deleted, how
+If you select several rows, iSpentIt shows how many will be deleted, how
 many linked entries will stay, and how each balance will change. If every
 selected row is linked, select one entry at a time.
 
@@ -214,13 +214,13 @@ For an entire mistaken import, use
 
 If you entered a transfer yourself and it’s still **New**, double-click
 the original transaction to edit its date, payee, memo, amount or splits.
-From the entry SpentIt created in the other account, choose
+From the entry iSpentIt created in the other account, choose
 **Edit original transaction** to get there.
 
-![The entry SpentIt created in Credit card, with Edit original transaction below its fields.](images/editing-transfer-other-entry.png)
+![The entry iSpentIt created in Credit card, with Edit original transaction below its fields.](images/editing-transfer-other-entry.png)
 *Open the original in Chequing to make the correction.*
 
-Press **Enter** to save. An entry SpentIt created follows changes to
+Press **Enter** to save. An entry iSpentIt created follows changes to
 the date, payee, memo and amount while it’s New and has no bank match.
 For example, if **-36.18** should have been **+36.18**, correct the sign
 on the original and check the other account and Review after saving.
@@ -231,9 +231,9 @@ own date, as does an already accepted entry.
 *Check which account the money left. The two entries should have opposite signs.*
 
 For a New imported transfer, open the original to edit its date. If
-you’re looking at the entry SpentIt created, choose **Edit date on
-original transaction**. A New entry SpentIt created follows the date
-change. If the date is locked because SpentIt has found or linked a
+you’re looking at the entry iSpentIt created, choose **Edit date on
+original transaction**. A New entry iSpentIt created follows the date
+change. If the date is locked because iSpentIt has found or linked a
 bank match, check the match in Review first.
 
 If you can edit an accepted transfer entry, changing only its date
@@ -295,7 +295,7 @@ another account. If you added an entry and then made it a transfer,
 undo the category assignment first. Then undo **Add transaction**
 to remove the entry itself.
 
-If SpentIt says it couldn’t verify the file’s rule history during
+If iSpentIt says it couldn’t verify the file’s rule history during
 Redo, the Undo is still in effect.
 
 ![Change history showing saved actions across the file, newest first.](images/change-history.png)
@@ -317,7 +317,7 @@ Undo and Redo. **Undo import…** in Review and [Unmerge](review-duplicates-tran
 may still be available after reopening.
 
 If closing fails or you cancel it, both Undo and Redo remain available.
-If SpentIt stops unexpectedly, Undo is recovered when you reopen the file,
+If iSpentIt stops unexpectedly, Undo is recovered when you reopen the file,
 but Redo is lost.
 
 **Discard new transactions…**, and undoing an import that is not the

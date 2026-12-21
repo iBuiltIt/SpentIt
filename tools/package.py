@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Build a SpentIt release package.
+"""Build an iSpentIt release package.
 
     python3 tools/package.py
     python3 tools/package.py --sign
     APPLE_NOTARY_PROFILE=machines-notary python3 tools/package.py --sign
 
-macOS writes dist/SpentIt.app and registers .spentit. Without --sign it
+macOS writes dist/iSpentIt.app and registers .ispentit. Without --sign it
 also writes a zip. With --sign it signs with the Developer ID in the
 keychain, writes a DMG, and notarizes when a notary profile or key is
 already in the environment.
 
-Windows writes dist/SpentIt-<version>-windows-x64-setup.exe, a per-user
+Windows writes dist/iSpentIt-<version>-windows-x64-setup.exe, a per-user
 installer. It bundles Qt, the libraries the program imports, and the Visual
-C++ runtime DLLs. --sign Authenticode-signs SpentIt.exe and the installer
-when SPENTIT_SIGN_THUMBPRINT, SPENTIT_SIGN_SUBJECT, or SPENTIT_SIGN_PFX is
+C++ runtime DLLs. --sign Authenticode-signs iSpentIt.exe and the installer
+when ISPENTIT_SIGN_THUMBPRINT, ISPENTIT_SIGN_SUBJECT, or ISPENTIT_SIGN_PFX is
 set. The certificate password stays in the environment.
 
-Linux writes dist/SpentIt-<version>-linux-<arch>-setup.run, a per-user
+Linux writes dist/iSpentIt-<version>-linux-<arch>-setup.run, a per-user
 installer. It bundles Qt, the libraries the program imports, and registers
-.spentit. Run it with sh. It does not need an administrator password.
+.ispentit. Run it with sh. It does not need an administrator password.
 
 The notary password stays in the login keychain. This script does not read
 or store it, and it does not upload the archive anywhere but Apple's
@@ -43,8 +43,8 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parent.parent
-BUNDLE_ID = "com.stefanwessels.SpentIt"
-ENTITLEMENTS = REPO / "packaging" / "macos" / "SpentIt.entitlements"
+BUNDLE_ID = "com.stefanwessels.iSpentIt"
+ENTITLEMENTS = REPO / "packaging" / "macos" / "iSpentIt.entitlements"
 SQLCIPHER_SOURCE = REPO / "build" / "dependencies" / "sqlcipher-build"
 QT_PREFIX = Path("/opt/homebrew")
 OPENSSL_ROOT = Path("/opt/homebrew/opt/openssl@3")
@@ -72,7 +72,7 @@ def shown_command(cmd: list[str]) -> str:
             redacted.append(arg)
             hide_next = True
             continue
-        secret = os.environ.get("SPENTIT_SIGN_PASSWORD")
+        secret = os.environ.get("ISPENTIT_SIGN_PASSWORD")
         if secret and secret in arg:
             redacted.append(arg.replace(secret, "***"))
             continue
@@ -91,9 +91,9 @@ def capture(cmd: list[str]) -> str:
 
 def read_version() -> str:
     text = (REPO / "CMakeLists.txt").read_text(encoding="utf-8")
-    match = re.search(r"project\(SpentIt VERSION ([0-9]+(?:\.[0-9]+)*)", text)
+    match = re.search(r"project\(iSpentIt VERSION ([0-9]+(?:\.[0-9]+)*)", text)
     if not match:
-        raise SystemExit("could not find the SpentIt version in CMakeLists.txt")
+        raise SystemExit("could not find the iSpentIt version in CMakeLists.txt")
     return match.group(1)
 
 
@@ -278,7 +278,7 @@ def resolve_dep(app: Path, binary: Path, dep: str) -> Path | None:
         # dyld searches rpaths on the loading image and on the images that
         # loaded it, including the main executable.
         owners = [binary]
-        main = main_dir / "SpentIt"
+        main = main_dir / "iSpentIt"
         if main.is_file() and main.resolve() != binary.resolve():
             owners.append(main)
         for owner in owners:
@@ -476,12 +476,12 @@ STATEMENT_CONTENT_TYPES = {
     "qif": ("com.intuit.qif", "com.quicken.qif"),
     "ofx": ("public.ofx",),
     "qfx": ("com.intuit.qfx", "com.quicken.qfx"),
-    "qbo": ("com.stefanwessels.spentit.import.qbo",),
-    "aso": ("com.stefanwessels.spentit.import.aso",),
+    "qbo": ("com.stefanwessels.ispentit.import.qbo",),
+    "aso": ("com.stefanwessels.ispentit.import.aso",),
 }
 
 
-def assert_spentit_document(info: dict) -> None:
+def assert_ispentit_document(info: dict) -> None:
     types = info.get("CFBundleDocumentTypes") or []
     exported = info.get("UTExportedTypeDeclarations") or []
     imported = info.get("UTImportedTypeDeclarations") or []
@@ -490,7 +490,7 @@ def assert_spentit_document(info: dict) -> None:
         tags = item.get("UTTypeTagSpecification") or {}
         extensions.extend(tags.get("public.filename-extension") or [])
     owns = any(
-        "com.stefanwessels.spentit.file" in (item.get("LSItemContentTypes") or [])
+        "com.stefanwessels.ispentit.file" in (item.get("LSItemContentTypes") or [])
         and item.get("LSHandlerRank") == "Owner"
         for item in types
     )
@@ -505,8 +505,8 @@ def assert_spentit_document(info: dict) -> None:
         if item.get("LSHandlerRank") == "Alternate"
         for extension in item.get("CFBundleTypeExtensions", [])
     }
-    if extensions != ["spentit"] or not owns:
-        raise SystemExit("the app did not register .spentit")
+    if extensions != ["ispentit", "spentit"] or not owns:
+        raise SystemExit("the app did not register .ispentit")
     expected_imported = {extension: identifiers[0] for extension, identifiers in STATEMENT_CONTENT_TYPES.items()}
     if imported_types != expected_imported or alternate != STATEMENT_CONTENT_TYPES:
         raise SystemExit("the app did not register the expected statement content types as alternate handlers")
@@ -517,13 +517,13 @@ def patch_info_plist(app: Path, version: str, minimum: tuple[int, ...]) -> None:
     with path.open("rb") as handle:
         info = plistlib.load(handle)
     info["CFBundleIdentifier"] = BUNDLE_ID
-    info["CFBundleDisplayName"] = "SpentIt"
+    info["CFBundleDisplayName"] = "iSpentIt"
     info["CFBundleVersion"] = version
     info["CFBundleShortVersionString"] = version
     info["LSMinimumSystemVersion"] = format_version(minimum)
     info["NSHighResolutionCapable"] = True
     info["LSApplicationCategoryType"] = "public.app-category.finance"
-    assert_spentit_document(info)
+    assert_ispentit_document(info)
     with path.open("wb") as handle:
         plistlib.dump(info, handle)
     log(f"minimum macOS {format_version(minimum)}")
@@ -586,7 +586,7 @@ def sign_path(path: Path, identity: str | None, entitlements: Path | None = None
 
 def sign_app(app: Path, identity: str | None) -> None:
     run(["xattr", "-cr", str(app)])
-    main = app / "Contents" / "MacOS" / "SpentIt"
+    main = app / "Contents" / "MacOS" / "iSpentIt"
     loose = []
     frameworks = []
     for path in app.rglob("*"):
@@ -613,10 +613,10 @@ def sign_app(app: Path, identity: str | None) -> None:
 
 
 def assert_arm64(app: Path) -> None:
-    text = capture(["lipo", "-archs", str(app / "Contents" / "MacOS" / "SpentIt")])
+    text = capture(["lipo", "-archs", str(app / "Contents" / "MacOS" / "iSpentIt")])
     arches = text.split()
     if arches != ["arm64"]:
-        raise SystemExit(f"SpentIt architectures are {arches}. This package is Apple Silicon.")
+        raise SystemExit(f"iSpentIt architectures are {arches}. This package is Apple Silicon.")
 
 
 def reset_package_build(build: Path) -> None:
@@ -659,13 +659,13 @@ def configure_and_build(build: Path, extra: list[str]) -> None:
         "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew",
         f"-DQt6_DIR={qt_prefix}/lib/cmake/Qt6",
         f"-DOPENSSL_ROOT_DIR={openssl_root}",
-        "-DSPENTIT_STORAGE_PROTOTYPE=ON",
-        "-DSPENTIT_IMPORT_WORKFLOW=ON",
-        "-DSPENTIT_IMPORT_UI=ON",
-        "-DSPENTIT_RULES=ON",
-        "-DSPENTIT_UPDATES=ON",
-        "-DSPENTIT_DIAGNOSTICS=OFF",
-        f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
+        "-DISPENTIT_STORAGE_PROTOTYPE=ON",
+        "-DISPENTIT_IMPORT_WORKFLOW=ON",
+        "-DISPENTIT_IMPORT_UI=ON",
+        "-DISPENTIT_RULES=ON",
+        "-DISPENTIT_UPDATES=ON",
+        "-DISPENTIT_DIAGNOSTICS=OFF",
+        f"-DISPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         *extra,
     ]
     pkg_config = os.pathsep.join([
@@ -674,23 +674,23 @@ def configure_and_build(build: Path, extra: list[str]) -> None:
     ])
     run(cmake, env={**os.environ, "PKG_CONFIG_LIBDIR": pkg_config, "PKG_CONFIG_PATH": pkg_config})
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
-    if "SPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
+    if "ISPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
         raise SystemExit("refusing to package a diagnostics build")
-    if "SPENTIT_RULES:BOOL=ON" not in cache:
+    if "ISPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
-    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+    if "ISPENTIT_UPDATES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without update checks")
     qt_line = next((line for line in cache.splitlines() if line.startswith("Qt6_DIR:")), "")
     if str(qt_prefix) not in qt_line:
         raise SystemExit("the package build did not select the 14.4 Qt")
-    run(["cmake", "--build", str(build), "--target", "spentit_macos_bundle", "--parallel", "2"])
+    run(["cmake", "--build", str(build), "--target", "ispentit_macos_bundle", "--parallel", "2"])
 
 
 def built_app(build: Path) -> Path:
-    for candidate in (build / "local-app" / "SpentIt.app", build / "local-app" / "Release" / "SpentIt.app"):
-        if (candidate / "Contents" / "MacOS" / "SpentIt").is_file():
+    for candidate in (build / "local-app" / "iSpentIt.app", build / "local-app" / "Release" / "iSpentIt.app"):
+        if (candidate / "Contents" / "MacOS" / "iSpentIt").is_file():
             return candidate
-    raise SystemExit("the package build did not produce local-app/SpentIt.app")
+    raise SystemExit("the package build did not produce local-app/iSpentIt.app")
 
 
 def deploy_qt(app: Path, build: Path) -> None:
@@ -736,7 +736,7 @@ def write_qt_conf_if_missing(app: Path) -> None:
 
 
 def strip_main(app: Path, dsym: Path) -> None:
-    main = app / "Contents" / "MacOS" / "SpentIt"
+    main = app / "Contents" / "MacOS" / "iSpentIt"
     if dsym.exists():
         shutil.rmtree(dsym)
     run(["dsymutil", str(main), "-o", str(dsym)])
@@ -744,7 +744,7 @@ def strip_main(app: Path, dsym: Path) -> None:
 
 
 def clean_env(home: Path) -> dict[str, str]:
-    user = os.environ.get("USER") or os.environ.get("LOGNAME") or "spentit"
+    user = os.environ.get("USER") or os.environ.get("LOGNAME") or "ispentit"
     return {
         "HOME": str(home),
         "TMPDIR": str(home / "tmp"),
@@ -759,14 +759,14 @@ def clean_env(home: Path) -> dict[str, str]:
 
 
 def smoke_create(app: Path) -> None:
-    home = Path(tempfile.mkdtemp(prefix="spentit-smoke-"))
+    home = Path(tempfile.mkdtemp(prefix="ispentit-smoke-"))
     try:
         (home / "tmp").mkdir()
         (home / "Documents").mkdir()
         log("launching the packaged app with Homebrew hidden")
         try:
             result = subprocess.run(
-                [str(app / "Contents" / "MacOS" / "SpentIt"), "--smoke-create"],
+                [str(app / "Contents" / "MacOS" / "iSpentIt"), "--smoke-create"],
                 env=clean_env(home),
                 cwd=str(home),
                 text=True,
@@ -858,7 +858,7 @@ def zip_app(app: Path, archive: Path) -> None:
 
 def notarize_app_then_dmg(app: Path, dmg: Path, identity: str, version: str) -> None:
     if notary_args() is None:
-        make_dmg(app, dmg, identity, f"SpentIt {version}")
+        make_dmg(app, dmg, identity, f"iSpentIt {version}")
         return
     holding = app.parent / f".{app.stem}-notarize.zip"
     zip_app(app, holding)
@@ -866,10 +866,10 @@ def notarize_app_then_dmg(app: Path, dmg: Path, identity: str, version: str) -> 
         if not notarize(holding):
             return
         staple(app)
-        log("stapled SpentIt.app")
+        log("stapled iSpentIt.app")
     finally:
         holding.unlink(missing_ok=True)
-    make_dmg(app, dmg, identity, f"SpentIt {version}")
+    make_dmg(app, dmg, identity, f"iSpentIt {version}")
     run(["spctl", "--assess", "--type", "execute", "--verbose=4", str(app)])
 
 
@@ -887,7 +887,7 @@ def package_macos(args: argparse.Namespace) -> None:
     if not args.skip_build:
         configure_and_build(build, args.cmake_args)
     source = built_app(build)
-    app = dist / "SpentIt.app"
+    app = dist / "iSpentIt.app"
     if app.exists():
         shutil.rmtree(app)
     run(["ditto", str(source), str(app)])
@@ -902,11 +902,11 @@ def package_macos(args: argparse.Namespace) -> None:
     install_notices(app)
     write_qt_conf_if_missing(app)
     assert_arm64(app)
-    strip_main(app, dist / f"SpentIt-{version}-{tag}.dSYM")
+    strip_main(app, dist / f"iSpentIt-{version}-{tag}.dSYM")
     sign_app(app, identity)
     if args.smoke:
         smoke_create(app)
-    stem = f"SpentIt-{version}-{tag}"
+    stem = f"iSpentIt-{version}-{tag}"
     if args.sign:
         assert identity is not None
         notarize_app_then_dmg(app, dist / f"{stem}.dmg", identity, version)
@@ -1006,7 +1006,7 @@ def windows_qt() -> Path:
         if not raw:
             continue
         candidates.extend(Path(part) for part in raw.split(os.pathsep) if part)
-    candidates.append(Path.home() / ".local" / "spentit-deps" / "qt" / "6.8.3" / "msvc2022_64")
+    candidates.append(Path.home() / ".local" / "ispentit-deps" / "qt" / "6.8.3" / "msvc2022_64")
     seen: list[Path] = []
     for path in candidates:
         if (path / "bin" / "windeployqt.exe").is_file():
@@ -1038,14 +1038,14 @@ def windows_openssl() -> Path:
 
 def windows_pcre2() -> Path:
     candidates: list[Path] = []
-    if os.environ.get("SPENTIT_PCRE2_ROOT"):
-        candidates.append(Path(os.environ["SPENTIT_PCRE2_ROOT"]))
-    candidates.append(Path.home() / ".local" / "spentit-deps" / "pcre2-10.49")
+    if os.environ.get("ISPENTIT_PCRE2_ROOT"):
+        candidates.append(Path(os.environ["ISPENTIT_PCRE2_ROOT"]))
+    candidates.append(Path.home() / ".local" / "ispentit-deps" / "pcre2-10.49")
     for path in candidates:
         if (path / "include" / "pcre2.h").is_file():
             return path
     raise SystemExit(
-        "PCRE2 10.49 was not found. Set SPENTIT_PCRE2_ROOT to the prefix that contains include\\pcre2.h."
+        "PCRE2 10.49 was not found. Set ISPENTIT_PCRE2_ROOT to the prefix that contains include\\pcre2.h."
     )
 
 
@@ -1091,62 +1091,62 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
         "-DCMAKE_BUILD_TYPE=Release",
         f"-DCMAKE_PREFIX_PATH={qt}",
         f"-DOPENSSL_ROOT_DIR={openssl}",
-        f"-DSPENTIT_PCRE2_ROOT={pcre2}",
-        "-DSPENTIT_STORAGE_PROTOTYPE=ON",
-        "-DSPENTIT_IMPORT_WORKFLOW=ON",
-        "-DSPENTIT_IMPORT_UI=ON",
-        "-DSPENTIT_RULES=ON",
-        "-DSPENTIT_UPDATES=ON",
-        "-DSPENTIT_DIAGNOSTICS=OFF",
-        f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
-        f"-DSPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
+        f"-DISPENTIT_PCRE2_ROOT={pcre2}",
+        "-DISPENTIT_STORAGE_PROTOTYPE=ON",
+        "-DISPENTIT_IMPORT_WORKFLOW=ON",
+        "-DISPENTIT_IMPORT_UI=ON",
+        "-DISPENTIT_RULES=ON",
+        "-DISPENTIT_UPDATES=ON",
+        "-DISPENTIT_DIAGNOSTICS=OFF",
+        f"-DISPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
+        f"-DISPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
         *extra,
     ]
     run(cmake, env=env)
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
-    if "SPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
+    if "ISPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
         raise SystemExit("refusing to package a diagnostics build")
-    if "SPENTIT_RULES:BOOL=ON" not in cache:
+    if "ISPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
-    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+    if "ISPENTIT_UPDATES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without update checks")
-    run(["cmake", "--build", str(build), "--target", "spentit_import_experiment", "--target", "spentit_controls_styleplugin", "--parallel", "2"], env=env)
+    run(["cmake", "--build", str(build), "--target", "ispentit_import_experiment", "--target", "ispentit_controls_styleplugin", "--parallel", "2"], env=env)
 
 
 def built_windows_exe(build: Path) -> Path:
     output = build / "app"
-    for candidate in (output / "SpentIt.exe", output / "Release" / "SpentIt.exe"):
+    for candidate in (output / "iSpentIt.exe", output / "Release" / "iSpentIt.exe"):
         if candidate.is_file():
             return candidate
-    raise SystemExit("the package build did not produce app/SpentIt.exe")
+    raise SystemExit("the package build did not produce app/iSpentIt.exe")
 
 
 def deploy_controls_style(stage: Path, build: Path) -> None:
     """The button style is selected from C++ and is not a QML import windeployqt scans."""
-    module = build / "src" / "ui" / "controls" / "SpentItControls"
-    plugin = module / "spentit_controls_styleplugin.dll"
+    module = build / "src" / "ui" / "controls" / "iSpentItControls"
+    plugin = module / "ispentit_controls_styleplugin.dll"
     if not plugin.is_file():
-        found = [path for path in build.rglob("spentit_controls_styleplugin.dll") if path.is_file()]
+        found = [path for path in build.rglob("ispentit_controls_styleplugin.dll") if path.is_file()]
         if not found:
-            raise SystemExit("the SpentItControls plugin was not built")
+            raise SystemExit("the iSpentItControls plugin was not built")
         plugin = found[0]
-    dest = stage / "qml" / "SpentItControls"
+    dest = stage / "qml" / "iSpentItControls"
     dest.mkdir(parents=True, exist_ok=True)
     if module.is_dir():
         for path in module.iterdir():
             if not path.is_file():
                 continue
-            if path.suffix.lower() in {".qml", ".dll"} or path.name in {"qmldir", "spentit_controls_style.qmltypes"}:
+            if path.suffix.lower() in {".qml", ".dll"} or path.name in {"qmldir", "ispentit_controls_style.qmltypes"}:
                 shutil.copy2(path, dest / path.name)
     if not (dest / plugin.name).is_file():
         shutil.copy2(plugin, dest / plugin.name)
-    style = build / "src" / "ui" / "spentit_controls_style.dll"
+    style = build / "src" / "ui" / "ispentit_controls_style.dll"
     if not style.is_file():
-        raise SystemExit("spentit_controls_style.dll was not built")
+        raise SystemExit("ispentit_controls_style.dll was not built")
     shutil.copy2(style, stage / style.name)
     shutil.copy2(style, dest / style.name)
     if not (dest / "qmldir").is_file():
-        raise SystemExit("SpentItControls qmldir was not staged")
+        raise SystemExit("iSpentItControls qmldir was not staged")
 
 
 def deploy_qt_windows(stage: Path, qt: Path, env: dict[str, str]) -> None:
@@ -1155,7 +1155,7 @@ def deploy_qt_windows(stage: Path, qt: Path, env: dict[str, str]) -> None:
         str(deploy), "--release", "--compiler-runtime", "--no-translations",
         f"--qmldir={REPO / 'src' / 'ui'}",
         f"--qmldir={REPO / 'src' / 'ui' / 'controls'}",
-        str(stage / "SpentIt.exe"),
+        str(stage / "iSpentIt.exe"),
     ]
     deploy_env = dict(env)
     deploy_env["PATH"] = str(qt / "bin") + os.pathsep + deploy_env.get("PATH", "")
@@ -1207,7 +1207,7 @@ def bundle_windows_dependencies(stage: Path, search: list[Path], env: dict[str, 
     if which_in("dumpbin", env) is None:
         raise SystemExit("dumpbin is required to check the Windows package. Use the Visual Studio developer environment.")
     system32 = Path(os.environ["SystemRoot"]) / "System32"
-    pending = [path for path in [stage / "SpentIt.exe", *stage.rglob("*")] if path.is_file() and path.suffix.lower() in {".exe", ".dll"}]
+    pending = [path for path in [stage / "iSpentIt.exe", *stage.rglob("*")] if path.is_file() and path.suffix.lower() in {".exe", ".dll"}]
     seen: set[Path] = set()
     copied: list[str] = []
     missing: list[str] = []
@@ -1240,39 +1240,39 @@ def bundle_windows_dependencies(stage: Path, search: list[Path], env: dict[str, 
 
 
 def assert_release_x64(stage: Path, env: dict[str, str]) -> None:
-    exe = stage / "SpentIt.exe"
+    exe = stage / "iSpentIt.exe"
     headers = subprocess.check_output(["dumpbin", "/headers", "/nologo", str(exe)], text=True, errors="replace", env=env)
     if "8664 machine (x64)" not in headers:
-        raise SystemExit("SpentIt.exe is not an x64 build. This installer is x64.")
+        raise SystemExit("iSpentIt.exe is not an x64 build. This installer is x64.")
     imports = pe_imports(exe, env)
     if any(re.fullmatch(r"qt6\w+d\.dll", name, re.IGNORECASE) for name in imports):
         raise SystemExit("refusing to package a debug build")
     if not any(name.lower().startswith("qt6") for name in imports):
-        raise SystemExit("SpentIt.exe does not import Qt. Deployment did not see the release program.")
+        raise SystemExit("iSpentIt.exe does not import Qt. Deployment did not see the release program.")
 
 
 def sign_arguments(env: dict[str, str]) -> list[str]:
     signtool = which_in("signtool", env)
     if signtool is None:
         raise SystemExit("signtool was not found. Install the Windows SDK signing tools and rerun with --sign.")
-    timestamp = os.environ.get("SPENTIT_SIGN_TIMESTAMP_URL", "http://timestamp.digicert.com")
+    timestamp = os.environ.get("ISPENTIT_SIGN_TIMESTAMP_URL", "http://timestamp.digicert.com")
     command = [signtool, "sign", "/fd", "SHA256", "/tr", timestamp, "/td", "SHA256"]
-    thumb = os.environ.get("SPENTIT_SIGN_THUMBPRINT", "").strip()
-    subject = os.environ.get("SPENTIT_SIGN_SUBJECT", "").strip()
-    pfx = os.environ.get("SPENTIT_SIGN_PFX", "").strip()
+    thumb = os.environ.get("ISPENTIT_SIGN_THUMBPRINT", "").strip()
+    subject = os.environ.get("ISPENTIT_SIGN_SUBJECT", "").strip()
+    pfx = os.environ.get("ISPENTIT_SIGN_PFX", "").strip()
     if thumb:
         return command + ["/sha1", thumb]
     if subject:
         return command + ["/n", subject]
     if pfx:
         command += ["/f", pfx]
-        password = os.environ.get("SPENTIT_SIGN_PASSWORD", "")
+        password = os.environ.get("ISPENTIT_SIGN_PASSWORD", "")
         if password:
             command += ["/p", password]
         return command
     raise SystemExit(
-        "Windows --sign needs SPENTIT_SIGN_THUMBPRINT, SPENTIT_SIGN_SUBJECT, or SPENTIT_SIGN_PFX. "
-        "The password stays in SPENTIT_SIGN_PASSWORD and is not written to the repository."
+        "Windows --sign needs ISPENTIT_SIGN_THUMBPRINT, ISPENTIT_SIGN_SUBJECT, or ISPENTIT_SIGN_PFX. "
+        "The password stays in ISPENTIT_SIGN_PASSWORD and is not written to the repository."
     )
 
 
@@ -1314,7 +1314,7 @@ def find_iscc() -> Path:
 
 
 def compile_installer(stage: Path, dist: Path, version: str, env: dict[str, str], sign: bool) -> Path:
-    stem = f"SpentIt-{version}-windows-x64-setup"
+    stem = f"iSpentIt-{version}-windows-x64-setup"
     partial = f"{stem}.partial"
     final = dist / f"{stem}.exe"
     produced = dist / f"{partial}.exe"
@@ -1328,13 +1328,13 @@ def compile_installer(stage: Path, dist: Path, version: str, env: dict[str, str]
             f'#define SetupBaseName "{partial}"',
             f'#define AppVersion "{version}"',
             f'#define VersionInfo "{version_info(version)}"',
-            f'#define SetupIcon "{iss_path(REPO / "assets" / "images" / "SpentIt.ico")}"',
+            f'#define SetupIcon "{iss_path(REPO / "assets" / "images" / "iSpentIt.ico")}"',
             "",
         ]),
         encoding="utf-8",
     )
     wrapper = dist / "compile-setup.iss"
-    script = REPO / "packaging" / "windows" / "SpentIt.iss"
+    script = REPO / "packaging" / "windows" / "iSpentIt.iss"
     wrapper.write_text(f'#include "{iss_path(defines)}"\n#include "{iss_path(script)}"\n', encoding="utf-8")
     command = [str(find_iscc()), str(wrapper)]
     if sign:
@@ -1343,7 +1343,7 @@ def compile_installer(stage: Path, dist: Path, version: str, env: dict[str, str]
                 return '"' + arg.replace('"', r'\"') + '"'
             return arg
         signature = " ".join(quote_arg(part) for part in sign_arguments(env)) + " $f"
-        command.extend(["/DSignSetup=1", "/Sspentit=" + signature])
+        command.extend(["/DSignSetup=1", "/Sispentit=" + signature])
     try:
         run(command, env=env)
         if not produced.is_file():
@@ -1374,7 +1374,7 @@ def windows_smoke(stage: Path) -> None:
         "HOMEPATH": os.environ.get("HOMEPATH", "\\"),
         "APPDATA": os.environ.get("APPDATA", ""),
         "LOCALAPPDATA": os.environ["LOCALAPPDATA"],
-        "USERNAME": os.environ.get("USERNAME", "SpentIt"),
+        "USERNAME": os.environ.get("USERNAME", "iSpentIt"),
         "USERDOMAIN": os.environ.get("USERDOMAIN", ""),
         "COMPUTERNAME": os.environ.get("COMPUTERNAME", ""),
         "PATHEXT": ".COM;.EXE;.BAT;.CMD",
@@ -1388,7 +1388,7 @@ def windows_smoke(stage: Path) -> None:
     try:
         try:
             result = subprocess.run(
-                [str(stage / "SpentIt.exe"), "--smoke-create"],
+                [str(stage / "iSpentIt.exe"), "--smoke-create"],
                 env=env,
                 cwd=str(stage),
                 text=True,
@@ -1435,11 +1435,11 @@ def package_windows(args: argparse.Namespace) -> None:
     if not args.skip_build:
         configure_and_build_windows(build, qt, openssl, pcre2, env, args.cmake_args)
     source = built_windows_exe(build)
-    stage = dist / "SpentIt"
+    stage = dist / "iSpentIt"
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
-    shutil.copy2(source, stage / "SpentIt.exe")
+    shutil.copy2(source, stage / "iSpentIt.exe")
     deploy_qt_windows(stage, qt, env)
     deploy_controls_style(stage, build)
     copy_license_files(stage / "Licenses")
@@ -1469,7 +1469,7 @@ def package_windows(args: argparse.Namespace) -> None:
     bundle_windows_dependencies(stage, search, env)
     assert_release_x64(stage, env)
     if args.sign:
-        sign_file(stage / "SpentIt.exe", env)
+        sign_file(stage / "iSpentIt.exe", env)
     windows_smoke(stage)
     installer = compile_installer(stage, dist, version, env, args.sign)
     record_sha256(dist, installer)
@@ -1517,7 +1517,7 @@ def linux_qt() -> Path:
             continue
         candidates.extend(Path(part) for part in raw.split(os.pathsep) if part)
     arch = "gcc_arm64" if platform.machine().lower() in {"aarch64", "arm64"} else "gcc_64"
-    candidates.append(Path.home() / ".local" / "spentit-deps" / "qt" / "6.8.3" / arch)
+    candidates.append(Path.home() / ".local" / "ispentit-deps" / "qt" / "6.8.3" / arch)
     seen: list[Path] = []
     for path in candidates:
         if (path / "libexec" / "qmlimportscanner").is_file() or (path / "bin" / "qmlimportscanner").is_file():
@@ -1535,14 +1535,14 @@ def linux_qt() -> Path:
 
 def linux_pcre2() -> Path:
     candidates: list[Path] = []
-    if os.environ.get("SPENTIT_PCRE2_ROOT"):
-        candidates.append(Path(os.environ["SPENTIT_PCRE2_ROOT"]))
-    candidates.append(Path.home() / ".local" / "spentit-deps" / "pcre2-10.49")
+    if os.environ.get("ISPENTIT_PCRE2_ROOT"):
+        candidates.append(Path(os.environ["ISPENTIT_PCRE2_ROOT"]))
+    candidates.append(Path.home() / ".local" / "ispentit-deps" / "pcre2-10.49")
     for path in candidates:
         if (path / "lib" / "pkgconfig" / "libpcre2-8.pc").is_file() or (path / "include" / "pcre2.h").is_file():
             return path
     raise SystemExit(
-        "PCRE2 10.49 was not found. Set SPENTIT_PCRE2_ROOT to the prefix that contains lib/pkgconfig/libpcre2-8.pc."
+        "PCRE2 10.49 was not found. Set ISPENTIT_PCRE2_ROOT to the prefix that contains lib/pkgconfig/libpcre2-8.pc."
     )
 
 
@@ -1590,34 +1590,34 @@ def configure_and_build_linux(build: Path, qt: Path, pcre2: Path, extra: list[st
         "-DCMAKE_BUILD_TYPE=Release",
         f"-DCMAKE_PREFIX_PATH={qt}",
         "-DCMAKE_SKIP_RPATH=ON",
-        "-DSPENTIT_STORAGE_PROTOTYPE=ON",
-        "-DSPENTIT_IMPORT_WORKFLOW=ON",
-        "-DSPENTIT_IMPORT_UI=ON",
-        "-DSPENTIT_RULES=ON",
-        "-DSPENTIT_UPDATES=ON",
-        "-DSPENTIT_DIAGNOSTICS=OFF",
-        f"-DSPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
-        f"-DSPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
+        "-DISPENTIT_STORAGE_PROTOTYPE=ON",
+        "-DISPENTIT_IMPORT_WORKFLOW=ON",
+        "-DISPENTIT_IMPORT_UI=ON",
+        "-DISPENTIT_RULES=ON",
+        "-DISPENTIT_UPDATES=ON",
+        "-DISPENTIT_DIAGNOSTICS=OFF",
+        f"-DISPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
+        f"-DISPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
         *extra,
     ]
     run(cmake, env=env)
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
-    if "SPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
+    if "ISPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
         raise SystemExit("refusing to package a diagnostics build")
-    if "SPENTIT_RULES:BOOL=ON" not in cache:
+    if "ISPENTIT_RULES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without rules")
-    if "SPENTIT_UPDATES:BOOL=ON" not in cache:
+    if "ISPENTIT_UPDATES:BOOL=ON" not in cache:
         raise SystemExit("refusing to package without update checks")
     jobs = str(max(1, min(os.cpu_count() or 2, 8)))
-    run(["cmake", "--build", str(build), "--target", "spentit_import_experiment", "--target", "spentit_controls_styleplugin", "--parallel", jobs], env=env)
+    run(["cmake", "--build", str(build), "--target", "ispentit_import_experiment", "--target", "ispentit_controls_styleplugin", "--parallel", jobs], env=env)
 
 
 def built_linux_exe(build: Path) -> Path:
     output = build / "app"
-    for candidate in (output / "SpentIt", output / "Release" / "SpentIt"):
+    for candidate in (output / "iSpentIt", output / "Release" / "iSpentIt"):
         if candidate.is_file():
             return candidate
-    raise SystemExit("the package build did not produce app/SpentIt")
+    raise SystemExit("the package build did not produce app/iSpentIt")
 
 
 def is_elf(path: Path) -> bool:
@@ -1708,25 +1708,25 @@ def origin_rpath(path: Path, lib_dir: Path) -> str:
 def patch_linux_rpath(stage: Path) -> None:
     patchelf = find_patchelf()
     lib_dir = stage / "lib"
-    for path in [stage / "SpentIt.bin", *stage.rglob("*")]:
+    for path in [stage / "iSpentIt.bin", *stage.rglob("*")]:
         if not is_elf(path):
             continue
         run([str(patchelf), "--set-rpath", origin_rpath(path, lib_dir), str(path)])
 
 
 def assert_linux_closure(stage: Path) -> None:
-    binary = stage / "SpentIt.bin"
+    binary = stage / "iSpentIt.bin"
     text = subprocess.check_output(["readelf", "-h", str(binary)], text=True, errors="replace")
     machine = platform.machine().lower()
     if machine in {"x86_64", "amd64"} and "X86-64" not in text:
-        raise SystemExit("SpentIt.bin is not an x64 build. This installer matches the build machine.")
+        raise SystemExit("iSpentIt.bin is not an x64 build. This installer matches the build machine.")
     if machine in {"aarch64", "arm64"} and "AArch64" not in text:
-        raise SystemExit("SpentIt.bin is not an arm64 build. This installer matches the build machine.")
+        raise SystemExit("iSpentIt.bin is not an arm64 build. This installer matches the build machine.")
     needed = subprocess.check_output(["readelf", "-d", str(binary)], text=True, errors="replace")
     if "Qt6Cored" in needed or "Qt6Guid" in needed:
         raise SystemExit("refusing to package a debug build")
     if "libQt6Core.so" not in needed:
-        raise SystemExit("SpentIt.bin does not import Qt. Deployment did not see the release program.")
+        raise SystemExit("iSpentIt.bin does not import Qt. Deployment did not see the release program.")
     env = dict(os.environ)
     env["LD_LIBRARY_PATH"] = str(stage / "lib")
     outside: list[str] = []
@@ -1801,12 +1801,12 @@ def deploy_linux_qt(stage: Path, qt: Path, build: Path) -> None:
         except ValueError:
             continue
         copy_qml_tree(source, stage / "qml" / relative)
-    module = build / "src" / "ui" / "controls" / "SpentItControls"
+    module = build / "src" / "ui" / "controls" / "iSpentItControls"
     if not module.is_dir():
-        raise SystemExit("the SpentItControls module was not built")
-    copy_qml_tree(module, stage / "qml" / "SpentItControls")
-    if not (stage / "qml" / "SpentItControls" / "qmldir").is_file():
-        raise SystemExit("SpentItControls qmldir was not staged")
+        raise SystemExit("the iSpentItControls module was not built")
+    copy_qml_tree(module, stage / "qml" / "iSpentItControls")
+    if not (stage / "qml" / "iSpentItControls" / "qmldir").is_file():
+        raise SystemExit("iSpentItControls qmldir was not staged")
     (stage / "qt.conf").write_text(
         "[Paths]\nPrefix=.\nPlugins=plugins\nImports=qml\nQml2Imports=qml\n",
         encoding="utf-8",
@@ -1815,13 +1815,13 @@ def deploy_linux_qt(stage: Path, qt: Path, build: Path) -> None:
 
 def install_linux_launcher(stage: Path) -> None:
     for size in (16, 32, 64, 128, 256, 512, 1024):
-        source = REPO / "assets" / "images" / f"SpentIt_light_{size}.png"
+        source = REPO / "assets" / "images" / f"iSpentIt_light_{size}.png"
         if not source.is_file():
             raise SystemExit(f"missing icon {source.name}")
         dest = stage / "share" / "icons" / "hicolor" / f"{size}x{size}" / "apps"
         dest.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, dest / "SpentIt.png")
-    launcher = stage / "SpentIt"
+        shutil.copy2(source, dest / "iSpentIt.png")
+    launcher = stage / "iSpentIt"
     launcher.write_text(
         "#!/bin/sh\n"
         "set -eu\n"
@@ -1831,7 +1831,7 @@ def install_linux_launcher(stage: Path) -> None:
         "export QT_PLUGIN_PATH=\"$HERE/plugins\"\n"
         "export QML2_IMPORT_PATH=\"$HERE/qml\"\n"
         "export QT_QPA_PLATFORM_PLUGIN_PATH=\"$HERE/plugins/platforms\"\n"
-        "exec \"$HERE/SpentIt.bin\" \"$@\"\n",
+        "exec \"$HERE/iSpentIt.bin\" \"$@\"\n",
         encoding="utf-8",
     )
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -1843,8 +1843,8 @@ def linux_runtime_env(home: Path, display: bool) -> dict[str, str]:
     env = {
         "HOME": str(home),
         "PATH": "/usr/bin:/bin",
-        "USER": os.environ.get("USER", "spentit"),
-        "LOGNAME": os.environ.get("USER", "spentit"),
+        "USER": os.environ.get("USER", "ispentit"),
+        "LOGNAME": os.environ.get("USER", "ispentit"),
         "LANG": os.environ.get("LANG", "C.UTF-8"),
         "TMPDIR": str(home / "tmp"),
         "XDG_RUNTIME_DIR": str(runtime),
@@ -1920,24 +1920,24 @@ def write_linux_installer(stage: Path, dest: Path) -> None:
         raise SystemExit(f"installer header is {len(encoded)} bytes, payload offset is {offset}")
     with tempfile.TemporaryDirectory() as raw:
         payload_dir = Path(raw)
-        archive_root = payload_dir / "SpentIt"
+        archive_root = payload_dir / "iSpentIt"
         shutil.copytree(stage, archive_root, symlinks=False)
         archive = payload_dir / "payload.tar.gz"
-        subprocess.check_call(["tar", "-C", str(payload_dir), "-czf", str(archive), "SpentIt"])
+        subprocess.check_call(["tar", "-C", str(payload_dir), "-czf", str(archive), "iSpentIt"])
         dest.write_bytes(encoded + archive.read_bytes())
     dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
 def verify_linux_installer(installer: Path) -> None:
-    home = Path(tempfile.mkdtemp(prefix="spentit-install-"))
+    home = Path(tempfile.mkdtemp(prefix="ispentit-install-"))
     try:
         (home / "Documents").mkdir(parents=True)
-        kept = home / "Documents" / "Household.spentit"
+        kept = home / "Documents" / "Household.ispentit"
         kept.write_bytes(b"keep")
         env = {
             "HOME": str(home),
             "PATH": "/usr/bin:/bin",
-            "USER": os.environ.get("USER", "spentit"),
+            "USER": os.environ.get("USER", "ispentit"),
             "TMPDIR": str(home),
             "LANG": "C.UTF-8",
         }
@@ -1946,16 +1946,16 @@ def verify_linux_installer(installer: Path) -> None:
             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             check=False, errors="replace",
         )
-        if result.returncode != 0 or "SpentIt is installed." not in (result.stdout or ""):
+        if result.returncode != 0 or "iSpentIt is installed." not in (result.stdout or ""):
             raise SystemExit(f"installer failed ({result.returncode})\n{result.stdout}")
-        prefix = home / ".local" / "opt" / "SpentIt"
-        desktop = (home / ".local" / "share" / "applications" / "SpentIt.desktop").read_text(encoding="utf-8")
-        mime = (home / ".local" / "share" / "mime" / "packages" / "spentit.xml").read_text(encoding="utf-8")
-        if f"Exec={prefix}/SpentIt %f" not in desktop or "*.spentit" not in mime:
-            raise SystemExit("the installer did not register .spentit")
-        if not (prefix / "SpentIt").is_file() or not os.access(prefix / "SpentIt", os.X_OK):
+        prefix = home / ".local" / "opt" / "iSpentIt"
+        desktop = (home / ".local" / "share" / "applications" / "iSpentIt.desktop").read_text(encoding="utf-8")
+        mime = (home / ".local" / "share" / "mime" / "packages" / "ispentit.xml").read_text(encoding="utf-8")
+        if f"Exec={prefix}/iSpentIt %f" not in desktop or "*.ispentit" not in mime:
+            raise SystemExit("the installer did not register .ispentit")
+        if not (prefix / "iSpentIt").is_file() or not os.access(prefix / "iSpentIt", os.X_OK):
             raise SystemExit("the installed launcher is not executable")
-        linux_smoke(prefix / "SpentIt", home / "smoke-home")
+        linux_smoke(prefix / "iSpentIt", home / "smoke-home")
         remove = subprocess.run(
             ["sh", str(prefix / "uninstall")],
             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -1986,7 +1986,7 @@ def package_linux(args: argparse.Namespace) -> None:
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
-    binary = stage / "SpentIt.bin"
+    binary = stage / "iSpentIt.bin"
     shutil.copy2(source, binary)
     binary.chmod(binary.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     search_env = dict(os.environ)
@@ -1997,9 +1997,9 @@ def package_linux(args: argparse.Namespace) -> None:
     ])
     bundle_linux_dependencies(stage, binary, search_env)
     deploy_linux_qt(stage, qt, build)
-    style = build / "src" / "ui" / "controls" / "libspentit_controls_style.so"
+    style = build / "src" / "ui" / "controls" / "libispentit_controls_style.so"
     if not style.is_file():
-        raise SystemExit("libspentit_controls_style.so was not built")
+        raise SystemExit("libispentit_controls_style.so was not built")
     shutil.copy2(style, stage / "lib" / style.name)
     # Plugins and QML modules import more libraries than the program itself.
     extra = [path for path in stage.rglob("*") if is_elf(path)]
@@ -2009,12 +2009,12 @@ def package_linux(args: argparse.Namespace) -> None:
     install_linux_launcher(stage)
     patch_linux_rpath(stage)
     assert_linux_closure(stage)
-    home = Path(tempfile.mkdtemp(prefix="spentit-smoke-"))
+    home = Path(tempfile.mkdtemp(prefix="ispentit-smoke-"))
     try:
-        linux_smoke(stage / "SpentIt", home)
+        linux_smoke(stage / "iSpentIt", home)
     finally:
         shutil.rmtree(home, ignore_errors=True)
-    installer = dist / f"SpentIt-{version}-{os_tag()}-setup.run"
+    installer = dist / f"iSpentIt-{version}-{os_tag()}-setup.run"
     write_linux_installer(stage, installer)
     verify_linux_installer(installer)
     record_sha256(dist, installer)
@@ -2024,7 +2024,7 @@ def package_linux(args: argparse.Namespace) -> None:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Package SpentIt for distribution.")
+    parser = argparse.ArgumentParser(description="Package iSpentIt for distribution.")
     parser.add_argument("--build-dir", type=Path, default=REPO / "build-package")
     parser.add_argument("--dist", type=Path, default=REPO / "dist")
     parser.add_argument("--skip-build", action="store_true")

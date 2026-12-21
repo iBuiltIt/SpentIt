@@ -1,8 +1,8 @@
-#include <spentit/amount_format.hpp>
+#include <ispentit/amount_format.hpp>
 #include <iostream>
 #include <limits>
 #include <source_location>
-using namespace spentit;
+using namespace ispentit;
 void check(bool ok,const std::source_location at=std::source_location::current()){if(!ok)throw std::runtime_error("Amount format failure at "+std::to_string(at.line()));}
 int main(){try {
     const Currency cad("CAD");

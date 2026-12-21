@@ -1,7 +1,7 @@
 #include "session_test_helpers.hpp"
-#include <spentit/import_view.hpp>
-#include <spentit/import_store.hpp>
-#include <spentit/statements.hpp>
+#include <ispentit/import_view.hpp>
+#include <ispentit/import_store.hpp>
+#include <ispentit/statements.hpp>
 #include "fault_vfs.hpp"
 #include <algorithm>
 #include <fstream>
@@ -10,8 +10,8 @@
 #include <sqlite3.h>
 #include <sys/wait.h>
 #include <unistd.h>
-using namespace spentit;
-using namespace spentit::storage;
+using namespace ispentit;
+using namespace ispentit::storage;
 namespace fs = std::filesystem;
 namespace {
 constexpr auto password = "synthetic-statement-password";
@@ -19,7 +19,7 @@ const Currency cad("CAD");
 struct Directory {
     fs::path path;
     Directory() {
-        auto s = (fs::temp_directory_path() / "spentit-statements-XXXXXX").string();
+        auto s = (fs::temp_directory_path() / "ispentit-statements-XXXXXX").string();
         auto* p = mkdtemp(s.data());
         if(!p) throw std::runtime_error("Temporary directory failed");
         path = fs::canonical(p);

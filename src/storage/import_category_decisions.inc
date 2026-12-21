@@ -105,7 +105,7 @@ void ImportStore::finish_import_categories(std::string_view source,const app::Op
             }
             if(changed)advance(impl_->db,batch_id,before.revision,"save");
         }
-#ifdef SPENTIT_RULES_STORAGE
+#ifdef ISPENTIT_RULES_STORAGE
         if(rules_supported()) {
             diag::Span evaluation(diag::Code::import_category_rules);
             const auto revision=ruleset_revision(impl_->db);rules::RuleSet ruleset(rules_at(impl_->db,revision));

@@ -67,9 +67,9 @@ Choosing **Accept transactions** while questions or warnings remain opens
   those records.
 
 For accounts listed in **Settings → Accounts that don’t need bank
-matches**, **Accept transactions** accepts the waiting entries SpentIt
+matches**, **Accept transactions** accepts the waiting entries iSpentIt
 created and records that they have no bank match. Possible matches still
-appear in Review. See [how to add or remove an account](review-duplicates-transfers.md#if-spentit-created-the-other-side).
+appear in Review. See [how to add or remove an account](review-duplicates-transfers.md#if-ispentit-created-the-other-side).
 
 **Return to review** closes the question without accepting.
 
@@ -84,7 +84,7 @@ value from your statement. If the import itself was a mistake, check whether
 [Undo import…](import-transactions.md#undo-a-mistaken-import) is still available
 before accepting any of it.
 
-If SpentIt reports a save or display problem, [check the result before
+If iSpentIt reports a save or display problem, [check the result before
 trying again](backup-recovery.md#a-change-failed-or-its-result-is-unclear).
 
 ## Leave them new and return later {#leave-them-new-and-return-later}
@@ -93,18 +93,18 @@ You can keep working, close the file or quit without accepting. Saved new
 transactions remain available next time. An unfinished edit still needs its
 own **Save**, **Discard** or **Stay** decision.
 
-When you quit with new transactions, SpentIt asks **Accept transactions before
+When you quit with new transactions, iSpentIt asks **Accept transactions before
 quitting?**
 
 ![Quit prompt offering Accept and quit, Quit without accepting, and Cancel.](images/accept-quit.png)
 *Leaving transactions new does not remove them.*
 
 - **Accept and quit** starts acceptance across all accounts. If Review needs
-  a decision or acceptance fails, SpentIt stays open so you can deal with it.
+  a decision or acceptance fails, iSpentIt stays open so you can deal with it.
 - **Quit without accepting** leaves the saved transactions new for next time.
-- **Cancel** returns to SpentIt without quitting.
+- **Cancel** returns to iSpentIt without quitting.
 
-After you choose to quit, wait for **Closing SpentIt…** to finish. If it
+After you choose to quit, wait for **Closing iSpentIt…** to finish. If it
 cannot, the window stays open. See
 [Checking could not finish on quit](backup-recovery.md#checking-could-not-finish-on-quit).
 
