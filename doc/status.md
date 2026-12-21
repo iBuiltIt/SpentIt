@@ -6,11 +6,32 @@ JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
 [contract index](README.md) and [build and test guide](building.md).
 
-## iSpentIt 1.0.7 — in preparation
+## GitHub release 1.0.7 — 2026-12-21 UTC
+
+[iSpentIt 1.0.7](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.7)
+was published as the latest stable release from tag `v1.0.7` at
+commit [`c7e695a`](https://github.com/iBuiltIt/iSpentIt/commit/c7e695a4d49deef1898c4cf155ff0d26692183b7).
 
 **A [manual installation](updates.md#installing-107) is required on all three platforms.**
 The renamed app opens existing `.spentit` files. New files use `.ispentit`.
 Settings and saved credentials do not carry over.
+
+- [Mac Apple Silicon DMG](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.7/iSpentIt-1.0.7-macos-arm64.dmg)
+- [Windows x64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.7/iSpentIt-1.0.7-windows-x64-setup.exe)
+- [Linux x86-64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.7/iSpentIt-1.0.7-linux-x64-setup.run)
+- [SHA256SUMS](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.7/SHA256SUMS)
+
+All three installers matched the original build sizes and SHA-256 hashes.
+All four public downloads matched the staged files byte for byte. Apple
+notarized the signed Mac app and DMG. Both passed ticket and Gatekeeper
+checks. The packaged app created a synthetic file on macOS 27.2.1.
+
+All 300 Mac Release tests passed, including three UI tests that passed on
+serial rerun after two failures and a timeout under concurrent load.
+The new build opened and verified synthetic 1.0.6 files with and without
+passwords. A simulated 1.0.8 release selected the expected installers on
+all three platforms. Native Windows and Linux workflows, launch on macOS
+14.4 and a live update from 1.0.7 remain unverified.
 
 ## GitHub release 1.0.6 — 2026-12-20 UTC
 
