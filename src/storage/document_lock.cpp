@@ -150,6 +150,7 @@ struct DocumentLock::Impl {
     void take_adjacent(){if(!adjacent){take(legacy,false);adjacent=true;}}
 };
 
+#ifndef ISPENTIT_TEST_LOCKS
 fs::path DocumentLock::default_directory() {
 #ifdef _WIN32
     PWSTR location=nullptr;
@@ -174,6 +175,7 @@ fs::path DocumentLock::default_directory() {
 #endif
 #endif
 }
+#endif
 
 DocumentLock::DocumentLock(const fs::path& document,const fs::path& directory):impl_(std::make_unique<Impl>()) {
     std::error_code error;

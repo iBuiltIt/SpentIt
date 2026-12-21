@@ -35,6 +35,22 @@ void concurrent(const fs::path& path,const fs::path& root) {
     if(child==0){try{DocumentLock lock(path,root);_exit(1);}catch(const ImportError& e){_exit(e.code()==SQLITE_BUSY?0:2);}catch(...){_exit(3);}}
     int status=0;check(::waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==0);
 }
+void test_directory() {
+    Directory d;
+    const auto path=d.path/"synthetic.ispentit";
+    const auto root=DocumentLock::default_directory();
+    check(root.parent_path().parent_path()==fs::canonical(fs::temp_directory_path()));
+    check(root.parent_path().filename().string().starts_with("ispentit-test-locks-"));
+    {
+        auto store=ispentit::storage::ImportStore::create(path,"synthetic","Synthetic",
+                                                        ispentit::Currency("CAD"),"2026-01-01");
+        check(fs::is_directory(root) && !fs::is_empty(root));
+        concurrent(path,{}); // The child uses the same default as the store.
+    }
+    check(!fs::is_empty(root));
+    DocumentLock reopened(path);
+    reopened.validate();
+}
 void behavior() {
     Directory d;const auto root=d.path/"locks",path=d.path/"document";
     {
@@ -96,4 +112,4 @@ void crash() {
     check(!fs::exists(path.string()+".lock"));
 }
 }
-int main(){try{behavior();crash();std::cout<<"Document locks passed\n";}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(){try{test_directory();behavior();crash();std::cout<<"Document locks passed\n";}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

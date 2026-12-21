@@ -32,23 +32,28 @@ set_target_properties(ispentit_storage_prototype PROPERTIES CXX_EXTENSIONS OFF)
 ispentit_compiler_options(ispentit_storage_prototype)
 
 if(ISPENTIT_IMPORT_WORKFLOW)
-add_library(ispentit_import_store STATIC import_store.cpp action_chain.cpp document_gateway.cpp verification_cache.cpp document_lock.cpp)
-target_link_libraries(ispentit_import_store PRIVATE OpenSSL::Crypto)
-if(WIN32)
-  target_link_libraries(ispentit_import_store PRIVATE shell32 ole32 uuid)
-endif()
-target_include_directories(ispentit_import_store PUBLIC include "${PROJECT_SOURCE_DIR}/src/app/include")
-target_link_libraries(ispentit_import_store PUBLIC iSpentIt::engine PRIVATE ispentit_sqlcipher ispentit_import_view)
-if(ISPENTIT_RULES)
-  # New layout exception: the repository re-runs the one application matcher.
-  # PCRE2 stays on iSpentIt::rules, not on iSpentIt::engine.
-  target_compile_definitions(ispentit_import_store PRIVATE ISPENTIT_RULES_STORAGE)
-  target_link_libraries(ispentit_import_store PRIVATE iSpentIt::rules ispentit_rule_preview)
-endif()
-set_target_properties(ispentit_import_store PROPERTIES CXX_EXTENSIONS OFF)
-ispentit_compiler_options(ispentit_import_store)
-endif()
+  # Share the store implementation. Only the application resolves the user's
+  # lock directory, even in builds that also produce the test executables.
+  add_library(ispentit_store_objects OBJECT import_store.cpp action_chain.cpp document_gateway.cpp verification_cache.cpp)
+  add_library(ispentit_import_store STATIC document_lock.cpp $<TARGET_OBJECTS:ispentit_store_objects>)
+  # The synthetic UI benchmark also uses this library with BUILD_TESTING off.
+  add_library(ispentit_test_import_store STATIC EXCLUDE_FROM_ALL document_lock.cpp
+    ../../tests/storage/test_lock_directory.cpp $<TARGET_OBJECTS:ispentit_store_objects>)
+  target_compile_definitions(ispentit_test_import_store PRIVATE ISPENTIT_TEST_LOCKS)
 
-if(TARGET ispentit_import_store)
- target_link_libraries(ispentit_import_store PUBLIC ispentit_diagnostics)
+  foreach(store IN ITEMS ispentit_store_objects ispentit_import_store ispentit_test_import_store)
+    target_include_directories(${store} PUBLIC include "${PROJECT_SOURCE_DIR}/src/app/include")
+    target_link_libraries(${store} PUBLIC iSpentIt::engine ispentit_diagnostics
+      PRIVATE OpenSSL::Crypto ispentit_sqlcipher ispentit_import_view)
+    if(WIN32)
+      target_link_libraries(${store} PRIVATE shell32 ole32 uuid)
+    endif()
+    if(ISPENTIT_RULES)
+      # The repository re-runs the one application matcher. PCRE2 stays on iSpentIt::rules.
+      target_compile_definitions(${store} PRIVATE ISPENTIT_RULES_STORAGE)
+      target_link_libraries(${store} PRIVATE iSpentIt::rules ispentit_rule_preview)
+    endif()
+    set_target_properties(${store} PROPERTIES CXX_EXTENSIONS OFF)
+    ispentit_compiler_options(${store})
+  endforeach()
 endif()

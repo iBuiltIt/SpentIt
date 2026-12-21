@@ -48,9 +48,22 @@ symlinks and multiply linked files remain rejected.
 Lock files are opened without following symlinks, checked for ownership and
 regular-file identity, and held until after the database closes. POSIX lock
 descriptors are close-on-exec. Acquisition is nonblocking. A failed acquisition
-releases all locks already taken by that attempt. The test-only constructor
-directory argument allows isolated lock-mechanism tests; ImportStore always
-uses the platform default.
+releases all locks already taken by that attempt.
+
+## Automated tests
+
+Storage tests, UI tests and synthetic benchmarks link a separate default
+directory implementation. Each executable invocation owns a fresh temporary
+directory, including when run directly outside CTest. Forked workers inherit
+the same directory so competing opens still contend. Only the original
+process cleans it up on normal exit. Killing that process can leave a
+temporary directory behind. Failure to create the temporary directory stops
+the test without falling back to application data.
+
+The lock implementation and validation are shared. Individual mechanism tests
+can also supply an explicit directory. Use synthetic documents only with test
+executables. The application and packaged application checks always use the
+platform location above, even in a build with tests enabled.
 
 ## Shared and unsupported locations
 
