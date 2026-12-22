@@ -1,6 +1,7 @@
 """Check Windows packaging decisions without an SDK or a signing identity."""
 from contextlib import redirect_stderr
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -19,6 +20,22 @@ class WindowsPackagingTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="iSpentIt packaging ")
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+
+    def test_about_notices_use_explicit_utf8(self):
+        notices = package.REPO / "third_party" / "notices"
+        output = self.root / "about" / "components.json"
+        # Reject implicit locale encoding even on machines whose default is UTF-8.
+        command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
+                   str(package.REPO / "tools" / "prepare_about.py"), "--notices", str(notices),
+                   "--output", str(output), "--platform", "Windows", "--qt-version", "6.8.3",
+                   "--qt-cmake-dir", str(self.root)]
+        subprocess.run(command, check=True)
+        rows = json.loads(output.read_text(encoding="utf-8"))
+        catalog = (notices / "qtbase-notices.txt").read_text(encoding="utf-8")
+        self.assertTrue(any(catalog in row["text"] for row in rows))
+        # A second CMake configure also has to read the existing JSON.
+        subprocess.run(command, check=True)
+        self.assertEqual(json.loads(output.read_text(encoding="utf-8")), rows)
 
     def test_manifest(self):
         root = ET.fromstring(package.msix_manifest("1.23.456"))

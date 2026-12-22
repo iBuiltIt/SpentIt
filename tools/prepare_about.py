@@ -16,7 +16,7 @@ coverage = []
 # This reviewed macOS profile is tied to the installed Homebrew dependency set.
 # Never label a different installation with those versions merely because it is macOS.
 brew_prefix = next((p.parent for p in args.qt_cmake_dir.resolve().parents if p.name == 'Cellar'), None)
-for entry in json.loads((args.notices / 'manifest.json').read_text()):
+for entry in json.loads((args.notices / 'manifest.json').read_text(encoding='utf-8')):
     if entry['platform'] not in ('all', args.platform):
         continue
     if 'package' in entry:
@@ -27,7 +27,7 @@ for entry in json.loads((args.notices / 'manifest.json').read_text()):
     version = entry['version'].replace('@QT_VERSION@', args.qt_version)
     label = entry['name'] + ' — ' + version
     text = label + '\n\n' + entry.get('note', '') + '\n\n'
-    text += '\n\n'.join((args.notices / name).read_text() for name in entry['files'])
+    text += '\n\n'.join((args.notices / name).read_text(encoding='utf-8') for name in entry['files'])
     rows.append({'label': label, 'text': text})
 # Do not pass off a pinned attribution catalog as an audited distribution closure.
 if args.platform != 'Darwin' or args.qt_version != '6.12.0':
@@ -36,5 +36,5 @@ if coverage:
     rows.insert(0, {'label': 'Notice coverage', 'text': '\n\n'.join(coverage)})
 args.output.parent.mkdir(parents=True, exist_ok=True)
 content = json.dumps(rows, ensure_ascii=False, indent=2) + '\n'
-if not args.output.exists() or args.output.read_text() != content:
-    args.output.write_text(content)
+if not args.output.exists() or args.output.read_text(encoding='utf-8') != content:
+    args.output.write_text(content, encoding='utf-8')
