@@ -15,10 +15,42 @@ Keep credentials, private keys, tokens and verification documents out of Git.
 The Store ID identifies the listing. Keep the same package identity across
 updates. The reservation does not establish certification or publication.
 
-**Verification as of 2026-12-22.** Both updater configurations built and
-passed startup, synthetic creation and updater checks on macOS. The packaging
-tests simulate Windows tools. Native MakeAppx validation, installation,
-cross-installation locking and Store certification remain unverified.
+## Development MSIX verification
+
+On 2026-12-22 UTC, MakeAppx built and validated the unsigned x64 package on
+Windows. The manifest matched the reserved identity above. The build string
+in the packaged `iSpentIt.exe` matched the Windows checkout.
+
+| Unsigned package | Verified value |
+| --- | --- |
+| Filename | `iSpentIt-1.0.7-windows-x64.msix` |
+| Manifest version | `1.0.7.0` |
+| Build | `05c5979 (Release)` |
+| Size | 68,297,813 bytes |
+| SHA-256 | `19eb945bf088d0fba34407ddf1db207e01a295bb28479987e5e55217d02397c7` |
+
+This build includes numbered rule positions and **Move…**, added after the
+[GitHub 1.0.7 release](status.md#github-release-107--2026-12-21-utc).
+Keep it for upgrade testing. Build a fresh 1.0.8 package for publication.
+
+The Windows checks used a separate copy signed with a temporary certificate.
+
+- Installation and Start menu registration succeeded. The app created a
+  synthetic file and opened Rules. Settings showed no GitHub update controls.
+- With the MSIX and direct-download versions installed, each refused to open
+  the same synthetic document while the other held it open.
+- Uninstall preserved the document. The temporary key and certificate were
+  removed. The original unsigned package still matched its exact filename
+  and SHA-256 entry in `dist/ms-store/SHA256SUMS`.
+
+Before submission, run the Windows App Certification Kit and test an
+in-place MSIX upgrade, password handling, recovery and the full Rules
+workflow. Check that Explorer opens both `.ispentit` and `.spentit` files
+with spaces in their paths. Store certification and publication are pending.
+
+Both updater configurations also passed startup, synthetic file creation
+and updater checks on macOS. The automated packaging tests simulate Windows
+tools.
 
 ## Build on Windows x64
 

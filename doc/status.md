@@ -6,6 +6,18 @@ JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
 [contract index](README.md) and [build and test guide](building.md).
 
+## Microsoft Store preparation — 2026-12-22 UTC
+
+The [Windows x64 development MSIX](microsoft-store.md#development-msix-verification)
+uses version `1.0.7.0` at commit `05c5979`. It includes numbered rule
+positions and **Move…**, added after `v1.0.7`. A separately signed test copy
+passed installation, synthetic file creation, cross-installation locking
+in both directions and document preservation on uninstall. The unsigned
+original matched its recorded SHA-256.
+
+Use 1.0.8 for the next public release. The Windows App Certification Kit,
+remaining native workflow checks and Store submission are pending.
+
 ## GitHub release 1.0.7 — 2026-12-21 UTC
 
 [iSpentIt 1.0.7](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.7)
