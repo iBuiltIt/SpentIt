@@ -43,7 +43,25 @@ The Windows checks used a separate copy signed with a temporary certificate.
   removed. The original unsigned package still matched its exact filename
   and SHA-256 entry in `dist/ms-store/SHA256SUMS`.
 
-Before submission, run the Windows App Certification Kit and test an
+### PerMonitorV2 verification
+
+The Windows App Certification Kit (WACK) reported a DPI awareness warning
+on a signed copy of the original package. On 2026-12-22 UTC both Windows
+channels were rebuilt with [PerMonitorV2](../packaging/windows/iSpentIt.manifest)
+in the executable manifest. Both retained `asInvoker` and `uiAccess="false"`,
+passed synthetic file creation and reported the expected GitHub update
+settings. Both staged processes and main windows reported PerMonitorV2
+at 96 DPI over RDP. Mixed-DPI monitor transitions remain unverified.
+
+The separate unsigned development rebuild was still version `1.0.7.0`
+(`05c5979-dirty (Release)`, 68,297,988 bytes, SHA-256
+`9c1eaea5635fecd2515bb77de6432779e275a88f8b489bcdd2c1617c98e20296`).
+WACK 10.0.26100.9457 reported **PASS** on a separately signed copy without
+deployment. All 13 required tests passed, including DPI awareness. Ten of
+11 optional tests passed. **Blocked executables** still failed with the
+same 24 messages. Both unsigned packages retained their original checksums.
+
+Before submission, rerun WACK on the release candidate and test an
 in-place MSIX upgrade, password handling, recovery and the full Rules
 workflow. Check that Explorer opens both `.ispentit` and `.spentit` files
 with spaces in their paths. Store certification and publication are pending.
@@ -57,7 +75,7 @@ tools.
 1. Follow [release preparation](releasing.md#1-prepare-the-version) and
    [Windows setup](windows-development-setup.md), including SQLCipher.
    Use the approved clean commit and record its hash for release builds.
-   Install the Windows SDK with MakeAppx. Use an x64 Visual Studio Developer
+   Install the Windows SDK with MakeAppx and mt.exe. Use an x64 Visual Studio Developer
    PowerShell from the repository root.
 2. Use a new three-part project version for each Store update. The packager
    appends `.0` for the [Store-reserved fourth component](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements).

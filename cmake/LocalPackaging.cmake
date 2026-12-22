@@ -26,7 +26,10 @@ if(APPLE)
 elseif(WIN32)
   enable_language(RC)
   configure_file("${PROJECT_SOURCE_DIR}/packaging/iSpentIt.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/iSpentIt.rc" @ONLY)
-  target_sources(ispentit_import_experiment PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/iSpentIt.rc")
+  # Merge DPI awareness with the linker's execution-level manifest for both Windows channels.
+  target_sources(ispentit_import_experiment PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/iSpentIt.rc"
+    "${PROJECT_SOURCE_DIR}/packaging/windows/iSpentIt.manifest")
   set_target_properties(ispentit_import_experiment PROPERTIES WIN32_EXECUTABLE TRUE)
 else()
   include(GNUInstallDirs)

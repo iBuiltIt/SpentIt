@@ -38,6 +38,12 @@ Choose **Browse…** in iSpentIt if the OS still selects the old application.
 
 ## Windows installer
 
+Both Windows channels embed [PerMonitorV2](windows/iSpentIt.manifest) in
+`iSpentIt.exe`. The packager uses the Windows SDK's `mt.exe` to check the
+linked executable for that declaration and the existing `asInvoker` and
+`uiAccess="false"` settings before signing or packaging. The separate
+[MSIX manifest](windows/AppxManifest.xml.in) supplies the Store identity.
+
 On Windows the same command writes `dist/iSpentIt-<version>-windows-x64-setup.exe`. Run it from the Visual Studio developer environment in [Windows development setup](../doc/windows-development-setup.md), or from any prompt: the script loads the x64 MSVC environment itself and prefers toolset 14.44 when that toolset is installed. It configures `build-package/` and leaves `./build/iSpentIt` alone. The download is the setup program. `dist/iSpentIt/` is the staged app the installer packs.
 
 The setup program installs for the current user, under `%LOCALAPPDATA%\Programs\iSpentIt`, without an administrator password. A silent update opens iSpentIt when the setup finishes. The wizard still asks before opening it. It adds a Start menu entry and a desktop icon, both named iSpentIt. It registers `.ispentit` so opening a file from File Explorer starts iSpentIt and opens that file. A password-protected file still asks for the password. Install, upgrade, and uninstall do not change files in Documents or the remembered-file setting. The installer refuses Windows older than Windows 10 version 1809, which is Qt 6.8's published floor. That is not a promise that 1809 has been tested.

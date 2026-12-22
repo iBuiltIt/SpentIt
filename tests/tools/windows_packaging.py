@@ -37,6 +37,33 @@ class WindowsPackagingTests(unittest.TestCase):
         subprocess.run(command, check=True)
         self.assertEqual(json.loads(output.read_text(encoding="utf-8")), rows)
 
+    def test_embedded_windows_manifest(self):
+        exe = self.root / "iSpentIt.exe"
+        source = package.REPO / "packaging" / "windows" / "iSpentIt.manifest"
+        assembly = ET.parse(source).getroot()
+        self.assertEqual(assembly.tag, "{urn:schemas-microsoft-com:asm.v1}assembly")
+        # Simulate the linker's merge with the default execution-level manifest.
+        trust = ET.fromstring(
+            '<trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>'
+            '<requestedExecutionLevel level="asInvoker" uiAccess="false"/>'
+            '</requestedPrivileges></security></trustInfo>')
+        assembly.append(trust)
+        merged = ET.tostring(assembly, encoding="unicode")
+
+        def extract(cmd, env):
+            self.assertEqual(cmd[:3], ["mt.exe", "-nologo", f"-inputresource:{exe};#1"])
+            Path(cmd[3].removeprefix("-out:")).write_text(xml, encoding="utf-8")
+
+        with patch.object(package, "run", extract):
+            xml = merged
+            package.check_windows_manifest(exe, {})
+            for old, new in (("PerMonitorV2", "PerMonitor"), ("dpiAwareness", "unknown"),
+                             ("asInvoker", "requireAdministrator"), ("false", "true"),
+                             ("requestedExecutionLevel", "unknown")):
+                with self.subTest(change=old), self.assertRaises(SystemExit):
+                    xml = merged.replace(old, new)
+                    package.check_windows_manifest(exe, {})
+
     def test_manifest(self):
         root = ET.fromstring(package.msix_manifest("1.23.456"))
         self.assertEqual(root.find("{*}Identity").attrib, {

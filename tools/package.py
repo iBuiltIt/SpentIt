@@ -41,6 +41,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
@@ -1245,6 +1246,21 @@ def bundle_windows_dependencies(stage: Path, search: list[Path], env: dict[str, 
         log("bundled " + ", ".join(sorted(set(copied))))
 
 
+def check_windows_manifest(exe: Path, env: dict[str, str]) -> None:
+    # Inspect the linked EXE, including the linker's UAC settings, before signing.
+    with tempfile.TemporaryDirectory() as work:
+        manifest = Path(work) / "embedded.manifest"
+        run(["mt.exe", "-nologo", f"-inputresource:{exe};#1", f"-out:{manifest}"], env=env)
+        root = ET.parse(manifest).getroot()
+    ns = {"v3": "urn:schemas-microsoft-com:asm.v3", "ws": "http://schemas.microsoft.com/SMI/2016/WindowsSettings"}
+    dpi = root.findall("v3:application/v3:windowsSettings/ws:dpiAwareness", ns)
+    if len(dpi) != 1 or dpi[0].text != "PerMonitorV2":
+        raise SystemExit("iSpentIt.exe must declare PerMonitorV2 DPI awareness")
+    levels = root.findall("v3:trustInfo/v3:security/v3:requestedPrivileges/v3:requestedExecutionLevel", ns)
+    if len(levels) != 1 or levels[0].attrib != {"level": "asInvoker", "uiAccess": "false"}:
+        raise SystemExit("iSpentIt.exe must run asInvoker with uiAccess=false")
+
+
 def assert_release_x64(stage: Path, env: dict[str, str]) -> None:
     exe = stage / "iSpentIt.exe"
     headers = subprocess.check_output(["dumpbin", "/headers", "/nologo", str(exe)], text=True, errors="replace", env=env)
@@ -1255,6 +1271,7 @@ def assert_release_x64(stage: Path, env: dict[str, str]) -> None:
         raise SystemExit("refusing to package a debug build")
     if not any(name.lower().startswith("qt6") for name in imports):
         raise SystemExit("iSpentIt.exe does not import Qt. Deployment did not see the release program.")
+    check_windows_manifest(exe, env)
 
 
 def sign_arguments(env: dict[str, str]) -> list[str]:

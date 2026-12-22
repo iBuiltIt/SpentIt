@@ -15,8 +15,11 @@ passed installation, synthetic file creation, cross-installation locking
 in both directions and document preservation on uninstall. The unsigned
 original matched its recorded SHA-256.
 
-Use 1.0.8 for the next public release. The Windows App Certification Kit,
-remaining native workflow checks and Store submission are pending.
+The [PerMonitorV2 rebuild](microsoft-store.md#permonitorv2-verification)
+passed all 13 required Windows App Certification Kit tests. The optional
+Blocked executables test still failed. Use 1.0.8 for the next public
+release and repeat the kit checks on that build. The remaining native
+workflows and Store submission are pending.
 
 ## GitHub release 1.0.7 — 2026-12-21 UTC
 
