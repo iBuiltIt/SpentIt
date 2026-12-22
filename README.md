@@ -10,7 +10,7 @@ iSpentIt is a single-user desktop program. It brings your transactions together,
 
 There is no budget to keep, no tax preparation, and no investment tracking. iSpentIt does not connect to your bank. When you want to add transactions, you save a statement from your bank or card and bring that file in, or you simply type the transaction yourself.
 
-Your data stays on your own computer. If you would like the file to stay private, give it a password and iSpentIt encrypts it for you. 
+Your data stays on your own computer. If you would like the file to stay private, give it a password and iSpentIt encrypts it for you. Read the [privacy policy](PRIVACY.md).
 
 iSpentIt was developed with the aid of AI.  It has been tested on macOS, Windows and Linux.  
 [Download iSpentIt now](https://github.com/iBuiltIt/iSpentIt/releases)

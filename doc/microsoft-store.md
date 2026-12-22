@@ -161,9 +161,9 @@ $hash
 4. Review [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies),
    account eligibility, privacy, consent, encryption declarations and the
    [source and relinking requirements](licensing.md#microsoft-store-and-mac-app-store-decision).
-   Supply listing assets, age ratings, support and privacy links. Explain
-   `runFullTrust` for the existing Win32 Qt desktop executable and provide
-   synthetic test instructions. Record unverified checks explicitly.
+   Supply listing assets, age ratings and the [privacy policy](../PRIVACY.md).
+   Explain `runFullTrust` for the existing Win32 Qt desktop executable and
+   provide synthetic test instructions. Record unverified checks explicitly.
 5. With owner approval, upload the verified unsigned MSIX to the reserved
    product in Partner Center. Select the [manual publishing hold](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options)
    before submitting for certification. Review the result with the owner.
