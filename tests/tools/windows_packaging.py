@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -28,10 +29,10 @@ class WindowsPackagingTests(unittest.TestCase):
         command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
                    str(package.REPO / "tools" / "prepare_about.py"), "--notices", str(notices),
                    "--output", str(output), "--platform", "Windows", "--qt-version", "6.8.3",
-                   "--qt-cmake-dir", str(self.root)]
+                   "--qt-cmake-dir", str(self.root), "--app-version", "1.2.3", "--package"]
         subprocess.run(command, check=True)
         rows = json.loads(output.read_text(encoding="utf-8"))
-        catalog = (notices / "qtbase-notices.txt").read_text(encoding="utf-8")
+        catalog = (notices / "qtbase-6.8.3.txt").read_text(encoding="utf-8")
         self.assertTrue(any(catalog in row["text"] for row in rows))
         # A second CMake configure also has to read the existing JSON.
         subprocess.run(command, check=True)
@@ -112,6 +113,7 @@ class WindowsPackagingTests(unittest.TestCase):
                 consent = "ON" if store else "OFF"
                 cache.write_text(base + f"ISPENTIT_UPDATES:BOOL={updates}\nISPENTIT_MS_STORE:BOOL={consent}\n")
                 build()
+                self.assertIn("-DISPENTIT_PACKAGE_NOTICES=ON", run.call_args_list[-2].args[0])
                 self.assertIn(f"-DISPENTIT_UPDATES={updates}", run.call_args_list[-2].args[0])
                 self.assertIn(f"-DISPENTIT_MS_STORE={consent}", run.call_args_list[-2].args[0])
                 self.assertEqual("ispentit_msix_icons" in run.call_args.args[0], store)
@@ -143,13 +145,19 @@ class WindowsPackagingTests(unittest.TestCase):
     def test_successful_pack(self):
         stage = self.root / "stage"
         stage.mkdir()
+        (stage / "Licenses").mkdir()
+        (stage / "item+@2x.png").write_bytes(b"asset")
+        payload = b"verified"
+        (stage / "Licenses/manifest.json").write_bytes(payload)
 
         def run_tool(cmd, env):
             if cmd[0] == "makeappx.exe":
                 self.assertEqual(cmd[1], "pack")
                 self.assertEqual(Path(cmd[cmd.index("/d") + 1]), stage)
                 self.assertEqual((stage / "AppxManifest.xml").read_text(), package.msix_manifest("1.2.3"))
-                Path(cmd[cmd.index("/p") + 1]).write_bytes(b"synthetic MSIX")
+                with zipfile.ZipFile(cmd[cmd.index("/p") + 1], "w") as archive:
+                    archive.writestr("Licenses/manifest.json", payload)
+                    archive.writestr("item+%402x.png", b"asset")
             else:
                 self.assertEqual(Path(cmd[0]).name, "ispentit_msix_icons.exe")
                 self.assertTrue(Path(cmd[1]).is_file())
@@ -157,8 +165,13 @@ class WindowsPackagingTests(unittest.TestCase):
 
         with patch.object(package, "which_in", return_value="makeappx.exe"), patch.object(package, "run", run_tool):
             artifact = package.pack_msix(stage, self.root, self.root, "1.2.3", {})
+            previous = artifact.read_bytes()
+            (stage / "Assets").rmdir()
+            payload = b"stale"
+            with self.assertRaisesRegex(SystemExit, "differs"):
+                package.pack_msix(stage, self.root, self.root, "1.2.3", {})
+            self.assertEqual(previous, artifact.read_bytes())
         self.assertEqual(artifact, self.root / "iSpentIt-1.2.3-windows-x64.msix")
-        self.assertEqual(artifact.read_bytes(), b"synthetic MSIX")
 
     def test_failed_pack_preserves_previous_msix(self):
         stage = self.root / "stage"

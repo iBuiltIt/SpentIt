@@ -53,6 +53,11 @@ tag. Resume an interrupted release from the same commit or use a new version.
   own helper. If it cannot install the fix, lead the notes with manual steps
   as in [1.0.6](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.6).
 
+Before tagging, review the [platform notice inventories](../third_party/notices/README.md)
+and resolve any changed dependencies. Run the two offline notice and packaging
+test commands in that guide. Check the source and rebuilding instructions
+against the proposed release.
+
 ## 2. Commit, tag and notify the owner
 
 Commit any approved code and tests too. Review the staged diff before committing.
@@ -165,6 +170,10 @@ sha256sum dist/iSpentIt-X.Y.Z-linux-x64-setup.run
 After each native package succeeds, send its filename, byte count and
 SHA-256 from that build host. Copy the EXE and RUN into the Mac's `dist/`
 without overwriting the Mac's checksum files.
+
+For each installed candidate, complete the [notice and rebuild checks](licensing.md#packaging)
+and record the inventory with the verification evidence. Keep this evidence
+outside the public installer assets.
 
 ## 4. Assemble four assets and review the notes
 

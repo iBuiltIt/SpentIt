@@ -42,7 +42,11 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
+from urllib.parse import unquote
+
+import notice_inventory
 
 
 REPO = Path(__file__).resolve().parent.parent
@@ -537,26 +541,6 @@ def patch_info_plist(app: Path, version: str, minimum: tuple[int, ...]) -> None:
         )
 
 
-def copy_license_files(dest: Path) -> None:
-    dest.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(REPO / "LICENSE", dest / "LICENSE.txt")
-    shutil.copytree(REPO / "third_party" / "notices", dest / "notices", dirs_exist_ok=True)
-    for relative in (
-        "third_party/qt/README.md",
-        "third_party/sqlcipher/LICENSE.md",
-        "third_party/sqlcipher/README.md",
-        "third_party/pcre2/LICENSE.md",
-        "third_party/pcre2/README.md",
-    ):
-        target = dest / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO / relative, target)
-
-
-def install_notices(app: Path) -> None:
-    copy_license_files(app / "Contents" / "Resources" / "Licenses")
-
-
 def developer_id(explicit: str | None) -> str:
     if explicit:
         return explicit
@@ -657,6 +641,7 @@ def configure_and_build(build: Path, extra: list[str]) -> None:
     cmake = [
         "cmake", "-S", str(REPO), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
+        "-DISPENTIT_PACKAGE_NOTICES=ON",
         "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.4",
         f"-DCMAKE_PREFIX_PATH={qt_prefix};{DEPS_14_4};{openssl_root}",
         "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew",
@@ -902,11 +887,12 @@ def package_macos(args: argparse.Namespace) -> None:
     make_tree_writable(app)
     minimum = highest_minos(app)
     patch_info_plist(app, version, minimum)
-    install_notices(app)
     write_qt_conf_if_missing(app)
     assert_arm64(app)
     strip_main(app, dist / f"iSpentIt-{version}-{tag}.dSYM")
+    notice_inventory.install(app / "Contents", "Darwin", version)
     sign_app(app, identity)
+    notice_inventory.verify(app / "Contents", "Darwin", version)
     if args.smoke:
         smoke_create(app)
     stem = f"iSpentIt-{version}-{tag}"
@@ -1096,6 +1082,7 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
     cmake = [
         "cmake", "-S", str(REPO), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
+        "-DISPENTIT_PACKAGE_NOTICES=ON",
         f"-DCMAKE_PREFIX_PATH={qt}",
         f"-DOPENSSL_ROOT_DIR={openssl}",
         f"-DISPENTIT_PCRE2_ROOT={pcre2}",
@@ -1414,6 +1401,17 @@ def pack_msix(stage: Path, build: Path, qt: Path, version: str, env: dict[str, s
         run([makeappx, "pack", "/no", "/h", "SHA256", "/d", str(stage), "/p", str(pending)], env=env)
         if not pending.is_file() or not pending.stat().st_size:
             raise SystemExit("MakeAppx did not produce an MSIX")
+        with zipfile.ZipFile(pending) as archive:
+            # Package part names can be URI-escaped. A literal '+' stays a plus.
+            parts = {unquote(name): name for name in archive.namelist()}
+            if len(parts) != len(archive.namelist()):
+                raise SystemExit("MSIX has duplicate part names")
+            for file in stage.rglob("*"):
+                name = file.relative_to(stage).as_posix()
+                if name == "AppxManifest.xml" or not file.is_file():
+                    continue
+                if name not in parts or archive.read(parts[name]) != file.read_bytes():
+                    raise SystemExit(f"MSIX differs from the verified stage: {name}")
         pending.replace(artifact)
     return artifact
 
@@ -1507,7 +1505,6 @@ def package_windows(args: argparse.Namespace) -> None:
     shutil.copy2(source, stage / "iSpentIt.exe")
     deploy_qt_windows(stage, qt, env)
     deploy_controls_style(stage, build)
-    copy_license_files(stage / "Licenses")
     for redist in crt_directories(env):
         license_dir = redist.parent.parent / "License"
         if license_dir.is_dir():
@@ -1533,6 +1530,7 @@ def package_windows(args: argparse.Namespace) -> None:
     ]
     bundle_windows_dependencies(stage, search, env)
     assert_release_x64(stage, env)
+    notice_inventory.install(stage, "Windows", version)
     if args.sign:
         sign_file(stage / "iSpentIt.exe", env)
     windows_smoke(stage, store=args.ms_store)
@@ -1656,6 +1654,7 @@ def configure_and_build_linux(build: Path, qt: Path, pcre2: Path, extra: list[st
     cmake = [
         "cmake", "-S", str(REPO), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
+        "-DISPENTIT_PACKAGE_NOTICES=ON",
         f"-DCMAKE_PREFIX_PATH={qt}",
         "-DCMAKE_SKIP_RPATH=ON",
         "-DISPENTIT_STORAGE_PROTOTYPE=ON",
@@ -2023,6 +2022,7 @@ def verify_linux_installer(installer: Path) -> None:
             raise SystemExit("the installer did not register .ispentit")
         if not (prefix / "iSpentIt").is_file() or not os.access(prefix / "iSpentIt", os.X_OK):
             raise SystemExit("the installed launcher is not executable")
+        notice_inventory.verify(prefix, "Linux", read_version())
         linux_smoke(prefix / "iSpentIt", home / "smoke-home")
         remove = subprocess.run(
             ["sh", str(prefix / "uninstall")],
@@ -2073,10 +2073,10 @@ def package_linux(args: argparse.Namespace) -> None:
     extra = [path for path in stage.rglob("*") if is_elf(path)]
     for path in extra:
         bundle_linux_dependencies(stage, path, search_env)
-    copy_license_files(stage / "Licenses")
     install_linux_launcher(stage)
     patch_linux_rpath(stage)
     assert_linux_closure(stage)
+    notice_inventory.install(stage, "Linux", version)
     home = Path(tempfile.mkdtemp(prefix="ispentit-smoke-"))
     try:
         linux_smoke(stage / "iSpentIt", home)

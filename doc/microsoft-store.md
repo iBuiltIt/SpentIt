@@ -185,6 +185,10 @@ $hash
 4. Review [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies),
    account eligibility, privacy, consent, encryption declarations and the
    [source and relinking requirements](licensing.md#microsoft-store-and-mac-app-store-decision).
+   Check the [installed notice inventory](licensing.md#packaging) offline.
+   Include the matching source and rebuild link in the listing, for example
+   `https://github.com/iBuiltIt/iSpentIt/blob/vX.Y.Z/doc/licensing.md#rebuilding-with-modified-qt`
+   with the submitted version. Verify the published tag first.
    Supply listing assets, age ratings and the [privacy policy](../PRIVACY.md).
    Explain `runFullTrust` for the existing Win32 Qt desktop executable and
    provide synthetic test instructions. Record unverified checks explicitly.

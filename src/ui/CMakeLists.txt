@@ -87,7 +87,13 @@ if(ISPENTIT_IMPORT_UI)
     ${ISPENTIT_ABOUT_NOTICES} "${PROJECT_SOURCE_DIR}/tools/prepare_about.py"
     "${PROJECT_SOURCE_DIR}/third_party/sqlcipher/LICENSE.md"
     "${PROJECT_SOURCE_DIR}/third_party/pcre2/LICENSE.md")
+  option(ISPENTIT_PACKAGE_NOTICES "Use the reviewed distribution profile for About" OFF)
+  set(about_profile)
+  if(ISPENTIT_PACKAGE_NOTICES)
+    set(about_profile --package)
+  endif()
   execute_process(COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/prepare_about.py"
+    --app-version "${PROJECT_VERSION}" ${about_profile}
     --notices "${PROJECT_SOURCE_DIR}/third_party/notices" --output "${ISPENTIT_ABOUT_BUNDLE}/components.json"
     --qt-version "${Qt6Core_VERSION}" --platform "${CMAKE_SYSTEM_NAME}" --qt-cmake-dir "${Qt6Core_DIR}"
     RESULT_VARIABLE about_result)
@@ -119,6 +125,8 @@ if(ISPENTIT_IMPORT_UI)
   set_source_files_properties("${PROJECT_SOURCE_DIR}/PRIVACY.md" PROPERTIES QT_RESOURCE_ALIAS "PRIVACY.md")
   set_source_files_properties("${ISPENTIT_ABOUT_BUNDLE}/components.json" PROPERTIES QT_RESOURCE_ALIAS "components.json")
   qt_add_resources(ispentit_import_model "about_notices" PREFIX "/ispentit/about"
+    # Packaging checks the exact embedded JSON, including on --skip-build.
+    OPTIONS --no-compress
     FILES about/terms.txt "${PROJECT_SOURCE_DIR}/PRIVACY.md" "${ISPENTIT_ABOUT_BUNDLE}/components.json")
   set_source_files_properties(about/AboutWindow.qml PROPERTIES QT_RESOURCE_ALIAS "AboutWindow.qml")
   target_include_directories(ispentit_import_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

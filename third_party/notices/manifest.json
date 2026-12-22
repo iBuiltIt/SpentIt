@@ -1,200 +1,324 @@
-[
-  {
-    "name": "Qt",
-    "version": "@QT_VERSION@",
-    "files": [
-      "LGPL-3.0-only.txt",
-      "GPL-3.0-only.txt"
+{
+  "common": [
+    "qt",
+    "sqlcipher",
+    "sqlite",
+    "pcre2"
+  ],
+  "qt": {
+    "6.8.3": [
+      "base683",
+      "quick683",
+      "svg683"
     ],
-    "platform": "all",
-    "note": "Qt is used under the GNU Lesser General Public License, version 3. Copyright (C) The Qt Company Ltd. and other contributors. Qt Core, Gui, Qml, Quick, Quick Controls, Concurrent, Network and their runtime plugins provide the application interface. Qt Svg may also be included by packaging."
+    "6.12.0": [
+      "base612",
+      "quick612"
+    ]
   },
-  {
-    "name": "Qt Base third-party notices",
-    "version": "6.12.0",
-    "files": [
-      "qtbase-notices.txt"
-    ],
-    "platform": "all",
-    "note": ""
+  "profiles": {
+    "Windows": {
+      "qt": "6.8.3",
+      "components": [
+        "jpeg303",
+        "crypto352",
+        "mesa",
+        "llvm",
+        "dxc",
+        "d3d",
+        "crt"
+      ]
+    },
+    "Linux": {
+      "qt": "6.8.3",
+      "components": [
+        "wayland683",
+        "jpeg303",
+        "crypto3013",
+        "icu73"
+      ]
+    },
+    "Darwin": {
+      "qt": "6.12.0",
+      "components": [
+        "crypto359",
+        "ssl410",
+        "brotli",
+        "double",
+        "freetype",
+        "graphite",
+        "hb",
+        "icu79",
+        "b2",
+        "png",
+        "zstd",
+        "jpeg321"
+      ]
+    }
   },
-  {
-    "name": "Qt Quick third-party notices",
-    "version": "6.12.0",
-    "files": [
-      "qtdeclarative-notices.txt"
-    ],
-    "platform": "all",
-    "note": ""
-  },
-  {
-    "name": "SQLCipher Community",
-    "version": "4.19.0",
-    "files": [
-      "../sqlcipher/LICENSE.md"
-    ],
-    "platform": "all",
-    "note": ""
-  },
-  {
-    "name": "SQLite",
-    "version": "3.53.4",
-    "files": [
-      "sqlite.txt"
-    ],
-    "platform": "all",
-    "note": ""
-  },
-  {
-    "name": "PCRE2",
-    "version": "10.49",
-    "files": [
-      "../pcre2/LICENSE.md"
-    ],
-    "platform": "all",
-    "note": ""
-  },
-  {
-    "name": "OpenSSL (SQLCipher)",
-    "version": "3.5.9",
-    "files": [
-      "openssl-3.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "openssl@3"
-  },
-  {
-    "name": "OpenSSL (Qt dependencies)",
-    "version": "4.1.0",
-    "files": [
-      "openssl-4.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "openssl@4"
-  },
-  {
-    "name": "Brotli",
-    "version": "1.2.1",
-    "files": [
-      "brotli.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "brotli"
-  },
-  {
-    "name": "Double Conversion",
-    "version": "3.4.0",
-    "files": [
-      "double-conversion.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "double-conversion"
-  },
-  {
-    "name": "FreeType",
-    "version": "2.15.0",
-    "files": [
-      "freetype.txt",
-      "freetype-FTL.txt"
-    ],
-    "platform": "Darwin",
-    "note": "Portions of this software are copyright \u00a9 2026 The FreeType Project (www.freetype.org). All rights reserved.",
-    "package": "freetype"
-  },
-  {
-    "name": "Graphite2",
-    "version": "1.3.15",
-    "files": [
-      "graphite2.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "graphite2"
-  },
-  {
-    "name": "HarfBuzz",
-    "version": "15.1.0",
-    "files": [
-      "harfbuzz.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "harfbuzz"
-  },
-  {
-    "name": "ICU",
-    "version": "79.1",
-    "files": [
-      "icu4c-79.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "icu4c@79"
-  },
-  {
-    "name": "libb2",
-    "version": "0.98.1",
-    "files": [
-      "libb2.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "libb2"
-  },
-  {
-    "name": "libpng",
-    "version": "1.6.59",
-    "files": [
-      "libpng.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "libpng"
-  },
-  {
-    "name": "MD4C",
-    "version": "0.6.0",
-    "files": [
-      "md4c.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "md4c"
-  },
-  {
-    "name": "Zstandard",
-    "version": "1.5.7_1",
-    "files": [
-      "zstd.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "zstd"
-  },
-  {
-    "name": "GLib",
-    "version": "2.90.1",
-    "files": [
-      "glib.txt",
-      "LGPL-2.1-or-later.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "glib"
-  },
-  {
-    "name": "GNU gettext libintl",
-    "version": "1.0",
-    "files": [
-      "gettext.txt",
-      "LGPL-2.1-or-later.txt"
-    ],
-    "platform": "Darwin",
-    "note": "",
-    "package": "gettext"
+  "components": {
+    "qt": {
+      "name": "Qt",
+      "version": "@QT_VERSION@",
+      "files": [
+        "LGPL-3.0-only.txt",
+        "GPL-3.0-only.txt"
+      ],
+      "note": "Qt is used under the GNU Lesser General Public License, version 3. Copyright (C) The Qt Company Ltd. and other contributors. This covers the Qt libraries, QML modules and runtime plugins distributed with iSpentIt."
+    },
+    "base612": {
+      "name": "Qt Base third-party notices",
+      "version": "6.12.0",
+      "files": [
+        "qtbase-notices.txt"
+      ]
+    },
+    "quick612": {
+      "name": "Qt Quick third-party notices",
+      "version": "6.12.0",
+      "files": [
+        "qtdeclarative-notices.txt"
+      ]
+    },
+    "sqlcipher": {
+      "name": "SQLCipher Community",
+      "version": "4.19.0",
+      "files": [
+        "../sqlcipher/LICENSE.md"
+      ]
+    },
+    "sqlite": {
+      "name": "SQLite",
+      "version": "3.53.4",
+      "files": [
+        "sqlite.txt"
+      ]
+    },
+    "pcre2": {
+      "name": "PCRE2",
+      "version": "10.49",
+      "files": [
+        "../pcre2/LICENSE.md"
+      ]
+    },
+    "crypto359": {
+      "name": "OpenSSL (SQLCipher)",
+      "version": "3.5.9",
+      "files": [
+        "openssl-3.txt"
+      ],
+      "package": "openssl@3"
+    },
+    "ssl410": {
+      "name": "OpenSSL (Qt dependencies)",
+      "version": "4.1.0",
+      "files": [
+        "openssl-3.txt"
+      ],
+      "package": "openssl@4"
+    },
+    "brotli": {
+      "name": "Brotli",
+      "version": "1.2.1",
+      "files": [
+        "brotli.txt"
+      ],
+      "package": "brotli"
+    },
+    "double": {
+      "name": "Double Conversion",
+      "version": "3.4.0",
+      "files": [
+        "double-conversion.txt"
+      ],
+      "package": "double-conversion"
+    },
+    "freetype": {
+      "name": "FreeType",
+      "version": "2.15.0",
+      "files": [
+        "freetype.txt",
+        "freetype-FTL.txt"
+      ],
+      "note": "Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.",
+      "package": "freetype"
+    },
+    "graphite": {
+      "name": "Graphite2",
+      "version": "1.3.15",
+      "files": [
+        "graphite2.txt"
+      ],
+      "package": "graphite2"
+    },
+    "hb": {
+      "name": "HarfBuzz",
+      "version": "15.1.0",
+      "files": [
+        "harfbuzz.txt"
+      ],
+      "package": "harfbuzz"
+    },
+    "icu79": {
+      "name": "ICU",
+      "version": "79.1",
+      "files": [
+        "icu4c-79.txt"
+      ],
+      "package": "icu4c@79"
+    },
+    "b2": {
+      "name": "libb2",
+      "version": "0.98.1",
+      "files": [
+        "libb2.txt"
+      ],
+      "package": "libb2"
+    },
+    "png": {
+      "name": "libpng",
+      "version": "1.6.59",
+      "files": [
+        "libpng.txt"
+      ],
+      "package": "libpng"
+    },
+    "md4c": {
+      "name": "MD4C",
+      "version": "0.6.0",
+      "files": [
+        "md4c.txt"
+      ],
+      "package": "md4c"
+    },
+    "zstd": {
+      "name": "Zstandard",
+      "version": "1.5.7",
+      "files": [
+        "zstd.txt"
+      ],
+      "package": "zstd",
+      "brew_version": "1.5.7_1"
+    },
+    "glib": {
+      "name": "GLib",
+      "version": "2.90.1",
+      "files": [
+        "glib.txt",
+        "LGPL-2.1-or-later.txt"
+      ],
+      "package": "glib"
+    },
+    "gettext": {
+      "name": "GNU gettext libintl",
+      "version": "1.0",
+      "files": [
+        "gettext.txt",
+        "LGPL-2.1-or-later.txt"
+      ],
+      "package": "gettext"
+    },
+    "base683": {
+      "name": "Qt Base third-party notices",
+      "version": "6.8.3",
+      "files": [
+        "qtbase-6.8.3.txt"
+      ],
+      "note": "Portions of this software are copyright © 2024 The FreeType Project (www.freetype.org). All rights reserved."
+    },
+    "quick683": {
+      "name": "Qt Quick third-party notices",
+      "version": "6.8.3",
+      "files": [
+        "qtdeclarative-6.8.3.txt"
+      ]
+    },
+    "svg683": {
+      "name": "Qt SVG third-party notices",
+      "version": "6.8.3",
+      "files": [
+        "qtsvg-6.8.3.txt"
+      ]
+    },
+    "wayland683": {
+      "name": "Qt Wayland third-party notices",
+      "version": "6.8.3",
+      "files": [
+        "qtwayland-6.8.3.txt"
+      ]
+    },
+    "jpeg303": {
+      "name": "libjpeg-turbo",
+      "version": "3.0.3",
+      "files": [
+        "jpeg-3.0.3.txt"
+      ],
+      "note": "This software is based in part on the work of the Independent JPEG Group."
+    },
+    "jpeg321": {
+      "name": "libjpeg-turbo",
+      "version": "3.2.1",
+      "files": [
+        "jpeg-3.2.1.txt"
+      ],
+      "note": "This software is based in part on the work of the Independent JPEG Group."
+    },
+    "crypto352": {
+      "name": "OpenSSL (SQLCipher)",
+      "version": "3.5.2",
+      "files": [
+        "openssl-3.txt"
+      ]
+    },
+    "crypto3013": {
+      "name": "OpenSSL (SQLCipher)",
+      "version": "3.0.13",
+      "files": [
+        "openssl-3.txt"
+      ]
+    },
+    "icu73": {
+      "name": "ICU",
+      "version": "73.2",
+      "files": [
+        "icu4c-73.txt"
+      ]
+    },
+    "mesa": {
+      "name": "Mesa llvmpipe",
+      "version": "11.2.2",
+      "files": [
+        "mesa-llvmpipe.txt"
+      ]
+    },
+    "llvm": {
+      "name": "LLVM",
+      "version": "3.6.2",
+      "files": [
+        "llvm-3.6.2.txt"
+      ]
+    },
+    "dxc": {
+      "name": "Microsoft DirectX Shader Compiler",
+      "version": "1.9.2602.17",
+      "files": [
+        "dxc-mit.txt",
+        "dxc-license.txt",
+        "dxc-third-party.txt"
+      ],
+      "note": "The following open-source notices accompany the DirectX shader tools (dxcompiler.dll and dxil.dll). Microsoft retains its rights in the Microsoft binaries."
+    },
+    "d3d": {
+      "name": "Microsoft D3DCompiler",
+      "version": "10.0.26100.9457",
+      "files": [],
+      "note": "d3dcompiler_47.dll is a Microsoft Direct3D shader compiler distributed with the Windows edition. Copyright © Microsoft Corporation. All rights reserved."
+    },
+    "crt": {
+      "name": "Microsoft Visual C++ runtime",
+      "version": "14.44.35211.0",
+      "files": [],
+      "note": "MSVCP140.dll, MSVCP140_1.dll, MSVCP140_2.dll, VCRUNTIME140.dll and VCRUNTIME140_1.dll are Microsoft runtime libraries. Copyright © Microsoft Corporation. All rights reserved."
+    }
   }
-]
+}

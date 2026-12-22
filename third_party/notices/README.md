@@ -1,63 +1,106 @@
 # Offline third-party notices
 
-Recorded: 2026-11-08. These are notices, not a SpentIt license or a claim of
-completed distribution compliance. The application embeds them for offline reading.
+[manifest.json](manifest.json) selects shared entries, a Qt source catalog and
+a deployment profile. Paths in this source file are relative to this directory.
+[sha256.json](sha256.json) pins each input relative to `third_party`. Keep a
+single copy of identical text. The [generator](../../tools/prepare_about.py)
+uses these records for About and for a **resolved** manifest inside Licenses.
+All paths in the installed manifest are relative to Licenses. Its hashes cover
+the actual files, including the application license and rebuild directions.
 
-## Provenance
+## Reviewed inputs
 
-- Qt Base and Qt Declarative catalogs are assembled from the unmodified attribution
-  JSON and referenced license files in the upstream v6.12.0 source archives.
-  They retain a superset of runtime-source notices, including other-platform code;
-  test/build-tool and Wayland protocol catalogs are excluded. Each entry carries its
-  upstream source URL. LGPL v3 and GPL v3 are copied verbatim from Qt Base LICENSES.
-- LGPL 2.1 is copied from Qt Base v6.12.0 LICENSES/LGPL-2.1-or-later.txt.
-- SQLCipher and PCRE2 reuse the existing reviewed repository license files.
-- SQLite text comes from SQLCipher v4.19.0 SQLITE_LICENSE.md.
-- macOS transitive libraries were enumerated through otool -L recursively from
-  the application and Cocoa platform plugin. Their installed package license files
-  are copied verbatim, except GLib and libintl where the upstream header notice is
-  retained alongside the complete LGPL 2.1 text. Manifest versions include package
-  revisions when supplied. FreeType FTL is copied from the upstream VER-2-15-0
-  docs/FTL.TXT; its installed license overview is also included.
-- Source archives: https://github.com/qt/qtbase/archive/refs/tags/v6.12.0.tar.gz
-  and https://github.com/qt/qtdeclarative/archive/refs/tags/v6.12.0.tar.gz.
+The reference inventories are the direct 1.0.7 releases at `c7e695a`.
+The Windows development MSIX at `4cce5b4` had the same 83 third-party DLL
+contents as the EXE installer. The following files pin third-party hashes,
+first-party binary paths, the selected notices and the combined asset digest.
 
-## Updating and limits
+| Profile | Qt | Binary paths | Other shipped libraries |
+| --- | --- | ---: | --- |
+| [Windows x64](Windows.json), direct and Store | 6.8.3 | 87 | OpenSSL 3.5.2, Microsoft runtimes, Direct3D, Mesa and LLVM |
+| [Linux x64](Linux.json) | 6.8.3 | 116 | ICU 73.2, OpenSSL 3.0.13, PCRE2 10.49 |
+| [macOS arm64](Darwin.json), custom 14.4 build | 6.12.0 | 118 | Both OpenSSL versions, text and image libraries from the [build recipe](../../tools/build_macos_14_4.py) |
 
-`tools/prepare_about.py` embeds this manifest; it does not download at build/runtime.
-The macOS extra-library profile checks installed Homebrew package versions relative
-to the selected Qt installation. Mismatches are explicitly reported in the viewer
-instead of labeling a new library with an old version. Other platforms need their
-own transitive inventory. Qt catalogs identify their reviewed 6.12.0 version.
+A profile is an inventory for one distribution. A new CPU, distribution,
+toolchain or rebuilt library can require a separate review. Development
+configurations warn about incomplete coverage. Only the Homebrew development
+path uses installed formula revisions.
 
-Before distribution, inspect the final deployed libraries/plugins and reference-data
-terms, refresh matching upstream texts, and satisfy applicable library-source and
-replacement/relinking requirements. Packaging may add components absent from the
-development executable; About alone is not that audit. OS-provided libraries are
-not copied into this notice set. No user file or financial data is consulted.
+## Text provenance
 
-## Recorded file digests
+- [SQLCipher](../sqlcipher/README.md) 4.19.0 supplies its license and the
+  SQLite 3.53.4 public-domain statement. [PCRE2](../pcre2/README.md) 10.49
+  supplies the application license. Qt Core 6.8.3's embedded PCRE2 10.45 is
+  accounted for in its own catalog.
+- The [Qt 6.8.3 archive](https://download.qt.io/archive/qt/6.8/6.8.3/submodules/)
+  supplies Qt Base, Declarative, SVG and Wayland attribution JSON and its
+  referenced texts. [The offline importer](../../tools/qt_notice_catalog.py)
+  pins all four archive hashes. It excludes tests and unrelated platforms and
+  retains a labeled superset of optional code, including the 21 Wayland
+  protocol records. LGPLv3 and GPLv3 match all four archives. Qt Base's JPEG
+  record says 3.1.0, but the shipped plugins and source configuration identify
+  3.0.3. The importer checks that configuration.
+- The 6.12.0 Base and Declarative catalogs retain the runtime-source superset
+  and record upstream paths from [qtbase](https://github.com/qt/qtbase/tree/v6.12.0)
+  and [qtdeclarative](https://github.com/qt/qtdeclarative/tree/v6.12.0).
+  Qt Gui carries the XSVG and MD4C 0.5.3 entries. Qt's source alternatives
+  for JPEG, PNG and PCRE2 do not identify the separately deployed libraries.
+  Use the standalone rows for the shipped versions. The Apple build uses
+  the pinned upstream versions in the build recipe. Cross-check its Qt SPDX
+  records, headers, library versions and deployment contents. The standalone
+  texts originated from matching macOS packages. FreeType includes its
+  [FTL](https://github.com/freetype/freetype/blob/VER-2-15-0/docs/FTL.TXT).
+  GLib, gettext and separate MD4C 0.6.0 belong to the Homebrew profile only.
+- Each JPEG file combines LICENSE.md and README.ijg from libjpeg-turbo
+  [3.0.3](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.0.3)
+  or [3.2.1](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1).
+  The manifest includes the IJG acknowledgment. ICU uses the full upstream
+  [73.2 license](https://github.com/unicode-org/icu/blob/release-73-2/icu4c/LICENSE)
+  or the matching 79.1 prefix license, including third-party data terms.
+- The identical Apache text for OpenSSL 3.5.9 and 4.1.0 also matches
+  [3.5.2](https://github.com/openssl/openssl/blob/openssl-3.5.2/LICENSE.txt)
+  and [3.0.13](https://github.com/openssl/openssl/blob/openssl-3.0.13/LICENSE.txt).
+- The Windows renderer matched Qt's opengl32sw.dll. It identifies Mesa
+  11.2.2 and LLVM 3.6.2. Use [Qt's three renderer license blocks](https://doc.qt.io/qt-6.8/qt-attribution-llvmpipe.html)
+  and the [LLVM release license](https://releases.llvm.org/3.6.2/LICENSE.TXT).
+- The MSIX copies of d3dcompiler_47.dll, dxcompiler.dll and dxil.dll matched
+  the Windows SDK's `Redist/D3D/x64` files byte for byte on 2026-12-22.
+  All three appear on the [SDK distribution list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist).
+  DXC includes [LICENSE.TXT](https://github.com/microsoft/DirectXShaderCompiler/blob/21d28f727/LICENSE.TXT)
+  and [ThirdPartyNotices.txt](https://github.com/microsoft/DirectXShaderCompiler/blob/21d28f727/ThirdPartyNotices.txt)
+  from revision 21d28f727 plus LICENCE-MIT.txt from
+  [Microsoft.Direct3D.DXC 1.9.2602.17](https://www.nuget.org/packages/Microsoft.Direct3D.DXC/1.9.2602.17).
+  The NuGet binaries differ from the SDK binaries. The five runtime DLLs
+  matched `VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT` and report
+  file version 14.44.35211.0. See the [Visual Studio redistribution list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution).
+  Preserve the files unchanged. These lists are subject to the applicable
+  Microsoft license terms. The open-source texts do not license the entire SDK.
 
-| File | SHA-256 |
-| --- | --- |
-| GPL-3.0-only.txt | `8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903` |
-| LGPL-2.1-or-later.txt | `1ccf09bf2f598308df4bed9cd8e9657dc5cd0973d2800318f2e241486e2edf3f` |
-| LGPL-3.0-only.txt | `da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768` |
-| brotli.txt | `3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94` |
-| double-conversion.txt | `4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca` |
-| freetype-FTL.txt | `5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f` |
-| freetype.txt | `bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b` |
-| gettext.txt | `82aad9267e03a80e821e9d6e3268d0e97a531182f61bda7c4fd0d640b7ba66fd` |
-| glib.txt | `c2be705bc6ff946dbd33ec19f8ae14a6ed0798765926b573b0aee7d780a46ff8` |
-| graphite2.txt | `f01990a91e9fe909196f521211df1a1f78ce59066c2d095da7c299e9181abcc2` |
-| harfbuzz.txt | `ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64` |
-| icu4c-79.txt | `e09827667e0bb3c808b2a463548ba814a5e6249b67353234d70c8dfc2bcc417d` |
-| libb2.txt | `6a1ee543e5282cd9061881edf462e6fdab181f328da71fc2c9a6950a80e94d01` |
-| libpng.txt | `bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526` |
-| md4c.txt | `e547c9a66c120b19f9838a1f7c2f51137f5c71ba27b70c3611b673f2cdb4e02e` |
-| openssl-3.txt | `7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a` |
-| openssl-4.txt | `7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a` |
-| qtbase-notices.txt | `7256cd5a9fbcc75cbbcdfab1f1b68684c21133287bf4ed746a598e253049fea8` |
-| qtdeclarative-notices.txt | `44ce3668e7caad3bf2d877c839da444f30d5f48f643b5551e92f7946c8219efd` |
-| sqlite.txt | `d513445ea7b860648cc52b688f472272eb063fdd6d010eb4cf2a5829ffd5e0be` |
-| zstd.txt | `7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8` |
+## Updating and checking
+
+1. Identify the actual deployed files, including plugins and QML. Check embedded
+   libraries through Qt attribution records, build configuration and version
+   markers. Keep OS dependencies and build tools distinct. Review any changes
+   to the [currency reference data](../iso4217/README.md) separately.
+2. Pin the new text and its origin. Update the manifest and verify the SHA-256
+   digest against the reviewed input. For the four pinned 6.8.3 archives run
+   `python3 tools/qt_notice_catalog.py ARCHIVES DESTINATION` with their original
+   filenames and an existing empty destination. Compare before replacing files.
+3. Inspect the proposed inventory with
+   `python3 tools/notice_inventory.py Darwin PATH/TO/iSpentIt.app/Contents`.
+   For Linux or Windows pass that platform name and the staged application
+   directory. The command prints a candidate and never rewrites the baseline.
+   Review every difference against the originating distribution before adopting
+   it. A failed package leaves the stage available for inspection.
+4. Run `python3 tests/tools/notices.py` and `python3 tests/tools/windows_packaging.py`.
+   Rebuild the affected packages and follow [release checks](../../doc/licensing.md#packaging).
+
+Windows and Linux pins use full binary SHA-256. Mac hashes span the first
+file-backed section through the start of __LINKEDIT, excluding rewritten
+load commands and signatures. These are dependency change checks. Keep
+normal platform signing and archive verification. The asset digest covers
+sorted relative paths and hashes or resolved internal symlink targets.
+Application binaries are tracked by path because every new build changes
+them. First-party controls, launcher assets, package metadata and signatures
+are excluded from the asset digest. The profile hash uses the fixed version
+token `review` so an application-only version increase does not repin libraries.
