@@ -205,6 +205,20 @@ class ImportUiTests : public QObject {
         for(auto* child:parent->childItems()) if(auto* found=visualItem(child,name)) return found;
         return nullptr;
     }
+    static void checkDialogButtons(QObject* dialog,const QStringList& names) {
+        // Exercise a larger UI font even on hosts where equal-width buttons fit.
+        auto font=dialog->property("font").value<QFont>();
+        font.setPixelSize(18);
+        QVERIFY(dialog->setProperty("font",font));
+        auto* footer=dialog->property("footer").value<QQuickItem*>();
+        QVERIFY(footer);
+        for(const auto& name:names) {
+            auto* button=visualItem(footer,name);
+            QVERIFY2(button,qPrintable(name));
+            QTRY_VERIFY2(button->width()>=button->implicitWidth(),qPrintable(name));
+        }
+        QTRY_VERIFY(footer->property("contentWidth").toReal()<=footer->property("availableWidth").toReal());
+    }
     static QVariantMap selected(const ImportModel& m) { return m.state().value("selected").toMap(); }
     static QString fixture(const QString& dir,const QByteArray& bytes) {
         const auto path=dir+"/synthetic.qif";QFile file(path);if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size())qFatal("Fixture failed");return path;
@@ -1611,9 +1625,15 @@ private slots:
         endUndoSession(m);run(m,"discard",{{"token",m.state().value("rollback").toMap().value("token")}});QCOMPARE(m.state().value("balance").toString(),"3.00");QCOMPARE(m.state().value("importFailures").toInt(),0);
         run(m,"close");run(m,"open",{{"path",path}});QCOMPARE(m.state().value("newTransactions").toInt(),0);QCOMPARE(m.state().value("balance").toString(),"3.00");
         run(m,"import",{{"path",fixture(dir.path(),"D2026-02-05\nT4\nPNew\n^\n")}});QCOMPARE(m.state().value("newTransactions").toInt(),1);
-        window->close();QTRY_VERIFY(window->findChild<QObject*>("quitCommitDialog")->property("visible").toBool());
+        window->close();
+        auto* quitDialog=window->findChild<QObject*>("quitCommitDialog");QVERIFY(quitDialog);
+        QTRY_VERIFY(quitDialog->property("visible").toBool());
+        checkDialogButtons(quitDialog,{"quitCommitYes","quitCommitNo","quitCommitCancel"});
         auto* cancel=visualItem(window->contentItem(),"quitCommitCancel");QVERIFY(cancel);QVERIFY(QMetaObject::invokeMethod(cancel,"clicked"));QVERIFY(m.state().value("active").toBool());
-        window->close();QTRY_VERIFY(window->findChild<QObject*>("quitCommitDialog")->property("visible").toBool());auto* no=visualItem(window->contentItem(),"quitCommitNo");QVERIFY(no);QVERIFY(QMetaObject::invokeMethod(no,"clicked"));QTRY_VERIFY_WITH_TIMEOUT(!m.busy() && !m.state().value("active").toBool(),30000);
+        window->close();QTRY_VERIFY(quitDialog->property("visible").toBool());
+        auto* no=visualItem(window->contentItem(),"quitCommitNo");QVERIFY(no);
+        no->forceActiveFocus();QTest::keyClick(window,Qt::Key_Space);
+        QTRY_VERIFY_WITH_TIMEOUT(!m.busy() && !m.state().value("active").toBool(),30000);
         ImportModel reopened(storage::document_gateway());run(reopened,"open",{{"path",path}});QCOMPARE(reopened.state().value("newTransactions").toInt(),1);QCOMPARE(reopened.state().value("balance").toString(),"7.00");
     }
     void cancelUpdateBeforeQuit() {
@@ -5064,10 +5084,12 @@ private slots:
         QTRY_VERIFY(button->property("enabled").toBool());
         QVERIFY(QMetaObject::invokeMethod(button,"clicked"));
         auto* dialog=root->findChild<QObject*>("removePasswordDialog");QVERIFY(dialog);QTRY_VERIFY(dialog->property("visible").toBool());
+        checkDialogButtons(dialog,{"confirmRemovePassword","cancelRemovePassword"});
         QVERIFY(QMetaObject::invokeMethod(root->findChild<QObject*>("cancelRemovePassword"),"clicked"));
         QTRY_VERIFY(!dialog->property("visible").toBool());QVERIFY(m.state().value("passwordProtected").toBool());
         QVERIFY(QMetaObject::invokeMethod(button,"clicked"));QTRY_VERIFY(dialog->property("visible").toBool());
-        QVERIFY(QMetaObject::invokeMethod(root->findChild<QObject*>("confirmRemovePassword"),"clicked"));
+        auto* remove=visualItem(window->contentItem(),"confirmRemovePassword");QVERIFY(remove);
+        remove->forceActiveFocus();QTest::keyClick(window,Qt::Key_Space);
         QTRY_VERIFY(!m.busy());QVERIFY2(m.error().isEmpty(),qPrintable(m.error()));
         QVERIFY(!m.state().value("passwordProtected").toBool());QVERIFY(!current->property("enabled").toBool());QVERIFY(missing->property("visible").toBool());
         QVERIFY(!button->property("enabled").toBool());

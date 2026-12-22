@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-122 is complete. The next entry is MAN-128.
+Manual work through MAN-122 is complete. The next entry is MAN-129.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -13,7 +13,7 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 - Distinguish text already updated from outstanding text, screenshots, captions,
   examples, and cross-references. Merge overlapping work so pictures are
   recaptured once against the final UI.
-- Keep stable entry IDs. The next entry is MAN-128. Remove an entry from this
+- Keep stable entry IDs. The next entry is MAN-129. Remove an entry from this
   log once the affected content and pictures are in bundled Help.
 - Follow [Help contract](help.md). Use synthetic examples.
   Preserve topic and section identifiers. Never use private records.
@@ -61,6 +61,15 @@ rebuilding** in **About → Third-party software…**. Explain that the list
 depends on the installation. Review the About picture and caption against
 the final [offline notices](licensing.md#packaging). Text and picture review
 are pending.
+
+### MAN-128 — Confirmation button widths (2026-12-22)
+
+Review `accept-quit.png` and its alt text in
+[Accept transactions](../manual/accept-transactions.md#leave-them-new-and-return-later)
+against the resized buttons. The [acceptance rules](import-commit-discussion.md)
+and button labels are unchanged. [Change or remove the password](../manual/backup-recovery.md#change-or-remove-the-password)
+already names **Remove password protection** and has no confirmation picture.
+Only the quit picture review is pending.
 
 ## Recapturing pictures
 

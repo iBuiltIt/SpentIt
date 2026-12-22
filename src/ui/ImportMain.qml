@@ -639,6 +639,7 @@ ApplicationWindow {
         title:"Remove password protection?"
         contentItem:Label {text:"Anyone who has this file will be able to open it without a password.";wrapMode:Text.Wrap;textFormat:Text.PlainText}
         footer:DialogButtonBox {
+            alignment:Qt.AlignRight;spacing:8
             Button {objectName:"cancelRemovePassword";text:"Cancel";DialogButtonBox.buttonRole:DialogButtonBox.RejectRole;onClicked:removePasswordDialog.close()}
             Button {objectName:"confirmRemovePassword";text:"Remove password protection";DialogButtonBox.buttonRole:DialogButtonBox.AcceptRole;onClicked:{removePasswordDialog.close();workflow.command("change_password",{current:currentPassword.text,password:"",confirmation:"",remove:true})}}
         }
@@ -3689,6 +3690,7 @@ ApplicationWindow {
         id:quitCommit;objectName:"quitCommitDialog";title:"Accept transactions before quitting?";modal:true;anchors.centerIn:parent;width:520
         Label {width:480;wrapMode:Text.Wrap;text:"Your transactions are already saved. Accept them in all accounts now, or leave them for review next time."}
         footer:DialogButtonBox {
+            alignment:Qt.AlignRight;spacing:8
             Button {objectName:"quitCommitYes";text:"Accept and quit";onClicked:{quitCommit.accept();commitBeforeQuit=true;requestCommit()}}
             Button {objectName:"quitCommitNo";text:"Quit without accepting";onClicked:{quitCommit.accept();beginQuit()}}
             Button {objectName:"quitCommitCancel";text:"Cancel";onClicked:quitCommit.reject()}
