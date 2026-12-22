@@ -59,14 +59,21 @@ copies of your files.
 
 ## What information is shared?
 
+**iSpentIt does not share your financial information with anyone, including me.**
+
 iSpentIt does not:
 
 - Collect usage statistics or analytics.
 - Track your activity.
 - Display advertisements.
-- Sell or share your personal information.
+- Sell your personal information.
 - Upload your financial records.
 - Require access to your online banking credentials.
+
+If you downloaded iSpentIt directly, it checks GitHub for updates by
+default. This tells GitHub which version of iSpentIt you are using.
+GitHub can also see your IP address. No financial information is sent.
+You can turn off automatic update checks in Settings.
 
 The Microsoft Store version of iSpentIt receives application updates
 through the Microsoft Store. Microsoft's own privacy policy applies to
