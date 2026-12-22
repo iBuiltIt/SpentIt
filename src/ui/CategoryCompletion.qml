@@ -130,8 +130,6 @@ NavigableTextField {
                 Rectangle {
                     anchors.fill:parent
                     color:index===matches.currentIndex?theme.selection:"transparent"
-                    border.color:theme.border
-                    border.width:index===matches.currentIndex && Qt.styleHints.accessibility.contrastPreference===Qt.HighContrast?1:0
                 }
                 Label {
                     anchors.fill:parent;anchors.leftMargin:8;anchors.rightMargin:4

@@ -22,8 +22,6 @@ Item {
             implicitWidth: 200; implicitHeight: 40
             x: 1; y: 1; width: menuItem.width - 2; height: menuItem.height - 2
             color: menuItem.enabled && (menuItem.highlighted || menuItem.down) ? reportTheme.selection : "transparent"
-            border.color: reportTheme.border
-            border.width: menuItem.enabled && menuItem.highlighted && Qt.styleHints.accessibility.contrastPreference === Qt.HighContrast ? 1 : 0
         }
     }
     readonly property var state:workflow.state

@@ -53,8 +53,6 @@ ApplicationWindow {
             implicitWidth:200;implicitHeight:40
             x:1;y:1;width:menuItem.width-2;height:menuItem.height-2
             color:menuItem.enabled && (menuItem.highlighted || menuItem.down)?theme.selection:"transparent"
-            border.color:theme.border
-            border.width:menuItem.enabled && menuItem.highlighted && Qt.styleHints.accessibility.contrastPreference===Qt.HighContrast?1:0
         }
     }
     component HelpDialog: Dialog {
@@ -752,8 +750,6 @@ ApplicationWindow {
                     background:Rectangle {
                         implicitWidth:200;implicitHeight:categoryChoice.height
                         color:categoryChoice.enabled && (categoryChoice.highlighted || categoryChoice.down)?theme.selection:"transparent"
-                        border.color:theme.border
-                        border.width:categoryChoice.enabled && categoryChoice.highlighted && Qt.styleHints.accessibility.contrastPreference===Qt.HighContrast?1:0
                     }
                     onTriggered:chooseLedgerCategory(modelData)
                 }
