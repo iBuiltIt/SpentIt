@@ -27,6 +27,10 @@ UTF-8 text. This check does not change the file format.
 
 ## Creation and welcome
 
+The [Microsoft Store edition](microsoft-store.md#first-use-and-privacy)
+requires one-time permission before starting the file workflow. Every
+edition offers the [privacy policy](../PRIVACY.md) offline in About.
+
 Creation defaults to the account name iSpentIt, CAD, password protection on, and
 **Use default categories** checked. With the currency list open, type the start
 of a currency code to jump to the first match. A pause of 600 ms clears the

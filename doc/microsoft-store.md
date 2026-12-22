@@ -15,6 +15,27 @@ Keep credentials, private keys, tokens and verification documents out of Git.
 The Store ID identifies the listing. Keep the same package identity across
 updates. The reservation does not establish certification or publication.
 
+## First use and privacy
+
+Only the Microsoft Store edition asks for permission to store and process
+financial information. Before any document probe, automatic reopening,
+Explorer activation or statement import, it shows **Your data, your choice.**
+The user can read the [bundled privacy policy](../PRIVACY.md) offline and
+return without agreeing. Quit, Escape from the first screen and closing the
+window exit without opening a file or saving consent.
+
+**I agree and wish to continue** saves the current consent revision in
+the user's application settings. A failed save stops startup and reports
+the error. Successful agreement resumes the original launch, including a
+requested file in preference to the remembered one. A missing or unrecognized
+revision prompts again. A change to the scope of data processing requires
+reviewing the revision. No document format or database setting is involved.
+
+Check first launch with a fresh Windows test profile and synthetic files.
+Try quitting before agreement, reading the policy, opening a path containing
+spaces from Explorer and restarting after agreement. Confirm that the direct
+download skips consent and that both editions offer **About → Privacy policy…**.
+
 ## Development MSIX verification
 
 On 2026-12-22 UTC, MakeAppx built and validated the unsigned x64 package on
@@ -117,9 +138,12 @@ The script builds in `build-package/ms-store/` and stages the same Qt, QML,
 runtime libraries and license files as the [Windows installer](../packaging/README.md#windows-installer)
 in `dist/ms-store/iSpentIt/`. Custom `--build-dir` and `--dist` roots also get
 the `ms-store/` suffix. The Release build requires rules on, diagnostics off
-and `ISPENTIT_UPDATES=OFF`. The staged executable must create a synthetic
-file with development libraries hidden and report `GitHub updates OFF`.
-The ordinary setup EXE must report `GitHub updates ON`.
+and `ISPENTIT_UPDATES=OFF` with `ISPENTIT_MS_STORE=ON`. The staged executable
+must create a synthetic file with development libraries hidden and report
+`GitHub updates OFF` and `Store consent ON`. The ordinary setup EXE must
+report `GitHub updates ON` and `Store consent OFF`. Store package checks
+load the privacy screen without displaying it or recording consent. They
+use isolated settings, reject file arguments and skip interactive startup.
 
 The build renders the installed light icon at 44, 50 and 150 pixels.
 [MakeAppx](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool)

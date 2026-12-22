@@ -14,7 +14,7 @@ ApplicationWindow {
     transientParent: mainWindow
     modality: Qt.ApplicationModal
     flags: Qt.Dialog
-    title: page === 0 ? "About iSpentIt" : page === 1 ? "License and terms" : "Third-party software"
+    title: ["About iSpentIt", "License and terms", "Third-party software", "Privacy policy"][page]
     width: page === 0 ? 500 : 780
     height: page === 0 ? minimumHeight : 640
     minimumWidth: 440
@@ -41,6 +41,7 @@ ApplicationWindow {
         page = 0
         Qt.callLater(function() {
             if (previous === 1) licenseButton.forceActiveFocus()
+            else if (previous === 3) privacyButton.forceActiveFocus()
             else noticesButton.forceActiveFocus()
         })
     }
@@ -98,6 +99,11 @@ ApplicationWindow {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             }
             Item { Layout.fillHeight: true }
+            Button {
+                id: privacyButton; objectName: "aboutPrivacy"; text: "Privacy policy…"
+                Layout.alignment: Qt.AlignHCenter
+                onClicked: about.showPage(3)
+            }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 Button { id: licenseButton; objectName: "aboutLicense"; text: "License and terms…"; onClicked: about.showPage(1) }
@@ -105,7 +111,7 @@ ApplicationWindow {
             }
         }
         Label {
-            visible: about.page !== 0
+            visible: about.page === 1 || about.page === 2
             text: about.title; font.bold: true; font.pixelSize: 20
             Layout.fillWidth: true; wrapMode: Text.Wrap
         }
@@ -145,11 +151,12 @@ ApplicationWindow {
                 contentWidth: availableWidth
                 TextArea {
                     id: licenseText; objectName: "aboutNoticeText"
-                    text: about.page === 1 ? information.terms : ((components.model[components.currentIndex] || {}).text || "")
-                    textFormat: TextEdit.PlainText
+                    text: about.page === 3 ? information.privacyPolicy
+                        : about.page === 1 ? information.terms : ((components.model[components.currentIndex] || {}).text || "")
+                    textFormat: about.page === 3 ? TextEdit.MarkdownText : TextEdit.PlainText
                     wrapMode: TextEdit.Wrap
                     readOnly: true; selectByMouse: true; activeFocusOnTab: true
-                    Accessible.name: about.page === 1 ? "License and terms" : "Third-party notice"
+                    Accessible.name: about.page === 2 ? "Third-party notice" : about.title
                     background: Rectangle { color: about.palette.base; border.color: licenseText.activeFocus ? about.palette.highlight : about.palette.mid }
                 }
             }

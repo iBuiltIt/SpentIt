@@ -27,6 +27,9 @@ QByteArray resource(const QString& path) {
 QString AboutInfo::terms() const {
     return QString::fromUtf8(resource(QStringLiteral(":/ispentit/about/terms.txt")));
 }
+QString AboutInfo::privacyPolicy() const {
+    return QString::fromUtf8(resource(QStringLiteral(":/ispentit/about/PRIVACY.md")));
+}
 QVariantList AboutInfo::components() const {
     return QJsonDocument::fromJson(resource(QStringLiteral(":/ispentit/about/components.json"))).array().toVariantList();
 }

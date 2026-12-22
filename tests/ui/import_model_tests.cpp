@@ -2,6 +2,9 @@
 #include <QThread>
 #include <QScreen>
 #include "import_model.hpp"
+#include "store_consent.hpp"
+#include <QScopeGuard>
+#include <QTimer>
 #include <ispentit/storage_document_gateway.hpp>
 #include <QTest>
 #include <QSignalSpy>
@@ -2481,6 +2484,113 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(quit,"clicked"));QVERIFY(window->isVisible());QVERIFY(m.busy());
         QVERIFY(window->findChild<QObject*>("shutdownProgressDialog")->property("visible").toBool());
         QTRY_VERIFY(!m.busy() && !m.state().value("active").toBool());QTRY_VERIFY(!window->isVisible());
+    }
+    void storeConsent_data() {
+        QTest::addColumn<QString>("action");
+        for (const auto* action : {"quit", "close", "escape", "agree", "writeFailure"})
+            QTest::newRow(action) << QString(action);
+    }
+    void storeConsent() {
+        QFETCH(QString, action);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto remembered = dir.filePath("Remembered Ledger.ispentit");
+        const auto launched = dir.filePath("Explorer Ledger.spentit");
+        if (action == "agree") {
+            ImportModel owner(storage::document_gateway());
+            create(owner, launched);
+            run(owner, "close");
+        }
+        QSettings().setValue("datasetPath", remembered);
+        const auto key = QStringLiteral("MicrosoftStore/financialDataConsent");
+        const auto file = dir.filePath("consent.ini");
+        QSettings preferences(file, QSettings::IniFormat);
+        QCOMPARE(requestStoreConsent(preferences, true), StoreConsent::packageChecked);
+        QVERIFY(!preferences.contains(key));
+        if (action == "writeFailure") {
+            // A directory at the settings filename prevents a durable save.
+            QVERIFY(QDir().mkdir(file));
+        } else if (action == "agree") {
+            preferences.setValue(key, "unknown-revision");
+        }
+        const bool quitOnClose = QGuiApplication::quitOnLastWindowClosed();
+        bool shown = false;
+        QTimer drive;
+        drive.setSingleShot(true);
+        connect(&drive, &QTimer::timeout, &drive, [&] {
+            for (auto* top : QGuiApplication::topLevelWindows()) {
+                if (top->objectName() != "storeConsent" || !top->isVisible()) continue;
+                auto* w = qobject_cast<QQuickWindow*>(top);
+                QVERIFY(w);
+                const auto cleanup = qScopeGuard([w] { if (w->isVisible()) w->close(); });
+                shown = true;
+                QVERIFY(QTest::qWaitForWindowExposed(w));
+                auto* read = visualItem(w->contentItem(), "readPrivacy");
+                auto* agree = visualItem(w->contentItem(), "consentAgree");
+                auto* quit = visualItem(w->contentItem(), "consentQuit");
+                QVERIFY(read && agree && quit);
+                QVERIFY(!agree->hasActiveFocus());
+                const auto capture = qEnvironmentVariable("ISPENTIT_CONSENT_CAPTURE");
+                if (!capture.isEmpty()) {
+                    QTest::qWait(100);
+                    QVERIFY(w->grabWindow().save(capture + ".png"));
+                }
+                read->forceActiveFocus();
+                QTest::keyClick(w, Qt::Key_Space);
+                QVERIFY(!agree->isVisible());
+                auto* policy = visualItem(w->contentItem(), "consentPolicyText");
+                QVERIFY(policy && policy->isVisible() && policy->property("readOnly").toBool());
+                QVERIFY(policy->property("text").toString().contains("this policy. Ever."));
+                QVERIFY(!preferences.contains(key) || action == "agree");
+                auto* back = visualItem(w->contentItem(), "consentBack");
+                QVERIFY(back);
+                if (action == "escape") QTest::keyClick(w, Qt::Key_Escape);
+                else QVERIFY(QMetaObject::invokeMethod(back, "clicked"));
+                QVERIFY(agree->isVisible());
+                QVERIFY(read->hasActiveFocus());
+                w->resize(w->minimumSize());
+                QTest::qWait(50);
+                QVERIFY(agree->width() >= agree->implicitWidth());
+                QVERIFY(agree->mapToScene(QPointF(agree->width(), agree->height())).y() <= w->height());
+                if (action == "close") w->close();
+                else if (action == "escape") QTest::keyClick(w, Qt::Key_Escape);
+                else QVERIFY(QMetaObject::invokeMethod(action == "quit" ? quit : agree, "clicked"));
+                QVERIFY(!w->isVisible());
+                return;
+            }
+        });
+        drive.start(50);
+        const auto result = requestStoreConsent(preferences);
+        QVERIFY(shown);
+        QCOMPARE(QGuiApplication::quitOnLastWindowClosed(), quitOnClose);
+        QCOMPARE(QSettings().value("datasetPath").toString(), remembered);
+        QVERIFY(!QFileInfo::exists(remembered));
+        if (action == "writeFailure") {
+            QCOMPARE(result, StoreConsent::saveFailed);
+        } else if (action == "agree") {
+            QCOMPARE(result, StoreConsent::granted);
+            QSettings next(file, QSettings::IniFormat);
+            shown = false;
+            drive.start(50);
+            QCOMPARE(requestStoreConsent(next), StoreConsent::granted);
+            QVERIFY(!shown);
+            drive.stop();
+            ImportModel model(storage::document_gateway());
+            model.setLaunchDocument(launched);
+            QSignalSpy commands(&model, &ImportModel::completed);
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("workflow", &model);
+            engine.load(QUrl("qrc:/ispentit/ImportMain.qml"));
+            QVERIFY(!engine.rootObjects().isEmpty());
+            QTRY_VERIFY(!model.busy() && model.state().value("active").toBool());
+            QCOMPARE(commands.size(), 1);
+            QCOMPARE(commands.first().first().toString(), QString("open"));
+            QCOMPARE(model.state().value("path").toString(), launched);
+            run(model, "close");
+        } else {
+            QCOMPARE(result, StoreConsent::declined);
+            QVERIFY(!preferences.contains(key));
+        }
     }
     void startupDataset_data() {
         QTest::addColumn<QString>("kind");

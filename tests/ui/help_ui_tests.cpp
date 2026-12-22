@@ -232,6 +232,21 @@ private slots:
             QVERIFY(about->grabWindow().save(capture + "-terms.png"));
         }
         QVERIFY(click(about, "aboutBack"));
+        QVERIFY(click(about, "aboutPrivacy"));
+        QCOMPARE(about->title(), QString("Privacy policy"));
+        auto* policy = visual(about->contentItem(), "aboutNoticeText");
+        QVERIFY(policy && policy->property("readOnly").toBool());
+        QVERIFY(info->privacyPolicy().contains("Your data, your choice."));
+        QVERIFY(policy->property("text").toString().contains("I have no access to your financial information."));
+        QVERIFY(policy->property("text").toString().contains("this policy. Ever."));
+        if (!capture.isEmpty()) {
+            QTest::qWait(100);
+            QVERIFY(about->grabWindow().save(capture + "-privacy.png"));
+        }
+        QVERIFY(click(about, "aboutBack"));
+        auto* privacy = visual(about->contentItem(), "aboutPrivacy");
+        QVERIFY(privacy);
+        QTRY_VERIFY(privacy->hasActiveFocus());
         QVERIFY(click(about, "aboutNotices"));
         QCOMPARE(about->property("page").toInt(), 2);
         const auto rows = info->components();
@@ -341,7 +356,7 @@ private slots:
         auto* about = namedWindow("aboutWindow");
         QVERIFY(about);
         QTRY_VERIFY(about->isVisible());
-        QVERIFY(click(about, "aboutLicense"));
+        QVERIFY(click(about, "aboutPrivacy"));
         QVERIFY(click(about, "aboutClose"));
         QTRY_VERIFY(!about->isVisible());
         QTRY_VERIFY(field->hasActiveFocus());

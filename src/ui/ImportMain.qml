@@ -2790,7 +2790,10 @@ ApplicationWindow {
             if(success && action==="begin_manual"){editorClosed=false;Qt.callLater(function(){ledger.positionViewAtIndex(workflow.selectedRowIndex(),ListView.Contain);editPayee.forceActiveFocus()})}
         }
     }
+    // Noninteractive Store package checks use only their temporary synthetic file.
+    property bool packageCheck: false
     Component.onCompleted: {
+        if(packageCheck) return
         workflow.restoreWindowPosition(window)
         if(!workflow.launchHeld){startupPending=!!s.startup;probeTimer.start()}
         Qt.callLater(clampLedgerColumns)

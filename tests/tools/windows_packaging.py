@@ -109,10 +109,15 @@ class WindowsPackagingTests(unittest.TestCase):
                     package.configure_and_build_windows(self.root, self.root, self.root, self.root, {}, [], store=store)
                 cache = self.root / "CMakeCache.txt"
                 base = "CMAKE_BUILD_TYPE:STRING=Release\nISPENTIT_RULES:BOOL=ON\nISPENTIT_DIAGNOSTICS:BOOL=OFF\n"
-                cache.write_text(base + f"ISPENTIT_UPDATES:BOOL={updates}\n")
+                consent = "ON" if store else "OFF"
+                cache.write_text(base + f"ISPENTIT_UPDATES:BOOL={updates}\nISPENTIT_MS_STORE:BOOL={consent}\n")
                 build()
                 self.assertIn(f"-DISPENTIT_UPDATES={updates}", run.call_args_list[-2].args[0])
+                self.assertIn(f"-DISPENTIT_MS_STORE={consent}", run.call_args_list[-2].args[0])
                 self.assertEqual("ispentit_msix_icons" in run.call_args.args[0], store)
+                cache.write_text(base + f"ISPENTIT_UPDATES:BOOL={updates}\nISPENTIT_MS_STORE:BOOL={updates}\n")
+                with self.assertRaisesRegex(SystemExit, "ISPENTIT_MS_STORE"):
+                    build()
                 cache.write_text(base + "ISPENTIT_UPDATES:BOOL=" + ("ON" if store else "OFF"))
                 with self.assertRaisesRegex(SystemExit, "ISPENTIT_UPDATES"):
                     build()
@@ -121,13 +126,14 @@ class WindowsPackagingTests(unittest.TestCase):
         profile = {k: str(self.root) for k in ("SystemRoot", "LOCALAPPDATA", "USERPROFILE")}
         with patch.dict(os.environ, profile), patch.object(package.subprocess, "run") as run:
             for store in (True, False):
-                for policy in ("ON", "OFF", "missing"):
+                for policy, consent in (("ON", "OFF"), ("OFF", "ON"), ("OFF", "OFF"),
+                                        ("ON", "ON"), ("missing", "OFF"), ("OFF", "missing")):
                     path = self.root / "smoke" / "smoke.ispentit"
                     path.parent.mkdir()
                     path.write_bytes(b"synthetic")
-                    output = f"GitHub updates {policy}\nCreated {path}\n"
+                    output = f"GitHub updates {policy}\nStore consent {consent}\nCreated {path}\n"
                     run.return_value = subprocess.CompletedProcess([], 0, output)
-                    if policy == ("OFF" if store else "ON"):
+                    if (policy, consent) == (("OFF", "ON") if store else ("ON", "OFF")):
                         package.windows_smoke(self.root / "stage", store=store)
                     else:
                         with self.assertRaisesRegex(SystemExit, "wrong Windows build"):

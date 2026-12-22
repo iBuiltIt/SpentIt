@@ -1092,6 +1092,7 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
             raise SystemExit(f"{tool} is required to package on Windows.")
     output = build / "app"
     updates = "OFF" if store else "ON"
+    store_build = "ON" if store else "OFF"
     cmake = [
         "cmake", "-S", str(REPO), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
@@ -1103,6 +1104,7 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
         "-DISPENTIT_IMPORT_UI=ON",
         "-DISPENTIT_RULES=ON",
         f"-DISPENTIT_UPDATES={updates}",
+        f"-DISPENTIT_MS_STORE={store_build}",
         "-DISPENTIT_DIAGNOSTICS=OFF",
         f"-DISPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         f"-DISPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
@@ -1111,7 +1113,8 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
     run(cmake, env=env)
     cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines()
     for setting in ("CMAKE_BUILD_TYPE:STRING=Release", "ISPENTIT_DIAGNOSTICS:BOOL=OFF",
-                    "ISPENTIT_RULES:BOOL=ON", f"ISPENTIT_UPDATES:BOOL={updates}"):
+                    "ISPENTIT_RULES:BOOL=ON", f"ISPENTIT_UPDATES:BOOL={updates}",
+                    f"ISPENTIT_MS_STORE:BOOL={store_build}"):
         if setting not in cache:
             raise SystemExit(f"Windows packaging requires {setting}")
     targets = ["ispentit_import_experiment", "ispentit_controls_styleplugin"]
@@ -1470,6 +1473,9 @@ def windows_smoke(stage: Path, *, store: bool) -> None:
         expected = "GitHub updates OFF" if store else "GitHub updates ON"
         if expected not in text.splitlines():
             raise SystemExit(f"wrong Windows build or missing update policy, expected {expected}")
+        consent = "Store consent ON" if store else "Store consent OFF"
+        if consent not in text.splitlines():
+            raise SystemExit(f"wrong Windows build or missing consent policy, expected {consent}")
         if not path.is_file() or path.stat().st_size <= 0:
             raise SystemExit(f"create reported success but {path} is missing")
         log(f"clean launch created a file ({path.stat().st_size} bytes)")

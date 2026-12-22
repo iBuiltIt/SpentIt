@@ -5,6 +5,9 @@
 #include "diagnostic_transport.hpp"
 #endif
 #include "import_model.hpp"
+#ifdef ISPENTIT_MS_STORE
+#include "store_consent.hpp"
+#endif
 #include "help/help_catalog.hpp"
 #include <ispentit/storage_document_gateway.hpp>
 #include <QGuiApplication>
@@ -120,6 +123,22 @@ int main(int argc,char** argv) {
         QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,smokeSettings->path());
         if(!smokeCreate) QSettings().setValue("datasetPath",smokeSettings->path()+"/missing.ispentit");
     }
+#ifdef ISPENTIT_MS_STORE
+    // No workflow, document gateway, remembered path or file probe until agreement.
+    {
+        QSettings settings;
+        const auto result = requestStoreConsent(settings, smoke || smokeCreate);
+        if (result == StoreConsent::declined) return 0;
+        if (result == StoreConsent::saveFailed) {
+            reportLaunchError(QStringLiteral("iSpentIt could not save your choice. Check that you can save settings and reopen iSpentIt. No file was opened."));
+            return 1;
+        }
+        if (result != ((smoke || smokeCreate) ? StoreConsent::packageChecked : StoreConsent::granted)) {
+            reportLaunchError(QStringLiteral("iSpentIt could not load the privacy screen. Reinstall iSpentIt and try again. No file was opened."));
+            return 1;
+        }
+    }
+#endif
     ImportModel model(ispentit::storage::document_gateway((QStandardPaths::writableLocation(QStandardPaths::CacheLocation)+"/verification").toStdString()));
     if(!launchPath.isEmpty()) model.setLaunchDocument(launchPath);
     if(!statementPath.isEmpty()) model.deliverLaunchStatement(statementPath);
@@ -139,6 +158,9 @@ int main(int argc,char** argv) {
     HelpCatalog helpCatalog;
     helpCatalog.load(QStringLiteral(":/ispentit/help/manifest.json"));
     QQmlApplicationEngine engine;
+#ifdef ISPENTIT_MS_STORE
+    if (smoke || smokeCreate) engine.setInitialProperties({{"packageCheck", true}});
+#endif
     engine.rootContext()->setContextProperty("workflow",&model);
     engine.rootContext()->setContextProperty("helpCatalog",&helpCatalog);
     {ispentit::diagnostics::Span qmlSpan(ispentit::diagnostics::Code::qml_creation);
@@ -163,6 +185,11 @@ int main(int argc,char** argv) {
     }
     if(smokeCreate) {
         std::cout<<"GitHub updates "<<(model.updates()->available() ? "ON" : "OFF")<<'\n';
+#ifdef ISPENTIT_MS_STORE
+        std::cout<<"Store consent ON\n";
+#else
+        std::cout<<"Store consent OFF\n";
+#endif
         const QString path=smokeSettings->path()+"/smoke.ispentit";
         QObject::connect(&model,&ImportModel::completed,&app,[&](const QString& action,bool success){
             if(action!="create") return;
