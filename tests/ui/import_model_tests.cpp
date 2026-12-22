@@ -2544,7 +2544,10 @@ private slots:
                 QVERIFY(!preferences.contains(key) || action == "agree");
                 auto* back = visualItem(w->contentItem(), "consentBack");
                 QVERIFY(back);
-                if (action == "escape") QTest::keyClick(w, Qt::Key_Escape);
+                if (action == "escape") {
+                    QVERIFY(policy->hasActiveFocus());
+                    QTest::keyClick(w, Qt::Key_Escape);
+                }
                 else QVERIFY(QMetaObject::invokeMethod(back, "clicked"));
                 QVERIFY(agree->isVisible());
                 QVERIFY(read->hasActiveFocus());

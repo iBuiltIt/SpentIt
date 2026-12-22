@@ -96,6 +96,7 @@ ApplicationWindow {
                 readOnly: true
                 selectByMouse: true
                 activeFocusOnTab: true
+                Keys.onEscapePressed: consent.back()
             }
         }
         Button {

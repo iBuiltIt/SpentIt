@@ -243,7 +243,9 @@ private slots:
             QTest::qWait(100);
             QVERIFY(about->grabWindow().save(capture + "-privacy.png"));
         }
-        QVERIFY(click(about, "aboutBack"));
+        QTRY_VERIFY(policy->hasActiveFocus());
+        QTest::keyClick(about, Qt::Key_Escape);
+        QTRY_COMPARE(about->property("page").toInt(), 0);
         auto* privacy = visual(about->contentItem(), "aboutPrivacy");
         QVERIFY(privacy);
         QTRY_VERIFY(privacy->hasActiveFocus());

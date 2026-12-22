@@ -156,6 +156,7 @@ ApplicationWindow {
                     textFormat: about.page === 3 ? TextEdit.MarkdownText : TextEdit.PlainText
                     wrapMode: TextEdit.Wrap
                     readOnly: true; selectByMouse: true; activeFocusOnTab: true
+                    Keys.onEscapePressed: about.back()
                     Accessible.name: about.page === 2 ? "Third-party notice" : about.title
                     background: Rectangle { color: about.palette.base; border.color: licenseText.activeFocus ? about.palette.highlight : about.palette.mid }
                 }
