@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(iSpentIt VERSION 1.0.7 LANGUAGES CXX)
+project(iSpentIt VERSION 1.0.8 LANGUAGES CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
   message(FATAL_ERROR "Use an out-of-source build (see doc/building.md)")
