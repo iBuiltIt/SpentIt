@@ -6,6 +6,34 @@ JSON exchange remains version 1. See [release schema](release-schema.md) and
 [file exchange](file-exchange.md). For implementation work, use the
 [contract index](README.md) and [build and test guide](building.md).
 
+## GitHub release 1.0.8 — 2026-12-22 UTC
+
+[iSpentIt 1.0.8](https://github.com/iBuiltIt/iSpentIt/releases/tag/v1.0.8)
+was published as the latest stable release from tag `v1.0.8` at
+commit [`9848791`](https://github.com/iBuiltIt/iSpentIt/commit/98487918f8006802f200a9ad66450892c7d4d9bd).
+In iSpentIt 1.0.7, choose **Check for updates now** in Settings, then
+**Install**. Users of SpentIt 1.0.6 or earlier need to install manually.
+
+- [Mac Apple Silicon DMG](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.8/iSpentIt-1.0.8-macos-arm64.dmg)
+- [Windows x64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.8/iSpentIt-1.0.8-windows-x64-setup.exe)
+- [Linux x86-64 installer](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.8/iSpentIt-1.0.8-linux-x64-setup.run)
+- [SHA256SUMS](https://github.com/iBuiltIt/iSpentIt/releases/download/v1.0.8/SHA256SUMS)
+
+All three installers matched their build hosts’ sizes and SHA-256 hashes.
+The packaged dependencies and offline notices matched the reviewed profiles.
+GitHub reported matching sizes and digests for all four assets. All four
+public downloads matched the staged files byte for byte.
+
+Apple notarized the signed Mac app and DMG. Both passed stapled ticket
+and Gatekeeper checks on macOS 27.2.1. All 300 Mac Release tests passed
+with default fault sweeps. The updater, Rules and native dark Help tests
+also passed with GitHub updates enabled. A disposable build of the 1.0.7
+Mac updater downloaded and verified the public 1.0.8 installer, closed a
+synthetic file, replaced the test app and relaunched in smoke mode.
+
+Native Windows and Linux direct-install workflows, recovery and full
+release suites remain unverified here, as does launch on macOS 14.4.
+
 ## Microsoft Store preparation — 2026-12-22 UTC
 
 The [Windows x64 development MSIX](microsoft-store.md#development-msix-verification)
@@ -19,8 +47,8 @@ The [PerMonitorV2 rebuild](microsoft-store.md#permonitorv2-verification)
 passed all 13 required Windows App Certification Kit tests. The
 [Blocked executables investigation](microsoft-store.md#blocked-executables-investigation)
 accounted for all 24 findings in the failed optional test. Full Windows
-S mode compatibility remains unverified. Use 1.0.8 for the next public
-release and repeat the kit checks on that build. The remaining native
+S mode compatibility remains unverified. Repeat the kit checks on the
+1.0.8 Store package before submission. The remaining native
 workflows and Store submission are pending.
 
 ## GitHub release 1.0.7 — 2026-12-21 UTC
@@ -47,8 +75,8 @@ All 300 Mac Release tests passed, including three UI tests that passed on
 serial rerun after two failures and a timeout under concurrent load.
 The new build opened and verified synthetic 1.0.6 files with and without
 passwords. A simulated 1.0.8 release selected the expected installers on
-all three platforms. Native Windows and Linux workflows, launch on macOS
-14.4 and a live update from 1.0.7 remain unverified.
+all three platforms. Native Windows and Linux workflows and launch on macOS
+14.4 were unverified at publication.
 
 ## GitHub release 1.0.6 — 2026-12-20 UTC
 
