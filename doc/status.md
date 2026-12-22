@@ -16,8 +16,10 @@ in both directions and document preservation on uninstall. The unsigned
 original matched its recorded SHA-256.
 
 The [PerMonitorV2 rebuild](microsoft-store.md#permonitorv2-verification)
-passed all 13 required Windows App Certification Kit tests. The optional
-Blocked executables test still failed. Use 1.0.8 for the next public
+passed all 13 required Windows App Certification Kit tests. The
+[Blocked executables investigation](microsoft-store.md#blocked-executables-investigation)
+accounted for all 24 findings in the failed optional test. Full Windows
+S mode compatibility remains unverified. Use 1.0.8 for the next public
 release and repeat the kit checks on that build. The remaining native
 workflows and Store submission are pending.
 

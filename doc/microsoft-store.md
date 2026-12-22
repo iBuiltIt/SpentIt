@@ -61,14 +61,37 @@ deployment. All 13 required tests passed, including DPI awareness. Ten of
 11 optional tests passed. **Blocked executables** still failed with the
 same 24 messages. Both unsigned packages retained their original checksums.
 
+Both updater configurations also passed startup, synthetic file creation
+and updater checks on macOS. The automated packaging tests simulate Windows
+tools.
+
+### Blocked executables investigation
+
+The PerMonitorV2 report in `dist/pmv2-20261221-234609/wack/WACK.xml`
+contains 24 findings. The Windows investigation accounted for all of them.
+
+| Count | Finding | Evidence |
+| --- | --- | --- |
+| 5 | Strings in `iSpentIt.exe` | Every exact occurrence of `CSi`, `rEG`, `dNx`, `cDB` and `cMD` fell within compressed PNG data in embedded manual screenshots or application artwork. The original image bytes and PNG chunk checksums verified. |
+| 14 | Strings in third-party DLLs | Incidental byte matches. |
+| 5 | Process-launch APIs | Genuine imports in `Qt6Core.dll`, `qwindows.dll` and `opengl32sw.dll`. |
+
+The only EXE in the MSIX was `iSpentIt.exe`. It had no process-launch
+imports or GitHub updater command. Windows Job Object accounting detected
+no child processes during startup and synthetic document creation. Other
+workflows could exercise different library code. Full Windows S mode
+compatibility remains unverified.
+
+[Microsoft classifies optional Desktop Bridge tests as informational for Store onboarding](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests#required-versus-optional-tests).
+Keep the implementation unchanged. Compare the release candidate's report
+with these findings and investigate any differences.
+
+### Remaining verification
+
 Before submission, rerun WACK on the release candidate and test an
 in-place MSIX upgrade, password handling, recovery and the full Rules
 workflow. Check that Explorer opens both `.ispentit` and `.spentit` files
 with spaces in their paths. Store certification and publication are pending.
-
-Both updater configurations also passed startup, synthetic file creation
-and updater checks on macOS. The automated packaging tests simulate Windows
-tools.
 
 ## Build on Windows x64
 
