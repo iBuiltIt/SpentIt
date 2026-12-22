@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-122 is complete. The next entry is MAN-125.
+Manual work through MAN-122 is complete. The next entry is MAN-126.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -13,7 +13,7 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 - Distinguish text already updated from outstanding text, screenshots, captions,
   examples, and cross-references. Merge overlapping work so pictures are
   recaptured once against the final UI.
-- Keep stable entry IDs. The next entry is MAN-125. Remove an entry from this
+- Keep stable entry IDs. The next entry is MAN-126. Remove an entry from this
   log once the affected content and pictures are in bundled Help.
 - Follow [Help contract](help.md). Use synthetic examples.
   Preserve topic and section identifiers. Never use private records.
@@ -36,6 +36,14 @@ the [Rules list](rules.md#workspace) total, numbering during search and
 position 3, preview it and save it. Refresh `rules-editor.png` and check
 `rules-preview.png` and `rules-leave.png` for visible list changes. Review
 captions and alt text with the new pictures. Text and pictures are pending.
+
+### MAN-125 — Microsoft Store updates (2026-12-22)
+
+In [Check for updates](../manual/backup-recovery.md#check-for-updates),
+explain that the [Store build](microsoft-store.md) updates through Microsoft
+Store and omits the GitHub update controls. Review the caption and alt text
+for `settings.png` with MAN-123 so readers know which build it shows.
+Text and picture review are pending.
 
 ## Recapturing pictures
 

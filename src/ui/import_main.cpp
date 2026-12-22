@@ -162,6 +162,7 @@ int main(int argc,char** argv) {
         }
     }
     if(smokeCreate) {
+        std::cout<<"GitHub updates "<<(model.updates()->available() ? "ON" : "OFF")<<'\n';
         const QString path=smokeSettings->path()+"/smoke.ispentit";
         QObject::connect(&model,&ImportModel::completed,&app,[&](const QString& action,bool success){
             if(action!="create") return;

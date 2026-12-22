@@ -15,6 +15,8 @@ installer. It bundles Qt, the libraries the program imports, and the Visual
 C++ runtime DLLs. --sign Authenticode-signs iSpentIt.exe and the installer
 when ISPENTIT_SIGN_THUMBPRINT, ISPENTIT_SIGN_SUBJECT, or ISPENTIT_SIGN_PFX is
 set. The certificate password stays in the environment.
+--ms-store instead builds an unsigned x64 MSIX for Partner Center under
+dist/ms-store, with GitHub updates compiled out.
 
 Linux writes dist/iSpentIt-<version>-linux-<arch>-setup.run, a per-user
 installer. It bundles Qt, the libraries the program imports, and registers
@@ -977,7 +979,8 @@ def environment_from_batch(command: str) -> dict[str, str] | None:
         key, value = line.split("=", 1)
         if not key or key.startswith("="):
             continue
-        env[key] = value
+        # cmd can preserve the spelling "Path". Python's plain dict is case-sensitive.
+        env["PATH" if key.upper() == "PATH" else key] = value
     if which_in("cl", env) is None:
         return None
     return env
@@ -1079,13 +1082,15 @@ def crt_directories(env: dict[str, str]) -> list[Path]:
     return found
 
 
-def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Path, env: dict[str, str], extra: list[str]) -> None:
+def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Path,
+                                env: dict[str, str], extra: list[str], *, store: bool) -> None:
     if not (SQLCIPHER_SOURCE / "sqlite3.c").is_file():
         raise SystemExit("SQLCipher source is missing. From the repository root, run the prepare step in doc/building.md.")
     for tool in ("cmake", "ninja"):
         if which_in(tool, env) is None:
             raise SystemExit(f"{tool} is required to package on Windows.")
     output = build / "app"
+    updates = "OFF" if store else "ON"
     cmake = [
         "cmake", "-S", str(REPO), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
@@ -1096,21 +1101,22 @@ def configure_and_build_windows(build: Path, qt: Path, openssl: Path, pcre2: Pat
         "-DISPENTIT_IMPORT_WORKFLOW=ON",
         "-DISPENTIT_IMPORT_UI=ON",
         "-DISPENTIT_RULES=ON",
-        "-DISPENTIT_UPDATES=ON",
+        f"-DISPENTIT_UPDATES={updates}",
         "-DISPENTIT_DIAGNOSTICS=OFF",
         f"-DISPENTIT_SQLCIPHER_SOURCE={SQLCIPHER_SOURCE}",
         f"-DISPENTIT_APPLICATION_OUTPUT_DIRECTORY={output}",
         *extra,
     ]
     run(cmake, env=env)
-    cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
-    if "ISPENTIT_DIAGNOSTICS:BOOL=ON" in cache:
-        raise SystemExit("refusing to package a diagnostics build")
-    if "ISPENTIT_RULES:BOOL=ON" not in cache:
-        raise SystemExit("refusing to package without rules")
-    if "ISPENTIT_UPDATES:BOOL=ON" not in cache:
-        raise SystemExit("refusing to package without update checks")
-    run(["cmake", "--build", str(build), "--target", "ispentit_import_experiment", "--target", "ispentit_controls_styleplugin", "--parallel", "2"], env=env)
+    cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines()
+    for setting in ("CMAKE_BUILD_TYPE:STRING=Release", "ISPENTIT_DIAGNOSTICS:BOOL=OFF",
+                    "ISPENTIT_RULES:BOOL=ON", f"ISPENTIT_UPDATES:BOOL={updates}"):
+        if setting not in cache:
+            raise SystemExit(f"Windows packaging requires {setting}")
+    targets = ["ispentit_import_experiment", "ispentit_controls_styleplugin"]
+    if store:
+        targets.append("ispentit_msix_icons")
+    run(["cmake", "--build", str(build), "--target", *targets, "--parallel", "2"], env=env)
 
 
 def built_windows_exe(build: Path) -> Path:
@@ -1359,7 +1365,40 @@ def compile_installer(stage: Path, dist: Path, version: str, env: dict[str, str]
     return final
 
 
-def windows_smoke(stage: Path) -> None:
+def msix_manifest(version: str) -> str:
+    # The Store owns the fourth component. Do not coerce an invalid release.
+    if (not re.fullmatch(r"[1-9][0-9]{0,4}(?:\.(?:0|[1-9][0-9]{0,4})){2}", version)
+            or any(int(n) > 65535 for n in version.split("."))):
+        raise SystemExit(f"invalid Microsoft Store version: {version}")
+    template = REPO / "packaging" / "windows" / "AppxManifest.xml.in"
+    return template.read_text(encoding="utf-8").replace("@VERSION@", version + ".0")
+
+
+def pack_msix(stage: Path, build: Path, qt: Path, version: str, env: dict[str, str]) -> Path:
+    makeappx = which_in("makeappx.exe", env)
+    if not makeappx:
+        raise SystemExit("MakeAppx.exe is required. Install the Windows SDK and use an x64 developer shell.")
+    manifest = msix_manifest(version)
+    assets = stage / "Assets"
+    assets.mkdir()
+    icons = build / "src" / "ui" / "ispentit_msix_icons.exe"
+    icon_env = dict(env)
+    icon_env["PATH"] = str(qt / "bin") + os.pathsep + env.get("PATH", "")
+    run([str(icons), str(REPO / "assets" / "images" / "iSpentIt_light_1024.png"), str(assets)], env=icon_env)
+    (stage / "AppxManifest.xml").write_text(manifest, encoding="utf-8")
+    dist = stage.parent
+    artifact = dist / f"iSpentIt-{version}-windows-x64.msix"
+    # Keep the last complete artifact until the SDK finishes validation.
+    with tempfile.TemporaryDirectory(dir=dist) as work:
+        pending = Path(work) / artifact.name
+        run([makeappx, "pack", "/no", "/h", "SHA256", "/d", str(stage), "/p", str(pending)], env=env)
+        if not pending.is_file() or not pending.stat().st_size:
+            raise SystemExit("MakeAppx did not produce an MSIX")
+        pending.replace(artifact)
+    return artifact
+
+
+def windows_smoke(stage: Path, *, store: bool) -> None:
     system = os.environ.get("SystemRoot")
     if not system or not os.environ.get("LOCALAPPDATA") or not os.environ.get("USERPROFILE"):
         raise SystemExit("the Windows package check needs SystemRoot, LOCALAPPDATA, and USERPROFILE")
@@ -1411,6 +1450,9 @@ def windows_smoke(stage: Path) -> None:
             raise SystemExit(f"clean launch failed ({result.returncode})\n{tail}")
         path = Path(created[-1].strip())
         created_dir = path.parent
+        expected = "GitHub updates OFF" if store else "GitHub updates ON"
+        if expected not in text.splitlines():
+            raise SystemExit(f"wrong Windows build or missing update policy, expected {expected}")
         if not path.is_file() or path.stat().st_size <= 0:
             raise SystemExit(f"create reported success but {path} is missing")
         log(f"clean launch created a file ({path.stat().st_size} bytes)")
@@ -1433,7 +1475,7 @@ def package_windows(args: argparse.Namespace) -> None:
     marker = dist / "INCOMPLETE"
     marker.write_text("Packaging has not completed. Do not distribute this directory.\n", encoding="utf-8")
     if not args.skip_build:
-        configure_and_build_windows(build, qt, openssl, pcre2, env, args.cmake_args)
+        configure_and_build_windows(build, qt, openssl, pcre2, env, args.cmake_args, store=args.ms_store)
     source = built_windows_exe(build)
     stage = dist / "iSpentIt"
     if stage.exists():
@@ -1470,11 +1512,14 @@ def package_windows(args: argparse.Namespace) -> None:
     assert_release_x64(stage, env)
     if args.sign:
         sign_file(stage / "iSpentIt.exe", env)
-    windows_smoke(stage)
-    installer = compile_installer(stage, dist, version, env, args.sign)
+    windows_smoke(stage, store=args.ms_store)
+    if args.ms_store:
+        installer = pack_msix(stage, build, qt, version, env)
+    else:
+        installer = compile_installer(stage, dist, version, env, args.sign)
     record_sha256(dist, installer)
     marker.unlink()
-    log(f"installer ready: {installer}")
+    log(f"unsigned Store package ready: {installer}" if args.ms_store else f"installer ready: {installer}")
     log(f"staged app: {stage}")
 
 
@@ -2028,11 +2073,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--build-dir", type=Path, default=REPO / "build-package")
     parser.add_argument("--dist", type=Path, default=REPO / "dist")
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--ms-store", action="store_true",
+                        help="Windows: build an unsigned MSIX for Partner Center in separate ms-store subdirectories.")
     parser.add_argument("--sign", action="store_true", help="macOS: Developer ID, DMG, and notarize when credentials are set. Windows: Authenticode-sign the app and the installer.")
     parser.add_argument("--identity", help="macOS codesign identity")
     parser.add_argument("--smoke", action="store_true", help="macOS: launch the packaged app with Homebrew hidden and create a file. Windows and Linux always do this check.")
     parser.add_argument("--cmake-args", action="append", default=[], help="extra cmake configure argument. Repeat for each one")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.ms_store:
+        if platform.system() != "Windows":
+            parser.error("--ms-store requires Windows and the Windows SDK")
+        if args.sign or args.identity is not None or args.skip_build:
+            parser.error("--ms-store cannot be combined with --sign, --identity or --skip-build")
+        args.build_dir /= "ms-store"
+        args.dist /= "ms-store"
+    return args
 
 
 def main(argv: list[str]) -> int:

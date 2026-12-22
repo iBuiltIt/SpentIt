@@ -1,8 +1,10 @@
 # Update checks
 
-A packaged iSpentIt can ask GitHub whether a newer release exists. The
-development build does not. `tools/package.py` configures the package with
-update checks on.
+The [Microsoft Store build](microsoft-store.md) receives updates through the
+Store. It and the default development build omit the GitHub updater and
+hide the update controls in Settings. Neither reads or changes the GitHub
+update preferences. The rest of this page covers direct downloads, which
+`tools/package.py` builds with GitHub updates enabled.
 
 ## Installing 1.0.7
 

@@ -1,5 +1,7 @@
 #include "update_check.hpp"
+#include "update_controller.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -43,6 +45,7 @@ QByteArray sampleRelease(const QString& tag, const QString& version, bool prerel
 class UpdateCheckTests : public QObject {
     Q_OBJECT
 private slots:
+    void configuredUpdatePolicy();
     void versionsCompareNumerically();
     void releaseJsonSelectsTheMatchingInstaller();
     void skipHidesTheLaunchPromptOnly();
@@ -55,6 +58,24 @@ private slots:
     void macBundleMustBeARealCopy();
     void fileHashMatchesKnownBytes();
 };
+
+void UpdateCheckTests::configuredUpdatePolicy() {
+    UpdateController controller;
+#ifdef EXPECT_GITHUB_UPDATES
+    QVERIFY(controller.available());
+#else
+    QVERIFY(!controller.available());
+    controller.setCheckEnabled(true);
+    controller.checkAutomatically();
+    controller.checkNow();
+    controller.install();
+    QVERIFY(!controller.checkEnabled());
+    QVERIFY(!controller.busy());
+    QVERIFY(!controller.downloading());
+    QVERIFY(controller.message().isEmpty());
+    QVERIFY(!controller.handOff());
+#endif
+}
 
 void UpdateCheckTests::versionsCompareNumerically() {
     const auto current = parseVersion(QStringLiteral("1.0.3"));
@@ -261,6 +282,7 @@ void UpdateCheckTests::fileHashMatchesKnownBytes() {
 }
 
 int main(int argc, char** argv) {
+    QCoreApplication app(argc, argv);
     UpdateCheckTests tests;
     return QTest::qExec(&tests, argc, argv);
 }

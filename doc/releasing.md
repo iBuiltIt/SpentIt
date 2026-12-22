@@ -1,5 +1,9 @@
 # Releasing iSpentIt
 
+For the Windows Store package, follow [Microsoft Store distribution](microsoft-store.md).
+It has its own checksums, approval and submission. The steps below publish
+the three direct downloads on GitHub.
+
 Use the Mac to coordinate the release. Push the tag first so the owner can
 build Windows and Linux while the Mac package is being signed. **Publishing
 the stable GitHub release makes the update visible to installed apps.**

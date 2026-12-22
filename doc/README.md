@@ -17,4 +17,4 @@ hand, then check the implementation and tests.
 | Reporting and exchange | [Report totals and drill-down](reporting.md), [PDF export](report-pdf.md), [QIF export and iSpentIt JSON exchange](file-exchange.md) |
 | Help and UI | [Contextual Help](help.md), [user-facing language](user-facing-language.md), [operation progress](documents.md#operation-progress), [manual update backlog](manual-update-backlog.md), [status explanation source](status-message-help-draft.md) |
 | Diagnostics | [Agent use and attachment](agent-diagnostics-guide.md), [diagnostics contract](application-diagnostics.md), [QIF diagnostic](qif-diagnostics.md) |
-| Distribution | [Releasing iSpentIt](releasing.md), [licensing](licensing.md), [platform packaging](../packaging/README.md), [update checks](updates.md) |
+| Distribution | [Releasing iSpentIt](releasing.md), [Microsoft Store](microsoft-store.md), [licensing](licensing.md), [platform packaging](../packaging/README.md), [update checks](updates.md) |

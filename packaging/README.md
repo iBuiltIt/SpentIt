@@ -48,6 +48,15 @@ Qt, OpenSSL, and PCRE2 are found from `CMAKE_PREFIX_PATH`, `OPENSSL_ROOT_DIR`, a
 
 `--sign` Authenticode-signs `iSpentIt.exe`, the setup program, and the uninstaller. Set one of `ISPENTIT_SIGN_THUMBPRINT`, `ISPENTIT_SIGN_SUBJECT`, or `ISPENTIT_SIGN_PFX`. A PFX password stays in `ISPENTIT_SIGN_PASSWORD`. The signature is timestamped with `ISPENTIT_SIGN_TIMESTAMP_URL`, or `http://timestamp.digicert.com` when that is unset. The script does not store the password. A new signed file can still show SmartScreen until Windows has seen that file widely. After More info, the verified publisher name is the certificate subject.
 
+## Microsoft Store MSIX
+
+On Windows, `python tools/package.py --ms-store` builds a separate x64 MSIX
+for Partner Center. It uses the Windows SDK's MakeAppx instead of Inno Setup,
+compiles out GitHub updates and keeps its build, staging and checksums in
+`ms-store/` under the chosen build and distribution directories.
+See [Microsoft Store distribution](../doc/microsoft-store.md) for the
+reserved identity, checks and submission procedure.
+
 ## Linux installer
 
 On Linux the same command writes `dist/iSpentIt-<version>-linux-<arch>-setup.run`. It configures `build-package/` unless that directory is already a build for another system. Pass `--build-dir` for a second directory. It leaves `./build/iSpentIt` alone. The download is the setup program. `dist/linux-app/` is the staged app the installer packs.

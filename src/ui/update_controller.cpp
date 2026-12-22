@@ -63,11 +63,7 @@ UpdateController::~UpdateController() {
 }
 
 bool UpdateController::available() const {
-#ifdef ISPENTIT_UPDATES
     return true;
-#else
-    return false;
-#endif
 }
 
 bool UpdateController::saveChoice(const QString& key, const QVariant& value) {
