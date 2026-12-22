@@ -55,6 +55,19 @@ and Discard changes affect the selected definition. Leaving with outstanding
 edits offers Save all changes, Discard all changes, or Cancel. Save validates
 every outstanding edit and does not apply transactions.
 
+The Rules heading shows the total in the working list, including disabled
+rules and the new draft. Removed rules are separate. Positions start at 1.
+Search keeps the full list's numbers and total. **Up** and **Down** move one
+position in that list. **Move…** takes the desired final position, including
+the first or last. Enter moves the row into place and scrolls it into view.
+Cancel or Escape leaves the order unchanged. The same rule stays open in
+the editor even if another rule moves past it.
+
+Moves are unsaved edits. Select the moved rule and choose **Save rule** to
+keep its position, or **Discard changes** to undo the edit. Preview uses
+the position that saving the selected rule would give it among the other
+saved rules. Neither operation includes unrelated drafts.
+
 Delete rule… is a named confirmation. It removes that definition and does not
 reverse transactions. Afterward, select the existing new draft first.
 

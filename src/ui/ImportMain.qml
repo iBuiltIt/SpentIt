@@ -1424,6 +1424,10 @@ ApplicationWindow {
             if(currentPage!=="rules" || ruleIndex<0)return
             const flick=rulesPage.contentItem
             let top=ruleEditor.mapToItem(flick.contentItem,0,0).y-60
+            if(ruleIndex===ruleModel.count-1) {
+                const row=ruleRepeater.itemAt(ruleIndex)
+                if(row)top=Math.min(top,row.mapToItem(flick.contentItem,0,0).y)
+            }
             const focused=window.activeFocusItem
             if(focused===ruleCategoryField || focused===ruleApplyButton) {
                 const bottom=focused.mapToItem(flick.contentItem,0,focused.height).y
@@ -2046,13 +2050,74 @@ ApplicationWindow {
         ruleModel.append(ruleRow({id:workflow.newIdentity(),enabled:true}))
         updateRulesDirty();ruleSearch.clear(); openRule(ruleModel.count-1)
     }
-    function moveRule(index, delta) {
-        let next=index+delta
-        if(next<0 || next>=ruleModel.count) return
+    function moveRule(index, next) {
+        if(index<0 || index>=ruleModel.count || next<0 || next>=ruleModel.count || index===next) return
         let moved=Object.assign({},ruleMovedIds);moved[ruleModel.get(index).id]=true;ruleMovedIds=moved
         ruleModel.move(index,next,1)
-        if(ruleIndex===index) ruleIndex=next; else if(ruleIndex===next) ruleIndex=index
+        if(ruleIndex===index) ruleIndex=next
+        else if(index<ruleIndex && ruleIndex<=next) --ruleIndex
+        else if(next<=ruleIndex && ruleIndex<index) ++ruleIndex
         updateRulesDirty()
+    }
+    Dialog {
+        id:moveRuleDialog;objectName:"moveRuleDialog"
+        title:"Move rule";modal:true;anchors.centerIn:parent
+        width:Math.min(400,window.width-40)
+        closePolicy:Popup.CloseOnEscape
+        property int sourceIndex: -1
+        property string ruleId: ""
+        property string ruleName: ""
+        function present(index) {
+            const row=ruleModel.get(index)
+            sourceIndex=index
+            ruleId=row.id
+            ruleName=row.label||"Rule "+(index+1)
+            rulePosition.text=String(index+1)
+            open()
+        }
+        onOpened:{rulePosition.forceActiveFocus();rulePosition.selectAll()}
+        function submit() {
+            if(!confirmMove.enabled || currentPage!=="rules" || sourceIndex>=ruleModel.count ||
+               ruleModel.get(sourceIndex).id!==ruleId)return
+            const next=Number(rulePosition.text)-1
+            close()
+            moveRule(sourceIndex,next)
+            ruleRevealTimer.stop()
+            Qt.callLater(function(){
+                if(currentPage!=="rules")return
+                ruleRows.forceLayout()
+                const row=ruleRepeater.itemAt(next)
+                if(!row || !row.visible)return
+                const flick=rulesPage.contentItem
+                const y=row.mapToItem(flick.contentItem,0,0).y
+                flick.contentY=Math.max(0,Math.min(y-rulesPage.availableHeight/3,flick.contentHeight-rulesPage.availableHeight))
+            })
+        }
+        ColumnLayout {
+            width:parent.width;spacing:12
+            Label {text:moveRuleDialog.ruleName;textFormat:Text.PlainText;elide:Text.ElideRight;Layout.fillWidth:true;Layout.minimumWidth:0}
+            RowLayout {
+                Label {text:"Move to position"}
+                NavigableTextField {
+                    id:rulePosition;objectName:"rulePosition";Layout.preferredWidth:80
+                    Accessible.name:"Move to position";Accessible.description:"1 to "+ruleModel.count
+                    inputMethodHints:Qt.ImhDigitsOnly
+                    readonly property bool valid:/^[0-9]+$/.test(text) && Number(text)>=1 && Number(text)<=ruleModel.count
+                    onAccepted:moveRuleDialog.submit()
+                }
+                Label {text:"of "+ruleModel.count}
+            }
+            Label {visible:!rulePosition.valid && rulePosition.text.length>0;text:"Enter a number from 1 to "+ruleModel.count+".";color:theme.error}
+            RowLayout {
+                Layout.alignment:Qt.AlignRight
+                Button {objectName:"cancelMoveRule";text:"Cancel";onClicked:moveRuleDialog.close()}
+                Button {
+                    id:confirmMove;objectName:"confirmMoveRule";text:"Move"
+                    enabled:!workflow.busy && rulePosition.valid && Number(rulePosition.text)!==moveRuleDialog.sourceIndex+1
+                    onClicked:moveRuleDialog.submit()
+                }
+            }
+        }
     }
     function toggleRule(index) { let row=ruleModel.get(index); if(!row) return; ruleModel.setProperty(index,"ruleOn",!row.ruleOn); updateRulesDirty() }
     function deleteRule(index) {
@@ -2118,7 +2183,14 @@ ApplicationWindow {
     function previewAccountRules() {
         if(!acceptRuleCategory())return
         let args={accountScope:true,allAccounts:ruleApplyAllAccounts,newOnly:ruleTransactionScope.currentIndex===1,replaceManual:false,unsaved:rulePreviewSingle?ruleChanged(ruleIndex):rulesDirty,singleRule:rulePreviewSingle}
-        if(rulePreviewSingle){args.rule=ruleModel.get(ruleIndex).id;if(ruleChanged(ruleIndex))args.rules=[ruleImage(ruleModel.get(ruleIndex))]}
+        if(rulePreviewSingle){
+            const row=ruleModel.get(ruleIndex)
+            args.rule=row.id
+            if(args.unsaved) {
+                args.rules=[ruleImage(row)]
+                if(ruleMovedIds[row.id])args.editorPosition=selectedRulePosition(row)
+            }
+        }
         else if(rulesDirty)args.rules=rulesImage()
         rulePendingPreviewKey=rulesPreviewKey();rulePreviewKey=""
         workflow.command("rules_preview",args)
@@ -2152,19 +2224,24 @@ ApplicationWindow {
         if(choices.length===1)editMatched(choices[0].rule)
         else if(choices.length>1)matchedRuleDialog.open()
     }
+    // Preview and Save use the same position among saved neighbours. Other
+    // unsaved definitions and edits stay out of both operations.
+    function selectedRulePosition(row) {
+        const savedPosition=ruleBaseline.findIndex(r=>r.id===row.id)
+        if(savedPosition>=0 && !ruleMovedIds[row.id])return savedPosition
+        for(let i=ruleIndex+1;i<ruleModel.count;i++) {
+            const id=ruleModel.get(i).id
+            if(!savedRule(id))continue
+            const before=ruleBaseline.findIndex(r=>r.id===id)
+            return savedPosition>=0 && savedPosition<before?before-1:before
+        }
+        return ruleBaseline.length-(savedPosition>=0?1:0)
+    }
     function saveRules(apply) {
         if(ruleIndex<0 || !acceptRuleCategory())return false
         let row=ruleModel.get(ruleIndex)
         let image=ruleBaseline.filter(r=>r.id!==row.id)
-        if(!row.pendingDelete) {
-            // Place this identity relative to saved neighbours; unrelated draft edits
-            // never enter this durable request.
-            let before=""
-            for(let i=ruleIndex+1;i<ruleModel.count;i++)if(image.some(r=>r.id===ruleModel.get(i).id)){before=ruleModel.get(i).id;break}
-            let savedPosition=ruleBaseline.findIndex(r=>r.id===row.id)
-            let position=savedPosition>=0 && !ruleMovedIds[row.id]?savedPosition:(before?image.findIndex(r=>r.id===before):image.length)
-            image.splice(position,0,ruleImage(row))
-        }
+        if(!row.pendingDelete)image.splice(selectedRulePosition(row),0,ruleImage(row))
         ruleSavingAll=false;ruleSavingId=row.id
         workflow.command("rules_save",{rules:image,apply:apply===true,rule:row.id,newOnly:ruleTransactionScope.currentIndex===1,allAccounts:ruleApplyAllAccounts})
         return true
@@ -4970,13 +5047,26 @@ ApplicationWindow {
                         id:rulesColumn;width:rulesPage.availableWidth;spacing:8
                         readonly property int ruleListSpacing: 6
                         readonly property int ruleButtonVerticalInset: 3
-                        readonly property int ruleNameColumnWidth: 240
-                        readonly property int ruleTypeColumnWidth: 180
-                        readonly property int ruleCategoryColumnWidth: 200
-                        readonly property int ruleOrderColumnWidth: ruleUpMeasure.implicitWidth+ruleListSpacing+ruleDownMeasure.implicitWidth
-                        Button {id:ruleUpMeasure;text:"Up";visible:false}
-                        Button {id:ruleDownMeasure;text:"Down";visible:false}
-                        Label {text:"Rules";font.pixelSize:20}
+                        component OrderButton: Button {
+                            implicitWidth:implicitContentWidth+20
+                            Layout.preferredWidth:implicitWidth;Layout.minimumWidth:implicitWidth;Layout.maximumWidth:implicitWidth
+                            Layout.preferredHeight:implicitHeight-2*rulesColumn.ruleButtonVerticalInset
+                            Layout.topMargin:rulesColumn.ruleButtonVerticalInset
+                            Layout.bottomMargin:rulesColumn.ruleButtonVerticalInset
+                        }
+                        Label {id:ruleNumberMeasure;text:"0000";visible:false}
+                        OrderButton {id:ruleUpMeasure;text:"Up";visible:false}
+                        OrderButton {id:ruleDownMeasure;text:"Down";visible:false}
+                        OrderButton {id:ruleMoveMeasure;text:"Move…";visible:false}
+                        readonly property int ruleNumberWidth: Math.ceil(ruleNumberMeasure.implicitWidth)
+                        readonly property int ruleOrderColumnWidth: ruleUpMeasure.implicitWidth+ruleDownMeasure.implicitWidth+ruleMoveMeasure.implicitWidth+2*ruleListSpacing
+                        // Reserve the scrollbar and controls before distributing space to text.
+                        readonly property int textWidth: rulesPage.availableWidth-32-ruleNumberWidth-ruleColumnEnabled.implicitWidth-ruleOrderColumnWidth-5*ruleListSpacing
+                        readonly property bool compactRules: textWidth<260
+                        readonly property int ruleNameColumnWidth: compactRules?Math.max(60,textWidth+2*ruleListSpacing):Math.min(240,Math.floor(textWidth*0.39))
+                        readonly property int ruleTypeColumnWidth: compactRules?0:Math.min(180,Math.floor(textWidth*0.30))
+                        readonly property int ruleCategoryColumnWidth: compactRules?0:Math.min(200,textWidth-ruleNameColumnWidth-ruleTypeColumnWidth)
+                        Label {objectName:"rulesHeading";text:s.rulesSupported?"Rules ("+ruleModel.count+")":"Rules";font.pixelSize:20}
                         ColumnLayout {Layout.fillWidth:true;visible:!!s.rulesSupported
                         Label {objectName:"rulesEmpty";visible:ruleModel.count===0;text:(s.ruleTombstones||[]).length?"No active rules.":"No rules yet."}
                         ClearableSearchField {visible:ruleModel.count>0;id:ruleSearch;objectName:"ruleSearch";placeholderText:"Search rules";Layout.fillWidth:true;onClearRequested:clearSearch()}
@@ -4993,16 +5083,17 @@ ApplicationWindow {
                         RowLayout {
                             id:ruleListHeader;objectName:"ruleListHeader";visible:ruleModel.count>0
                             Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;spacing:rulesColumn.ruleListSpacing
+                            Label {objectName:"ruleColumnNumber";text:"#";font.bold:true;horizontalAlignment:Text.AlignRight;Layout.preferredWidth:rulesColumn.ruleNumberWidth;Layout.minimumWidth:rulesColumn.ruleNumberWidth;Layout.maximumWidth:rulesColumn.ruleNumberWidth}
                             Label {id:ruleColumnEnabled;objectName:"ruleColumnEnabled";text:"Enabled";font.bold:true;Layout.preferredWidth:implicitWidth;Layout.minimumWidth:implicitWidth;Layout.maximumWidth:implicitWidth}
                             Label {objectName:"ruleColumnName";text:"Name";font.bold:true;leftPadding:8;Layout.preferredWidth:rulesColumn.ruleNameColumnWidth;Layout.minimumWidth:rulesColumn.ruleNameColumnWidth;Layout.maximumWidth:rulesColumn.ruleNameColumnWidth}
-                            Label {objectName:"ruleColumnType";text:"Type";font.bold:true;elide:Text.ElideRight;Layout.preferredWidth:rulesColumn.ruleTypeColumnWidth;Layout.minimumWidth:rulesColumn.ruleTypeColumnWidth;Layout.maximumWidth:rulesColumn.ruleTypeColumnWidth}
-                            Label {objectName:"ruleColumnCategory";text:"Category";font.bold:true;elide:Text.ElideRight;Layout.preferredWidth:rulesColumn.ruleCategoryColumnWidth;Layout.minimumWidth:rulesColumn.ruleCategoryColumnWidth;Layout.maximumWidth:rulesColumn.ruleCategoryColumnWidth}
+                            Label {objectName:"ruleColumnType";visible:!rulesColumn.compactRules;text:"Type";font.bold:true;elide:Text.ElideRight;Layout.preferredWidth:rulesColumn.ruleTypeColumnWidth;Layout.minimumWidth:rulesColumn.ruleTypeColumnWidth;Layout.maximumWidth:rulesColumn.ruleTypeColumnWidth}
+                            Label {objectName:"ruleColumnCategory";visible:!rulesColumn.compactRules;text:"Category";font.bold:true;elide:Text.ElideRight;Layout.preferredWidth:rulesColumn.ruleCategoryColumnWidth;Layout.minimumWidth:rulesColumn.ruleCategoryColumnWidth;Layout.maximumWidth:rulesColumn.ruleCategoryColumnWidth}
                             Label {objectName:"ruleColumnOrder";text:"Order";font.bold:true;Layout.preferredWidth:rulesColumn.ruleOrderColumnWidth;Layout.minimumWidth:rulesColumn.ruleOrderColumnWidth;Layout.maximumWidth:rulesColumn.ruleOrderColumnWidth}
                         }
                         Column {
-                            Layout.fillWidth:true
+                            id:ruleRows;Layout.fillWidth:true
                             Repeater {
-                                model:ruleModel
+                                id:ruleRepeater;model:ruleModel
                                 Item {
                                     id:ruleEntry
                                     required property int index
@@ -5022,10 +5113,14 @@ ApplicationWindow {
                                     visible:index===ruleIndex || ruleMatchesSearch(ruleEntry)
                                     width:rulesPage.availableWidth
                                     Rectangle {anchors.fill:parent;z:-1;color:ruleEntry.changed?theme.changed:"transparent";border.width:ruleIndex===ruleEntry.index?2:0;border.color:theme.focus}
-                                    height:visible?ruleRowLayout.implicitHeight:0
+                                    height:visible?ruleRowLayout.implicitHeight+(compactDetails.visible?compactDetails.implicitHeight+4:0):0
                                     enabled:true
                                     RowLayout {
                                     id:ruleRowLayout;anchors.left:parent.left;anchors.top:parent.top;anchors.leftMargin:8;spacing:rulesColumn.ruleListSpacing
+                                    Label {
+                                        objectName:"ruleNumber_"+index;text:String(index+1);horizontalAlignment:Text.AlignRight
+                                        Layout.preferredWidth:rulesColumn.ruleNumberWidth;Layout.minimumWidth:rulesColumn.ruleNumberWidth;Layout.maximumWidth:rulesColumn.ruleNumberWidth
+                                    }
                                     Item {
                                         implicitWidth:ruleColumnEnabled.implicitWidth;implicitHeight:ruleEnabledBox.implicitHeight
                                         Layout.preferredWidth:ruleColumnEnabled.implicitWidth;Layout.minimumWidth:ruleColumnEnabled.implicitWidth;Layout.maximumWidth:ruleColumnEnabled.implicitWidth
@@ -5051,28 +5146,29 @@ ApplicationWindow {
                                             Accessible.ignored:true
                                         }
                                     }
-                                    Label {objectName:"ruleType_"+index;text:(scope==="split"?"Split":"Transaction")+" · "+(scope==="split" && input==="payee"?"Parent payee":input);textFormat:Text.PlainText;elide:Text.ElideRight;clip:true;Layout.preferredWidth:rulesColumn.ruleTypeColumnWidth;Layout.minimumWidth:rulesColumn.ruleTypeColumnWidth;Layout.maximumWidth:rulesColumn.ruleTypeColumnWidth}
-                                    Label {objectName:"ruleCategory_"+index;text:actionSummary(ruleEntry);textFormat:Text.PlainText;elide:Text.ElideRight;clip:true;Layout.preferredWidth:rulesColumn.ruleCategoryColumnWidth;Layout.minimumWidth:rulesColumn.ruleCategoryColumnWidth;Layout.maximumWidth:rulesColumn.ruleCategoryColumnWidth}
-                                    Button {
+                                    Label {id:ruleTypeText;visible:!rulesColumn.compactRules;objectName:"ruleType_"+index;text:(scope==="split"?"Split":"Transaction")+" · "+(scope==="split" && input==="payee"?"Parent payee":input);textFormat:Text.PlainText;elide:Text.ElideRight;clip:true;Layout.preferredWidth:rulesColumn.ruleTypeColumnWidth;Layout.minimumWidth:rulesColumn.ruleTypeColumnWidth;Layout.maximumWidth:rulesColumn.ruleTypeColumnWidth}
+                                    Label {id:ruleCategoryText;visible:!rulesColumn.compactRules;objectName:"ruleCategory_"+index;text:actionSummary(ruleEntry);textFormat:Text.PlainText;elide:Text.ElideRight;clip:true;Layout.preferredWidth:rulesColumn.ruleCategoryColumnWidth;Layout.minimumWidth:rulesColumn.ruleCategoryColumnWidth;Layout.maximumWidth:rulesColumn.ruleCategoryColumnWidth}
+                                    OrderButton {
                                         id:moveUp;objectName:"moveRuleUp_"+index;text:"Up"
-                                        visible:index>0 && !ruleEntry.deletedDraft;enabled:visible;onClicked:moveRule(index,-1)
-                                        Layout.preferredWidth:implicitWidth;Layout.minimumWidth:implicitWidth;Layout.maximumWidth:implicitWidth
-                                        Layout.preferredHeight:implicitHeight-2*rulesColumn.ruleButtonVerticalInset
-                                        Layout.topMargin:rulesColumn.ruleButtonVerticalInset
-                                        Layout.bottomMargin:rulesColumn.ruleButtonVerticalInset
+                                        visible:index>0 && !ruleEntry.deletedDraft;enabled:visible;onClicked:moveRule(index,index-1)
                                     }
                                     // A missing Up or Down keeps its width so the columns stay on the same edge.
                                     Item {objectName:"moveRuleUpSpacer_"+index;visible:!moveUp.visible;Layout.preferredWidth:moveUp.implicitWidth;Layout.minimumWidth:moveUp.implicitWidth;Layout.maximumWidth:moveUp.implicitWidth}
-                                    Button {
+                                    OrderButton {
                                         id:moveDown;objectName:"moveRuleDown_"+index;text:"Down"
-                                        visible:index<ruleModel.count-1 && !ruleEntry.deletedDraft;enabled:visible;onClicked:moveRule(index,1)
-                                        Layout.preferredWidth:implicitWidth;Layout.minimumWidth:implicitWidth;Layout.maximumWidth:implicitWidth
-                                        Layout.preferredHeight:implicitHeight-2*rulesColumn.ruleButtonVerticalInset
-                                        Layout.topMargin:rulesColumn.ruleButtonVerticalInset
-                                        Layout.bottomMargin:rulesColumn.ruleButtonVerticalInset
+                                        visible:index<ruleModel.count-1 && !ruleEntry.deletedDraft;enabled:visible;onClicked:moveRule(index,index+1)
                                     }
                                     Item {objectName:"moveRuleDownSpacer_"+index;visible:!moveDown.visible;Layout.preferredWidth:moveDown.implicitWidth;Layout.minimumWidth:moveDown.implicitWidth;Layout.maximumWidth:moveDown.implicitWidth}
-
+                                    OrderButton {
+                                        objectName:"moveRuleTo_"+index;text:"Move…"
+                                        enabled:ruleModel.count>1 && !ruleEntry.deletedDraft
+                                        onClicked:moveRuleDialog.present(index)
+                                    }
+                                    }
+                                    Label {
+                                        id:compactDetails;visible:rulesColumn.compactRules
+                                        anchors.top:ruleRowLayout.bottom;anchors.left:ruleRowLayout.left;anchors.right:ruleRowLayout.right
+                                        text:ruleTypeText.text+" · "+ruleCategoryText.text;textFormat:Text.PlainText;elide:Text.ElideRight
                                     }
                                 }
                             }

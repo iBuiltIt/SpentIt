@@ -48,6 +48,7 @@ struct RulePreviewRequest {
     bool account_scope = false, new_only = false, changed_only = false;
     std::string saved_rule{};
     bool all_accounts = false; // Active accounts. Ignores the selected account.
+    std::optional<std::size_t> editor_position{}; // Zero-based position after removing the selected rule.
 };
 struct RulePreviewRecord {
     imports::Occurrence identity;

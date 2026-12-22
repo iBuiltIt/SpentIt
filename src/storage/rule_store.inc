@@ -314,6 +314,7 @@ app::RulePreviewResult ImportStore::preview_pending_rules(const app::RulePreview
     ScopedStatements read_plans(impl_->db);
     context.checkpoint("Loading rules");
     if(request.single_rule && request.saved_rule.empty() && (!request.editor || request.editor->size()!=1))fail(SQLITE_CONSTRAINT,"Choose one rule to preview");
+    if(request.editor_position && (!request.single_rule || !request.editor))fail(SQLITE_CONSTRAINT,"Choose one rule to move");
     const bool ledger=request.single_rule || request.account_scope || request.all_accounts;
     const auto scope=ledger?PreparedScope{}:pending_scope(*this,request.batch);
     if(scope.present && request.batch_revision!=-1 && request.batch_revision!=scope.batch_revision) fail(SQLITE_CONSTRAINT,refresh_rules);
@@ -328,7 +329,11 @@ app::RulePreviewResult ImportStore::preview_pending_rules(const app::RulePreview
             if(edited.size()!=1)fail(SQLITE_CONSTRAINT,"Choose one rule to preview");
             selected=edited.front().identity;
             const auto found=std::find_if(definitions.begin(),definitions.end(),[&](const auto& r){return r.identity==selected;});
-            if(found==definitions.end())definitions.push_back(edited.front());else *found=edited.front();
+            if(request.editor_position) {
+                if(found!=definitions.end())definitions.erase(found);
+                if(*request.editor_position>definitions.size())fail(SQLITE_CONSTRAINT,refresh_rules);
+                definitions.insert(definitions.begin()+static_cast<std::ptrdiff_t>(*request.editor_position),edited.front());
+            } else if(found==definitions.end())definitions.push_back(edited.front());else *found=edited.front();
         } else definitions=std::move(edited);
     }
     rules::RuleSet ruleset(definitions,selected);

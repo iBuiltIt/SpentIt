@@ -1,6 +1,6 @@
 # Manual update backlog
 
-Manual work through MAN-122 is complete. The next entry is MAN-124.
+Manual work through MAN-122 is complete. The next entry is MAN-125.
 
 Owner direction: accumulate the next manual changes here while application work
 continues, then update and verify the manual in a later owner-authorized pass.
@@ -13,7 +13,7 @@ Logging an item does not authorize editing `manual/` or recapturing pictures.
 - Distinguish text already updated from outstanding text, screenshots, captions,
   examples, and cross-references. Merge overlapping work so pictures are
   recaptured once against the final UI.
-- Keep stable entry IDs. The next entry is MAN-124. Remove an entry from this
+- Keep stable entry IDs. The next entry is MAN-125. Remove an entry from this
   log once the affected content and pictures are in bundled Help.
 - Follow [Help contract](help.md). Use synthetic examples.
   Preserve topic and section identifiers. Never use private records.
@@ -27,6 +27,15 @@ explain the difference between a rejected update and a check that could
 not finish. Follow the [update contract](updates.md). The manual now
 covers the manual install for 1.0.7 on all platforms and shows the renamed
 app in Settings.
+
+### MAN-124 — Move a rule to a position (2026-12-22)
+
+Update [Use rules](../manual/rules.md#transaction-and-split-rules) to cover
+the [Rules list](rules.md#workspace) total, numbering during search and
+**Move…** alongside **Up** and **Down**. Show how to move a new rule to
+position 3, preview it and save it. Refresh `rules-editor.png` and check
+`rules-preview.png` and `rules-leave.png` for visible list changes. Review
+captions and alt text with the new pictures. Text and pictures are pending.
 
 ## Recapturing pictures
 

@@ -710,6 +710,96 @@ private slots:
         QVERIFY(!object(s.root,"allRules"));QVERIFY(!object(s.root,"previewRules"));
         if(qEnvironmentVariableIsSet("ISPENTIT_LONG_RULE_SCREENSHOT"))QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_LONG_RULE_SCREENSHOT")));
     }
+    void moveDraftToPosition() {
+        Session s;createDocument(s,"Move draft");
+        const auto source=s.path("move.qif");
+        writeQif(source,"!Type:Bank\nD01/01/2026\nT-1.00\nPMarket\n^\n");
+        run(s.model,"import",{{"path",source},{"profile","DMY"}});
+        QVariantList definitions;
+        const auto category=s.model.state().value("categories").toList().front().toMap().value("id");
+        for(int i=1;i<=146;++i)definitions.push_back(QVariantMap{
+            {"id",s.model.newIdentity()},{"enabled",i!=2},{"label",QString("Shop %1").arg(i)},
+            {"scope","transaction"},{"input","payee"},{"expression",i==3?"^Market":"^Other"},{"categoryId",category}});
+        run(s.model,"rules_save",{{"rules",definitions}});
+        QVERIFY(click(s.root,"rulesNavigation"));wait(s.model);
+        transactionRule(s.root,"Market groceries","^Market$","Groceries");
+        QCOMPARE(object(s.root,"rulesHeading")->property("text").toString(),"Rules (147)");
+        QVERIFY(click(s.root,"previewThisRule"));wait(s.model);
+        QVERIFY(summary(s.model).contains("1 handled by earlier rules"));
+        QVERIFY(click(s.root,"moveRuleTo_146"));
+        auto* field=qobject_cast<QQuickItem*>(object(s.root,"rulePosition"));QVERIFY(field);
+        QTRY_VERIFY(field->hasActiveFocus());
+        QCOMPARE(field->property("selectedText").toString(),"147");
+        QTest::keyClick(s.window,Qt::Key_3);
+        QCOMPARE(field->property("text").toString(),"3");
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_MOVE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_MOVE_SCREENSHOT")+"-dialog.png"));}
+        QTest::keyClick(s.window,Qt::Key_Return);
+        QTRY_COMPARE(s.root->property("ruleIndex").toInt(),2);
+        QCOMPARE(object(s.root,"ruleLabel")->property("text").toString(),"Market groceries");
+        auto* row=qobject_cast<QQuickItem*>(object(s.root,"ruleRow_2"));QVERIFY(row);
+        auto* view=qobject_cast<QQuickItem*>(object(s.root,"rulesPage"));QVERIFY(view);
+        QTRY_VERIFY(view->boundingRect().contains(row->mapRectToItem(view,row->boundingRect())));
+        QVERIFY(showsText(row,"Market groceries"));
+        QCOMPARE(object(s.root,"ruleNumber_2")->property("text").toString(),"3");
+        QVERIFY(object(s.root,"openRule_3")->property("text").toString().startsWith("Shop 3"));
+        QVERIFY(!s.root->property("currentRulePreview").toBool());
+        QCOMPARE(s.model.state().value("rules").toList().size(),146);
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_MOVE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_MOVE_SCREENSHOT")+"-list.png"));}
+        QVERIFY(click(s.root,"openRule_2"));
+        QVERIFY(click(s.root,"previewThisRule"));wait(s.model);
+        QVERIFY(summary(s.model).contains("1 eligible"));
+        QVERIFY(click(s.root,"saveRules"));wait(s.model);
+        const auto saved=s.model.state().value("rules").toList();
+        QCOMPARE(saved.size(),147);
+        QCOMPARE(saved[2].toMap().value("label").toString(),"Market groceries");
+        QCOMPARE(saved[3].toMap().value("label").toString(),"Shop 3");
+        QVERIFY(!s.root->property("rulesDirty").toBool());
+    }
+    void moveRuleAcrossOpenEditor() {
+        Session s;createDocument(s,"Move across editor");
+        QVERIFY(click(s.root,"rulesNavigation"));wait(s.model);
+        transactionRule(s.root,"First","^First","First result");
+        transactionRule(s.root,"Second","^Second","Second result");
+        transactionRule(s.root,"Third","^Third","Third result");
+        QVERIFY(click(s.root,"saveRules"));wait(s.model);
+        QVERIFY(click(s.root,"openRule_1"));
+        QVERIFY(edit(s.root,"ruleSearch","First"));
+        QVERIFY(!object(s.root,"ruleRow_2")->property("visible").toBool());
+        QCOMPARE(object(s.root,"rulesHeading")->property("text").toString(),"Rules (3)");
+        QVERIFY(click(s.root,"moveRuleTo_0"));
+        auto* confirm=object(s.root,"confirmMoveRule");QVERIFY(confirm);
+        for(const auto* value:{"","0","-1","1","1.5","4","2x","99999"}) {
+            QVERIFY(edit(s.root,"rulePosition",value));
+            QVERIFY(!confirm->property("enabled").toBool());
+        }
+        QVERIFY(edit(s.root,"rulePosition","3"));
+        QVERIFY(click(s.root,"cancelMoveRule"));
+        QVERIFY(!s.root->property("rulesDirty").toBool());
+        QVERIFY(edit(s.root,"ruleLabel","Second edited"));
+        QVERIFY(click(s.root,"moveRuleTo_0"));
+        QVERIFY(edit(s.root,"rulePosition","3"));
+        QVERIFY(click(s.root,"confirmMoveRule"));
+        QCOMPARE(s.root->property("ruleIndex").toInt(),0);
+        QCOMPARE(object(s.root,"ruleNumber_2")->property("text").toString(),"3");
+        QVERIFY(object(s.root,"openRule_2")->property("text").toString().startsWith("First"));
+        QVERIFY(!object(s.root,"ruleRow_1")->property("visible").toBool());
+        QVERIFY(click(s.root,"moveRuleTo_2"));
+        QVERIFY(edit(s.root,"rulePosition","1"));
+        QVERIFY(click(s.root,"confirmMoveRule"));
+        QCOMPARE(s.root->property("ruleIndex").toInt(),1);
+        QCOMPARE(object(s.root,"ruleLabel")->property("text").toString(),"Second edited");
+        QCOMPARE(s.root->property("unsavedRuleCount").toInt(),1);
+        QVERIFY(click(s.root,"moveRuleTo_0"));
+        QVERIFY(edit(s.root,"rulePosition","3"));
+        QVERIFY(click(s.root,"confirmMoveRule"));
+        QVERIFY(click(s.root,"openRule_2"));
+        QVERIFY(click(s.root,"saveRules"));wait(s.model);
+        const auto saved=s.model.state().value("rules").toList();
+        QCOMPARE(saved[0].toMap().value("label").toString(),"Second");
+        QCOMPARE(saved[2].toMap().value("label").toString(),"First");
+        QVERIFY(s.root->property("rulesDirty").toBool());
+        QVERIFY(object(s.root,"openRule_0")->property("text").toString().startsWith("Second edited"));
+    }
     void ruleCapacityInEditor() {
         Session s;createDocument(s,"Rule capacity");
         const int limit=s.model.state().value("ruleLimit").toInt();
@@ -1511,7 +1601,7 @@ private slots:
         QVERIFY(click(s.root,"openRule_1"));
         auto* middleRow=item("ruleRow_1");
         QVERIFY(middleRow);
-        for(const auto* name:{"openRule_1","moveRuleUp_1","moveRuleDown_1"}) {
+        for(const auto* name:{"openRule_1","moveRuleUp_1","moveRuleDown_1","moveRuleTo_1"}) {
             auto* button=item(name);
             QVERIFY(button && button->isVisible());
             const auto bounds=button->mapRectToItem(middleRow,button->boundingRect());
@@ -1519,7 +1609,9 @@ private slots:
             QVERIFY2(middleRow->height()-bounds.bottom()>=3,name);
         }
         QVERIFY(click(s.root,"openRule_2"));
-        QVERIFY(!object(s.root,"ruleNumber_0"));
+        QCOMPARE(item("ruleNumber_0")->property("text").toString(),"1");
+        QVERIFY(sameEdge(item("ruleColumnNumber"),item("ruleNumber_0")));
+        QVERIFY(sameEdge(item("moveRuleTo_0"),item("moveRuleTo_2")));
         auto* header=item("ruleListHeader");QVERIFY(header && header->isVisible());
         QCOMPARE(item("ruleColumnEnabled")->property("text").toString(),QString("Enabled"));
         QCOMPARE(item("ruleColumnName")->property("text").toString(),QString("Name"));
@@ -1568,6 +1660,13 @@ private slots:
         QVERIFY(sameEdge(item("ruleMemoTemplate"),item("ruleCategory")));
         QVERIFY(sameEdge(item("ruleMemoTemplate"),item("ruleExpression")));
         QVERIFY(sameEdge(item("ruleMemoTemplate"),item("ruleLabel")));
+        s.window->resize(720,560);
+        auto* move=item("moveRuleTo_1");
+        QTRY_VERIFY(move->mapToScene(QPointF(move->width(),0)).x()<=s.window->width()-16);
+        QVERIFY(sameEdge(item("ruleColumnOrder"),item("moveRuleUp_1")));
+        QVERIFY(click(s.root,"openRule_2"));
+        QTRY_VERIFY(row->mapToItem(item("rulesPage"),QPointF()).y()>=0);
+        if(qEnvironmentVariableIsSet("ISPENTIT_RULE_MOVE_SCREENSHOT")){QTest::qWait(100);QVERIFY(s.window->grabWindow().save(qEnvironmentVariable("ISPENTIT_RULE_MOVE_SCREENSHOT")+"-compact.png"));}
     }
 };
 int main(int argc,char** argv){QGuiApplication app(argc,argv);app.setFont(QFont("Helvetica Neue",13));applyISpentItControlsStyle();RuleUiTests tests;return QTest::qExec(&tests,argc,argv);}

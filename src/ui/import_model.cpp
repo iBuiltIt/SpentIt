@@ -3023,6 +3023,12 @@ struct ImportModel::Worker {
                 request.all_accounts=a.value("allAccounts").toBool();
                 request.new_only=a.value("newOnly").toBool();
                 request.saved_rule=str(a.value("rule"));
+                if(a.contains("editorPosition")) {
+                    bool valid=false;
+                    const auto position=a.value("editorPosition").toInt(&valid);
+                    if(!valid || position<0) throw std::invalid_argument("Choose a valid rule position.");
+                    request.editor_position=static_cast<std::size_t>(position);
+                }
                 std::optional<std::vector<app::RuleDefinitionImage>> editor;
                 if(a.value("unsaved").toBool()) editor=images();
                 request.editor=editor;

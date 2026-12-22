@@ -84,6 +84,15 @@ void application(){
         app::RulePreviewRequest query;query.account_scope=true;query.single_rule=true;query.saved_rule="later";query.matches_only=true;
         app::OperationContext c;auto p=s.preview_pending_rules(query,c);
         check(p.raw_matches==3 && p.categorized_matches==1 && p.earlier_matches==1 && p.eligible_matches==1 && p.changed==1 && p.matches.size()==1 && p.matches[0].identity.ordinal==1);
+        auto moved=query;
+        moved.editor=std::vector{later};moved.editor_position=0;
+        auto reordered=s.preview_pending_rules(moved,c);
+        check(reordered.unsaved_rules && reordered.earlier_matches==0 && reordered.eligible_matches==2);
+        moved.editor_position=2;
+        rejects_text([&]{s.preview_pending_rules(moved,c);},"Rules, categories, or the import changed");
+        moved.editor.reset();
+        rejects_text([&]{s.preview_pending_rules(moved,c);},"Choose one rule to move");
+        check(s.rule_image().revision==1 && s.rule_image().ordered.front().identity=="first");
         app::OperationContext apply;s.apply_account_rules("selected",p.account_request,apply);
         check(s.row({"batch",0}).draft->payee=="Synthetic Park" && s.row({"batch",0}).draft->transaction.allocations()[0].category.empty());
         check(s.row({"batch",1}).draft->payee=="Wrong for parking");
